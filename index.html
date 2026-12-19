@@ -1294,6 +1294,7 @@ function stuckPair(A,B){
   const c=A.con||(A.con={}),e=c[B.id];if(!e||frame-e.l>4){c[B.id]={s:frame,l:frame};return;}if(e.l===frame)return;e.l=frame;
   if(frame-e.s<90||A.held||B.held||A===possessed||B===possessed||(A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))return;
   const up=o=>!o.dead&&o.balance>.5&&o.mode!=='limp';if(!up(A)&&!up(B))return;
+  if(A.grudge===B||B.grudge===A||(A.mode==='fight'&&B.mode==='fight')||A.dead||B.dead){sepPush(A,B);return;}   /* fighters (and anyone pressed against a body) are not let through each other, where their limbs got stuck together: they are eased apart instead */
   const t=frame+50;(A.pass||(A.pass={}))[B.id]=t;(B.pass||(B.pass={}))[A.id]=t;e.s=t;
 }
 /* and standing dummies keep a little room between them, so nobody ends up inside somebody else */
@@ -1395,6 +1396,12 @@ function solidPaints(){for(const b of bodies){if(b.kind!=='ragdoll'||b.remove)co
       for(const w of walls){if(cx<w.minx-w.hw-cr||cx>w.maxx+w.hw+cr||cy<w.miny-w.hw-cr||cy>w.maxy+w.hw+cr)continue;const qx=w.x2-w.x1,qy=w.y2-w.y1,t=clamp(((cx-w.x1)*qx+(cy-w.y1)*qy)/(qx*qx+qy*qy||1),0,1),dx=cx-(w.x1+qx*t),dy=cy-(w.y1+qy*t),d=hyp(dx,dy)||1e-6,p=cr+w.hw-d;if(p>0){push(dx/d,dy/d,p);cx+=dx/d*p;cy+=dy/d*p;}}
       for(const o of bodies){if(o===b||o.remove||o.kind==='anchor'||!o.collide||o.maxx<cx-cr-6||o.minx>cx+cr+6||o.maxy<cy-cr-6||o.miny>cy+cr+6)continue;
         for(const q of o.pts){if(q.gone)continue;const dx=q.x-cx,dy=q.y-cy,d=hyp(dx,dy),m=cr+q.r;if(d>=m||d<1e-6)continue;const ov=m-d,ux=dx/d,uy=dy/d;if(!q.pin){q.x+=ux*ov*.6;q.y+=uy*ov*.6;}hd.x-=ux*ov*.4;hd.y-=uy*ov*.4;}}}}}
+/* two dummies still inside each other after slipping past: slide them apart, a little each frame, until they are clear and solid again.
+   (Before, they stayed passable for as long as they overlapped, and two fighters, always pressed together, stayed merged with their limbs stuck in each other: the user found that.) */
+function sepPush(A,B){const a=A.pts[HIP],c=B.pts[HIP];const dir=a.x!==c.x?Math.sign(a.x-c.x):(A.id<B.id?-1:1);
+  const fa=A.held?0:1,fb=B.held?0:1,k=fa+fb===2?1.3:2.6;   // each slides about two thirds of a pixel a frame (all of it on one, if the other is held)   // (one held by the hand: only the other moves)
+  if(fa)for(const p of A.pts)if(!p.pin){p.x+=dir*k*fa*.5;p.px+=dir*k*fa*.5;}
+  if(fb)for(const p of B.pts)if(!p.pin){p.x-=dir*k*fb*.5;p.px-=dir*k*fb*.5;}}
 function collideBodies(){
   const n=bodies.length;
   for(let i=0;i<n;i++){const A=bodies[i];if(!A.collide)continue;
@@ -1402,7 +1409,7 @@ function collideBodies(){
       if(A.team&&A.team===B.team&&!A.dead&&!B.dead)continue;
       if(A.pass&&A.pass[B.id]!==undefined){const t=A.pass[B.id];if(t>frame)continue;
         if(t>=frame-1&&A.kind==='ragdoll'&&B.kind==='ragdoll'){const a=A.pts[HIP],c=B.pts[HIP];                 /* still overlapping when the slip-past ends: keep them passable until they are apart, or snapping back to solid would throw and hurt them */
-          if(Math.abs(a.x-c.x)<14*(A.sc*A.C.scale+B.sc*B.C.scale)&&Math.abs(a.y-c.y)<90){A.pass[B.id]=frame+10;(B.pass||(B.pass={}))[A.id]=frame+10;continue;}}}
+          if(Math.abs(a.x-c.x)<14*(A.sc*A.C.scale+B.sc*B.C.scale)&&Math.abs(a.y-c.y)<90){A.pass[B.id]=frame+2;(B.pass||(B.pass={}))[A.id]=frame+2;sepPush(A,B);continue;}}}
       if((A.kind==='bone'&&A.owner&&B.kind==='ragdoll'&&sameTeam(A.owner,B))||(B.kind==='bone'&&B.owner&&A.kind==='ragdoll'&&sameTeam(B.owner,A)))continue;
       if(A.maxx<B.minx||B.maxx<A.minx||A.maxy<B.miny||B.maxy<A.miny)continue;
       pairCollide(A,B);pairCollide(B,A);pointCollide(A,B);}}
