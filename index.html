@@ -5546,6 +5546,21 @@ function drawBelly(g,b){
   {const ch=(h.burnt+q.burnt)*.5;if(ch>.02){g.fillStyle='rgba(20,15,13,'+Math.min(.9,ch*.9)+')';belly();g.fill();}}
   g.strokeStyle=b.fat>=3?pal.skinD:shirtD;g.lineWidth=1.7*b.sc;g.lineCap='round';g.beginPath();g.moveTo(xm-L*.05,f*(Y-.4));g.bezierCurveTo(xm-L*.24,f*Y,low+jig*.4+L*.02,f*(w*.5+D*.5),low+L*.05,f*w*.24);g.stroke();   // the shadow under the overhang
   g.restore();}
+/* the neckline: the shirt's round top drawn again over the bottom of the neck, then the neck coming out of a small U-shaped opening with a darker hem round it.
+   Only where there is a shirt to see (shirt and skin differ), and not on a painted body (it has its own collar), a bare skeleton, or a cut neck or chest. */
+function neckline(g,b,CH){const S=b.sticks,P=b.pts,pal=b.pal,sp=S[SP],sn=S[SN],n=P[NECK],hd=P[HEAD];
+  if(sp.cut||sn.cut||sp.cuts||sn.cuts||sp.skel||sn.skel||hd.gone||b.C.paintB||pal.shirt===pal.skin)return;
+  let ux=hd.rx-n.rx,uy=hd.ry-n.ry;const d=hyp(ux,uy);if(d<1)return;ux/=d;uy/=d;const nx=-uy,ny=ux,R=sp.w*.5,nw=sn.w*.5,sc=b.sc||1;
+  g.fillStyle=pal.shirt;g.beginPath();g.arc(n.rx,n.ry,R,0,6.3);g.fill();                                        // the shoulders, whole again
+  {const c=(sp.p.burnt+sp.q.burnt)*.5;if(c>.02){g.fillStyle=CH+c*.9+')';g.beginPath();g.arc(n.rx,n.ry,R,0,6.3);g.fill();}}   // (still charred if the chest is)
+  const k=Math.min(.55,(R-1)/Math.max(R,1)),cx=n.rx+ux*R*k,cy=n.ry+uy*R*k,dep=nw*.85;                          // where the neck leaves the shirt, and how far the opening dips
+  const U=(ex)=>{g.beginPath();g.moveTo(cx+nx*(nw+ex),cy+ny*(nw+ex));for(let i=1;i<=12;i++){const a=i/12*PI,cs=Math.cos(a),sn2=Math.sin(a);g.lineTo(cx+nx*(nw+ex)*cs-ux*(dep+ex)*sn2,cy+ny*(nw+ex)*cs-uy*(dep+ex)*sn2);}};
+  g.strokeStyle=pal.skin;g.lineWidth=sn.w;g.lineCap='butt';g.beginPath();g.moveTo(cx,cy);g.lineTo(hd.rx,hd.ry);g.stroke();g.lineCap='round';   // the neck, from the opening up
+  g.fillStyle=pal.skin;U(0);g.closePath();g.fill();                                                               // the skin showing in the opening
+  g.strokeStyle=pal.shirtD||pal.shirt;g.lineWidth=Math.max(1.2,1.7*sc);g.lineJoin='round';U(.5);g.stroke();       // the hem round it
+  if(b.cid==='cop'||b.cid==='human'){g.fillStyle=pal.shirtD||pal.shirt;for(const sd of [-1,1]){const bx=cx+nx*sd*(nw+.6),by=cy+ny*sd*(nw+.6);   // a shirt collar: a small point either side
+    g.beginPath();g.moveTo(bx+ux*1.2*sc,by+uy*1.2*sc);g.lineTo(bx+nx*sd*4.2*sc-ux*1*sc,by+ny*sd*4.2*sc-uy*1*sc);g.lineTo(bx-ux*dep*1.1,by-uy*dep*1.1);g.closePath();g.fill();}}
+  else if(b.cid==='chief'){g.strokeStyle=pal.shirtD||pal.shirt;g.lineWidth=2.6*sc;g.lineCap='round';U(1.6);g.stroke();}}   // a firefighter's coat: a thick turned-up collar
 const GLUERGB='238,236,226';   // the colour of a coat of glue on a body (honey's is gold)
 const BONE='#efe9d6',METAL='#8f9aae',SKULLC=new WeakMap();
 /* a hurt bone cracks: dark jagged lines across it, more of them the worse the knocks it has taken (the bruising of the joints at its ends) */
@@ -5671,6 +5686,7 @@ function drawRag(g,b){
     else if(b.cid==='puff'||b.cid==='jelly'||b.cid==='boo'){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(L*.65,-w*.22,L*.18,w*.12,0,0,6.3);g.fill();}
     g.restore();if(tc)g.restore();}
   ln(SN,pal.skin);
+  neckline(g,b,CH);
   leg(1-back,false);
   if(b.fat>0)drawBelly(g,b);
   const hd=P[HEAD];if(!S[SN].cut)b.hang=Math.atan2(hd.ry-P[NECK].ry,hd.rx-P[NECK].rx)+PI/2;
