@@ -3482,7 +3482,7 @@ function fluidVelocities(){
 const LIQT={water:WATER,lava:LAVA,acid:ACID,honey:HONEY},LQ=[{drag:.1,buoy:1.15},{drag:.22,buoy:1.7},{drag:.1,buoy:1.1},{drag:.5,buoy:1.3}];
 const FLOAT={bolt:.55,brick:.95,puff:3,bones:.8,frost:1.3,boo:2.5,astro:1.4},KFLOAT={crate:1.35,ball:2.2,bomb:.7,shot:.2,mine:.5,saw:.3,meteor:.2,bone:.9};
 let flow=4;const FLOWR=[.34,.6,1,1.5,2,3,4,5,6.5,8],FLOWN=['Drip','Trickle','Trickle','Stream','Stream','Stream','Gush','Gush','Flood','Flood'];
-function setFlow(v){flow=clamp(Math.round(v)||4,1,10);$('flow').value=flow;$('flowV').textContent=flow+' · '+FLOWN[flow-1];try{localStorage.setItem('flopworksM.flow',flow);}catch(e){}}
+function setFlow(v){v=Math.round(+v);flow=clamp(isFinite(v)?v:4,1,10);   /* (Flow 1 minus a step was 0, which counted as no value and jumped back to 4: the user found that) */$('flow').value=flow;$('flowV').textContent=flow+' · '+FLOWN[flow-1];try{localStorage.setItem('flopworksM.flow',flow);}catch(e){}}
 const lavaSrc=[],hazBins=new Float32Array(160),hazY=new Float32Array(160),liqBins=new Float32Array(160);
 function shoreDir(x){const q=((x-XL)/40)|0,max=((XR-XL)/40)|0;let dl=1e9,dr=1e9;
   for(let k=1;k<40;k++){if(q-k<0)break;if(liqBins[q-k]<8){dl=k;break;}}
