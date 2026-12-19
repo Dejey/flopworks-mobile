@@ -557,6 +557,8 @@ const CHARS={
   col:{skin:'#eef1ff',shirt:'#e3e8ff',pants:'#d7defc',shoe:'#c5cef5'},face:'ghost'},
  medic:{name:'Medic',tag:'Paramedic',role:'medic',desc:'Never stops talking about health. Shocks the dead back to life, hands broccoli to the hurt, and eats it himself when nobody needs it. Also the one who turns up by ambulance.',scale:1,mass:1,speed:2.6,jump:10.5,str:.9,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.7,fire:1,shock:1},special:'broccoli',spName:'Broccoli',spCd:600,
   col:{skin:'#e9b98a',shirt:'#f4f6fb',pants:'#2f5d8a',shoe:'#1c1c22'},face:'normal'},
+ chef:{name:'Chef',tag:'Cook',desc:'Nobody goes hungry near him. He brings a hot plate of food to anyone who is hurt, or who just has not eaten in a while: it heals them, cheers them up and never makes them fat. With nobody to feed, he tastes his own cooking.',scale:1.04,mass:1.05,speed:2.4,jump:10,str:.95,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.8,fire:.6,shock:1},special:'serve',spName:'Serve',spCd:600,
+  col:{skin:'#e3ad80',shirt:'#f6f4ee',pants:'#3b3b44',shoe:'#1c1c22'},face:'normal'},
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
  chief:{name:'Chief',tag:'Firefighter',desc:'Runs straight at anything burning and sprays it out with foam: dummies, crates, fires on the ground. Fire does not scare him and barely hurts him.',role:'fire',scale:1.05,thick:1.1,mass:1.2,speed:2.5,jump:10,str:1.1,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:125,tear:3,gib:.4,res:{impact:.8,fire:.3,shock:1},special:'hose',spName:'Foam burst',spCd:240,
@@ -567,7 +569,7 @@ const CHARS={
   col:{skin:'#f4f6fb',shirt:'#f4f6fb',pants:'#e3e8f2',shoe:'#8a94a8'},joint:'#ff7a45',face:'normal'},
 };
 // resting pulse, body fluid, its colour, how fast it leaks when a limb comes off
-const VIT={bob:[70,'Blood','#d83a3a',1],redbob:[70,'Blood','#d83a3a',1],brick:[58,'Blood','#d83a3a',1],noodle:[82,'Blood','#d83a3a',1],bolt:[0,'Oil','#15151a',.6],shade:[64,'Blood','#d83a3a',1],puff:[92,'Air','#ffffff',1.5],bones:[0,null,null,0],jelly:[48,'Goo','#3fbf63',1],zed:[0,'Blood','#4d6b24',.7],frost:[0,'Slush','#bfe3ff',.8],ember:[96,'Magma','#ff8a2a',1],spike:[0,'Sap','#9be56a',.7],boo:[0,'Ectoplasm','#c9d4ff',.5],astro:[68,'Blood','#d83a3a',1],medic:[72,'Blood','#d83a3a',1],cop:[74,'Blood','#d83a3a',1],chief:[70,'Blood','#d83a3a',1],human:[72,'Blood','#d83a3a',1]};
+const VIT={bob:[70,'Blood','#d83a3a',1],redbob:[70,'Blood','#d83a3a',1],brick:[58,'Blood','#d83a3a',1],noodle:[82,'Blood','#d83a3a',1],bolt:[0,'Oil','#15151a',.6],shade:[64,'Blood','#d83a3a',1],puff:[92,'Air','#ffffff',1.5],bones:[0,null,null,0],jelly:[48,'Goo','#3fbf63',1],zed:[0,'Blood','#4d6b24',.7],frost:[0,'Slush','#bfe3ff',.8],ember:[96,'Magma','#ff8a2a',1],spike:[0,'Sap','#9be56a',.7],boo:[0,'Ectoplasm','#c9d4ff',.5],astro:[68,'Blood','#d83a3a',1],medic:[72,'Blood','#d83a3a',1],chef:[74,'Blood','#d83a3a',1],cop:[74,'Blood','#d83a3a',1],chief:[70,'Blood','#d83a3a',1],human:[72,'Blood','#d83a3a',1]};
 /* head under the sand: no air. It holds its breath for a few seconds, then starts to suffocate (the same slow damage as drowning) and passes out. Dig it out, or pull it clear, and it breathes again. */
 function sandChoke(b){b.sandT=frame;b.air=Math.max(0,b.air-.3);if(b.air<=0)damage(b,.22);
   if(b.t%24===0){const hd=b.pts[HEAD];part(hd.x+rnd(-6,6),hd.y-hd.r,rnd(-.5,.5),-rnd(.6,1.4),rnd(20,34),rnd(2,3.5),'#e8c27a',{type:1,g:.04});}
@@ -1979,6 +1981,10 @@ function special(b,t,player){
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||rivals(b,o)||hurtThem(b,o)||o.grudge===b||b.grudge===o)continue;const c=o.pts[HIP];if(hyp(c.x-hip.x,c.y-hip.y)>150)continue;const fr=o.hp/o.maxHp;if(fr<bf){bf=fr;best=o;}}
       best.hp=Math.min(best.maxHp,best.hp+best.maxHp*.25);best.pain=Math.max(0,best.pain-20);const q=best.pts[HEAD];for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),'#6fe38c',{type:1,g:-.01});
       b.brocShow=frame+40;sfx('bite',.4);lbl(best===b?'Broccoli break!':'Broccoli for '+best.C.name+'!');break;}
+    case 'serve':{let best=b,bf=b.hp/b.maxHp;                                                    // a plate for whoever nearby is worst off, himself included (no fatter for it)
+      for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||rivals(b,o)||hurtThem(b,o)||o.grudge===b||b.grudge===o)continue;const c=o.pts[HIP];if(hyp(c.x-hip.x,c.y-hip.y)>150)continue;const fr=o.hp/o.maxHp;if(fr<bf){bf=fr;best=o;}}
+      best.hp=Math.min(best.maxHp,best.hp+best.maxHp*.25);best.pain=Math.max(0,best.pain-20);best.fedT=frame;best.cheerT=frame+240;const q=best.pts[HEAD];for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),pick(['#e8a23c','#c9833a','#f2d27a']),{type:1,g:-.01});
+      b.chefShow=frame+40;sfx('bite',.4);lbl(best===b?'A taste for the chef!':'A plate for '+best.C.name+'!');break;}
     case 'frost':{const mx=head.x+f*24,my=head.y+2;
       for(let i=0;i<26;i++){const a=rnd(-.38,.38),v=rnd(5,11);part(mx,my,f*Math.cos(a)*v,Math.sin(a)*v,rnd(16,30),rnd(3,6),pick(['#e8f8ff','#bfe6ff','#ffffff']),{type:2,g:0,drag:.94});}
       shards(mx+f*30,my,4);fluidFreeze(mx+f*75,my+35,100);sfx('freeze');lbl('Ice breath!');
@@ -2413,7 +2419,7 @@ const QA=[['How is your day going?',['Not bad. Nobody has thrown me yet.','Great
   puff:['Careful with sharp things near me.','I feel light today.','I floated here by accident.','One pin and it is all over.'],bones:['I have a bone to pick with gravity.','I fall apart under pressure.','No skin off my back.','I am all bones, no secrets.'],
   jelly:['I bounce back from anything.','Poke me. Go on.','I am ninety percent wobble.','Slime time is all the time.'],frost:['Is it warm in here?','Stay frosty.','I do not do summer.','Fire and I do not get along.'],
   ember:['Is it hot in here, or is it just me?','I light up every room.','Water? No thank you.','I am on fire today. As always.'],spike:['No hugs. For your own good.','I am a little prickly today.','I only need a drink once a month.','Mind the spikes.'],
-  boo:['Boo! …Did I scare you?','I try to walk through walls. It rarely works.','Being a ghost is not so bad.','I have not slept in a hundred years.'],medic:['Have you had your broccoli today?','Stretch before you get thrown.','Bend your knees when you land.','Drink water. Not the green stuff.'],
+  boo:['Boo! …Did I scare you?','I try to walk through walls. It rarely works.','Being a ghost is not so bad.','I have not slept in a hundred years.'],chef:['Nobody leaves my kitchen hungry.','I can smell when someone is hungry.','Salt fixes most things.','Taste is everything.'],medic:['Have you had your broccoli today?','Stretch before you get thrown.','Bend your knees when you land.','Drink water. Not the green stuff.'],
   cop:['Keep it civil, everyone.','No fighting on my watch.','I have my eye on this arena.','Move along. Nothing to see.'],chief:['Smell smoke? Tell me first.','Never play with lava.','Stop, drop and roll.','I have put out more fires than you have seen.'],
   human:['I just came here for a job interview.','Am I the only one who needs lunch?','Do any of you pay rent?','I am just a normal guy. I think.'],astro:['Gravity is so heavy down here.','I miss the stars.','Mission control would not believe this place.','My suit keeps the acid out.']};
 function oldPals(a,b){return (a.cid==='bob'&&b.cid==='redbob')||(a.cid==='redbob'&&b.cid==='bob');}   /* Bob and Red Bob are best friends from the start (the user asked) */
@@ -2769,7 +2775,7 @@ function effectsOf(b){
   if(b.sc>1.05)e.push(['Giant','#9cff9c']);else if(b.sc<.95)e.push(['Tiny','#ff9ecb']);
   if(b.burn<=0&&P.some(p=>p.smolder>0))e.push(['Smoldering','#b0b6c4']);if(P.some(p=>p.burnt>.5))e.push(['Charred','#8a8078']);if(b.toxSum>.15)e.push(['Acid in body '+Math.round(Math.min(1,b.toxSum/5)*100)+'%','#b6ff5a']);
   if(goreOn){if(P.some(p=>p.bruise>.35))e.push(isSkel(b)?['Cracked bones','#d9d2bb']:['Bruised','#b58ad6']);if(b.C.fluidCol&&!isSkel(b)&&P.some(p=>p.gore>.35))e.push(['Bloody','#ff6a6a']);}
-  if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
+  if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
   if(b.aidBy&&b.aidT>=frame-3&&b.aidBy.aidShow>=frame-3)e.push(['Being bandaged','#fff1c9']);if(b.pts.some(p=>p.band>.05&&p.att&&p.fire>0))e.push(['Bandage on fire','#ffb070']);else if(b.pts.some(p=>p.band>.05&&p.att))e.push(['Bandaged','#f1e9d2']);if(b.tumble)e.push(['Tumbling','#cfd8f5']);
   if(b.deflate>0)e.push(['Deflating','#ffd9ec']);if(gravMode===2)e.push(['Weightless','#cfd8f5']);
   return e;
@@ -3030,7 +3036,7 @@ function ragThink(b){
   if(b.fat>0){I.speedMul*=1/(1+.13*b.fat);if(b.fat>=2&&I.mv)I.lean+=Math.sin(b.t*.28)*1.5*b.fat;}
   if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy)cprThink(b,I);else b.cpr=null;}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
-  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);
+  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
     if(b.t%170===0)react(b,(grab&&grab.b===b)||(tele&&tele.b===b)?'lifted':'grabbed');}
@@ -4509,6 +4515,37 @@ function ambStep(){
 const HEALTHSAY=['Drink more water!','Eight hours of sleep, people.','Have you stretched today?','An apple a day. Or broccoli.','Wash your hands!','Posture check! Shoulders back.','Remember to breathe.','Vegetables are your friends.','Lift with your legs, not your back.','Sunscreen. Always sunscreen.','When did you last see a doctor? You are seeing one now.','Less lava, more fibre.'],
   BROCGIVE=['Eat your greens, {v}!','Broccoli fixes everything, {v}.','Doctor\'s orders, {v}: broccoli.','Open wide, {v}!'],BROCTHANKS=['Ew… thanks.','Tastes like… health.','Do I have to?','Actually not bad!'],BROCSELF=['Mmm. Broccoli.','Snack time. The healthy kind.','Nature\'s medicine.','Crunchy!'];
 /* a Medic off duty: lectures everyone about health, and now and then pulls out a broccoli. If someone nearby is hurt he walks over and feeds it to them; otherwise he eats it himself. */
+/* ---- the Chef: now and then he picks someone who is hurt, or who has not eaten for a minute or more (o.fedT), carries a plate over and feeds them.
+   It heals (a lot if they were hurt, a little if they were just hungry), takes the edge off the pain and cheers them up. It never makes anyone fat. ---- */
+const CHEFSAY=['Who is hungry?','Fresh from the kitchen!','Soup of the day: more soup.','A good meal fixes everything.','Taste this. Go on.','I cooked too much again.'],
+ CHEFGIVE=['Here, {v}. Eat up!','{v}, you look hungry. Try this.','Hot plate for {v}!','Bon appetit, {v}!'],CHEFHURT=['Eat this, {v}. You will feel better.','{v}! Food first, then rest.','Soup for the sore, {v}.'],
+ CHEFSELF=['Just a little taste…','Hmm. Needs salt.','The chef gets the first bite.'],CHEFTHANKS=['Mmm! Delicious!','That hit the spot.','You are a genius, Chef!','Can I have seconds?','Best meal all day.'];
+function chefLife(b,I){
+  const calm=(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.tumble&&!b.atk&&!(b.sleep>0)&&b!==possessed&&!b.zombie;
+  if(!calm||b.aid||b.cpr||b.aidBy||b.callT>0){b.chef=null;return;}
+  if(b.chefCd===undefined){b.chefCd=rnd(420,800);b.chefTalk=rnd(200,500);}
+  const hip=b.pts[HIP];let A=b.chef;
+  if(!A){if(--b.chefTalk<=0){b.chefTalk=rnd(600,1000);if(b.reactCd<=0&&!b.soc.partner&&!b.bubble){bubble(b,pick(CHEFSAY),100);b.reactCd=110;}}
+    let urgent=false;if(--b.chefCd>0){if(b.chefUrg>frame||(b.t+b.id*5)%30)return;urgent=true;}else b.chefCd=rnd(900,1600);   // a round every 15 to 27 seconds; in between, anyone badly hurt is fed at once
+    let best=null,bs=-1e9;
+    for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||o.burn>0||o.frozen>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.sleep>0||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidT>=frame-3))continue;
+      const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>420||Math.abs(c.y-hip.y)>90)continue;const hurt=1-o.hp/o.maxHp,want=frame-(o.fedT===undefined?-1e9:o.fedT)>3600;
+      if(urgent?hurt<.5:(hurt<.15&&!want))continue;const sc=hurt*3+(want?.5:0)-Math.abs(c.x-hip.x)/420;if(sc>bs){bs=sc;best=o;}}
+    if(!best&&urgent)return;if(urgent)b.chefUrg=frame+200;
+    A=b.chef={o:best,t:0,walk:0,hurt:!!best&&best.hp<best.maxHp*.85};if(b.soc.partner)endChat(b);bubble(b,best?pick(A.hurt?CHEFHURT:CHEFGIVE).split('{v}').join(best.C.name):pick(CHEFSELF),105);b.reactCd=110;}
+  b.chefShow=frame;
+  if(A.o){const o=A.o;if(o.dead||o.remove||o.liqType||o.held||o.burn>0||o.tumble){b.chef=null;return;}
+    const q=o.pts[o.pts[HEAD].att?HEAD:NECK],dx=q.x-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.8+14*b.sc;b.facing=dx>=0?1:-1;
+    if(d<230){o.aidBy=b;o.aidT=frame;}                                                              // they wait for it
+    if(d>reach){I.mv=Math.sign(dx);I.speedMul=1.1;if(++A.walk>500)b.chef=null;return;}
+    I.mv=d<reach*.4?-Math.sign(dx)*.35:0;I.jump=false;if(q.y>hip.y+12*b.sc)I.crouch=true;I.arms='five';I.fx=q.x-Math.sign(dx)*(q.r+5*b.sc);I.fy=q.y+4;I.fmv=3;
+    (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;
+    if(++A.t>=60){o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(A.hurt?.3:.1));o.pain=Math.max(0,o.pain-20);o.fedT=frame;o.cheerT=frame+240;   // fed: better, and happier (and no fatter)
+      for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),pick(['#e8a23c','#c9833a','#f2d27a']),{type:1,g:-.01});sfx('bite',.45);
+      if(o!==possessed)o.sayLater={t:30,line:customLine(o,'thanks',b.C.name)||pick(CHEFTHANKS),force:true};b.chef=null;o.aidBy=null;}}
+  else{const hd=b.pts[HEAD];I.mv=0;I.jump=false;I.arms='five';I.fx=hd.x+b.facing*7*b.sc;I.fy=hd.y+6*b.sc;I.fmv=5;                 // nobody to feed: a taste of his own cooking
+    if(++A.t%16===8){part(hd.x+b.facing*6*b.sc,hd.y+6*b.sc,rnd(-1,1),rnd(-.5,1),22,2,'#c9833a',{g:.2});sfx('bite',.25);}
+    if(A.t>=80){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.1);b.fedT=frame;b.chef=null;}}}
 function medicLife(b,I){const own=b.cid==='medic';                       // the Medic himself also chats about health and snacks; a custom with the Medic role only treats people
   const calm=(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.tumble&&!b.atk&&!(b.sleep>0)&&b!==possessed&&!b.zombie;
   if(!calm||b.aid||b.cpr||b.aidBy||b.callT>0){b.broc=null;return;}
@@ -5597,8 +5634,9 @@ function hatPath(g,b,hd){const id=b.C.headOf||b.cid;if(!HATS.has(id))return;cons
   else if(id==='medic'){cap(-2*u,1.02);R(f*r*.2,-3.4*u,f*r*1.05,2.6*u);}
   else if(id==='noodle'){cap(-2*u,1.02);g.moveTo(3.2*u,-r-3*u);g.arc(0,-r-3*u,3.2*u,0,6.3);}
   else if(id==='human'){cap(-2*u,1.02);}
+  else if(id==='chef'){R(-r*.86,-r*1.04,r*1.72,r*.54);for(const [cx,cy,cr] of [[-r*.48,-r*1.24,r*.5],[r*.48,-r*1.24,r*.5],[0,-r*1.5,r*.6]]){g.moveTo(cx+cr,cy);g.arc(cx,cy,cr,0,2*PI);}}
   g.restore();}
-const HATS=new Set(['cop','chief','medic','noodle','human']);
+const HATS=new Set(['cop','chief','medic','noodle','human','chef']);
 /* a tint laid over a head and whatever is worn on it, in one go; a sliced head keeps its slices (the same cuts drawHead makes), so nothing is tinted where the head is gone */
 function headTint(g,b,hd,style){g.save();const cuts=hd.cuts;
   if(cuts){const r=hd.r,a=b.hang||0;g.translate(hd.rx,hd.ry);g.rotate(a);for(const c of cuts){const tx=-c.ny,ty=c.nx,B=r*8,ax=c.nx*c.d,ay=c.ny*c.d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-c.nx*B,ay-ty*B-c.ny*B);g.lineTo(ax+tx*B-c.nx*B,ay+ty*B-c.ny*B);g.closePath();g.clip();}g.rotate(-a);g.translate(-hd.rx,-hd.ry);}
@@ -5641,6 +5679,7 @@ function drawHead(g,b,x,y,ang){
       {const cx=f*1.2*u,top=-r*.93,w=9*u,h=6.2*u;g.strokeStyle='#ffffff';g.lineWidth=1.1*u;g.lineJoin='round';g.beginPath();g.moveTo(cx-1.9*u,top+.3*u);g.lineTo(cx-1.9*u,top-1.5*u);g.lineTo(cx+1.9*u,top-1.5*u);g.lineTo(cx+1.9*u,top+.3*u);g.stroke();   /* a medkit on the cap (it used to be a bare white cross): the carrying handle, */
         g.fillStyle='#ffffff';rr(g,cx-w/2,top,w,h,1.3*u);g.fill();g.fillStyle='rgba(0,0,0,.16)';g.fillRect(cx-w/2,top+1.35*u,w,.5*u);g.fillStyle='#c9ced8';g.fillRect(cx-.9*u,top+.9*u,1.8*u,1.2*u);   /* the white case with its lid line and clasp, */
         g.fillStyle='#d8343a';g.fillRect(cx-.75*u,top+2.35*u,1.5*u,3.2*u);g.fillRect(cx-1.6*u,top+3.2*u,3.2*u,1.5*u);}break;   /* and a red cross on it */
+    case 'chef':{g.fillStyle='#f6f4ee';g.fillRect(-r*.86,-r*1.04,r*1.72,r*.54);for(const [cx,cy,cr] of [[-r*.48,-r*1.24,r*.5],[r*.48,-r*1.24,r*.5],[0,-r*1.5,r*.6]]){g.beginPath();g.arc(cx,cy,cr,0,6.3);g.fill();}g.fillStyle='rgba(0,0,0,.07)';g.fillRect(-r*.86,-r*.62,r*1.72,r*.1);break;}   // a chef's toque: a band, and a puffed top
     case 'cop':g.fillStyle='#1b2f57';g.beginPath();g.arc(0,-2.4*u,r*1.04,PI,2*PI);g.closePath();g.fill();                       // peaked cap: crown, dark band and peak, a gold badge
       g.fillStyle='#0e1322';g.fillRect(-r*1.04,-4.4*u,r*2.08,2.4*u);g.fillRect(f*r*.25,-3.7*u,f*r*1.12,2.2*u);g.fillStyle='#ffd24a';g.beginPath();g.arc(f*r*.38,-r*.66,2.2*u,0,6.3);g.fill();break;
     case 'chief':g.fillStyle='#c62828';g.beginPath();g.arc(0,-2*u,r*1.08,PI,2*PI);g.closePath();g.fill();g.fillRect(-f*r*1.5,-3.8*u,f*r*2.8,2.9*u);   // fire helmet: red, with a brim that is long at the back, and a brass shield on the front
@@ -5691,7 +5730,7 @@ function drawBelly(g,b){
   g.restore();}
 /* the neckline: the shirt's round top drawn again over the bottom of the neck, then the neck coming out of a small U-shaped opening with a darker hem round it.
    Only where there is a shirt to see (shirt and skin differ), and not on a painted body (it has its own collar), a bare skeleton, or a cut neck or chest. */
-const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human']);   // the built-in characters that wear a shirt or a coat
+const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human','chef']);   // the built-in characters that wear a shirt or a coat
 function nkU(g,k,ex){const at=(t,v)=>[k.ox+k.nx*t-k.ux*v,k.oy+k.ny*t-k.uy*v];let p=at(k.hw+ex,-ex-1);g.moveTo(p[0],p[1]);   // the outline of the neck opening (ex: that much bigger all round)
   for(let i=0;i<=14;i++){const q=i/14*PI;p=at((k.hw+ex)*Math.cos(q),(k.dep+ex)*Math.sin(q));g.lineTo(p[0],p[1]);}p=at(-k.hw-ex,-ex-1);g.lineTo(p[0],p[1]);}
 function hasCollar(b){const S=b.sticks,sp=S[SP],sn=S[SN],hd=b.pts[HEAD],pal=b.pal;   /* only those who wear a top get a collar (the user asked): no collar on a robot, a balloon, a snowman, a slime and so on */
@@ -5828,6 +5867,7 @@ function drawRag(g,b){
     else if(b.cid==='ember'){g.fillStyle=b.dead?'rgba(96,90,94,.8)':'rgba(255,224,102,'+(.2+.6*(b.flame===undefined?1:b.flame)).toFixed(2)+')';g.beginPath();g.ellipse(L*.55,0,L*.24,w*.2,0,0,6.3);g.fill();}
     else if(b.cid==='spike'){g.strokeStyle='rgba(20,70,35,.45)';g.lineWidth=1.5*b.sc;g.beginPath();g.moveTo(L*.08,-w*.17);g.lineTo(L*.92,-w*.17);g.moveTo(L*.08,w*.17);g.lineTo(L*.92,w*.17);g.stroke();
       g.strokeStyle='#e9ffd0';g.lineWidth=1.1*b.sc;g.beginPath();for(let i=0;i<4;i++){const x=L*(.18+i*.2);g.moveTo(x,-w*.48);g.lineTo(x+2*b.sc,-w*.5-4*b.sc);g.moveTo(x,w*.48);g.lineTo(x+2*b.sc,w*.5+4*b.sc);}g.stroke();}
+    else if(b.cid==='chef'){g.fillStyle='#2a2a30';for(const yy of [-.2,.2])for(let i=0;i<3;i++){g.beginPath();g.arc(L*(.48+i*.15),yy*w,Math.max(.8,w*.055),0,6.3);g.fill();}}   // a chef's jacket: two rows of buttons
     else if(b.cid==='medic'){g.fillStyle='#d8343a';g.fillRect(L*.5,-w*.09,L*.28,w*.18);g.fillRect(L*.6,-w*.26,L*.08,w*.52);}
     else if(b.cid==='cop'){g.fillStyle='#0e1322';g.fillRect(L*.03,-w*.5,L*.1,w);g.fillStyle='#ffd24a';g.fillRect(L*.065,-w*.12,L*.035,w*.24);g.beginPath();g.arc(L*.7,b.facing*w*.16,w*.11,0,6.3);g.fill();}   // belt with a buckle, badge on the chest
     else if(b.cid==='chief'){g.fillStyle='#f6f2c4';g.fillRect(L*.2,-w*.5,L*.08,w);g.fillRect(L*.58,-w*.5,L*.08,w);g.fillStyle='#9aa3ad';g.fillRect(L*.23,-w*.5,L*.02,w);g.fillRect(L*.61,-w*.5,L*.02,w);}   // reflective bands on the coat
@@ -5857,6 +5897,10 @@ function drawRag(g,b){
     if(FC&&hd.gore>.05){const n0=at(b.facing*3*u,3*u),n1=at(b.facing*3.4*u,(6+hd.gore*5)*u);g.globalAlpha=Math.min(1,hd.gore*1.2);g.strokeStyle=FC;g.lineWidth=2*u;g.lineCap='round';g.beginPath();g.moveTo(n0[0],n0[1]);g.lineTo(n1[0],n1[1]);g.stroke();g.globalAlpha=GA;}}                                                              // a bleeding nose
   {const nc=nkClip(g,b,ARM[1-back][0]);arm(1-back,false);if(nc)g.restore();}if(b.gun)drawHeldGun(g,b,1-back);
   if(b.rot>.35){g.fillStyle='#14140f';for(let i=0;i<4;i++){const q=P[i===0?HEAD:i===1?HIP:i===2?NECK:KL];if(q.gone||!q.att)continue;const a=b.t*.11+i*2.1;g.beginPath();g.arc(q.rx+Math.cos(a*1.7+i)*17,q.ry-11+Math.sin(a*2.3+i)*9,1.5,0,6.3);g.fill();}}
+  if(b.chefShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*3*u,h.ry-2*u);   /* the Chef's plate: a hot meal, steaming */
+    g.fillStyle='#f4f6fb';g.beginPath();g.ellipse(0,0,7*u,2*u,0,0,6.3);g.fill();g.fillStyle='#c9833a';g.beginPath();g.ellipse(0,-.8*u,4.6*u,3*u,0,PI,2*PI);g.fill();
+    g.fillStyle='#e8a23c';g.beginPath();g.arc(-1.4*u,-2.6*u,1.2*u,0,6.3);g.fill();g.beginPath();g.arc(1.6*u,-2.2*u,1*u,0,6.3);g.fill();g.fillStyle='#4fae5a';g.beginPath();g.arc(.2*u,-3.4*u,.8*u,0,6.3);g.fill();
+    if((frame>>3)%2===0){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1*u;g.lineCap='round';g.beginPath();g.moveTo(-1*u,-4.6*u);g.quadraticCurveTo(1*u,-6.6*u,-.5*u,-8.6*u);g.stroke();}g.restore();}
   if(b.brocShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*2*u,h.ry-3*u);g.strokeStyle='#b7d98a';g.lineWidth=3*u;g.lineCap='round';g.beginPath();g.moveTo(0,4*u);g.lineTo(0,-3*u);g.stroke();
     g.fillStyle='#2f9a48';for(const [bx,by,br] of [[-3.6,-6,4],[3.6,-6,4],[0,-9.5,4.6]]){g.beginPath();g.arc(bx*u,by*u,br*u,0,6.3);g.fill();}g.fillStyle='#4fbf63';g.beginPath();g.arc(-1*u,-9.5*u,2*u,0,6.3);g.fill();g.restore();}
   if((b.filmShow>=frame-2||b.phoneShow>=frame-2)&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*2*u,h.ry-5*u);g.fillStyle='#15171c';rr(g,-4.2*u,-7.5*u,8.4*u,15*u,1.6*u);g.fill();g.fillStyle='#8fd0ff';g.fillRect(-3.1*u,-5.8*u,6.2*u,10.6*u);if(b.filmShow>=frame-2&&((frame>>4)&1)){g.fillStyle='#ff3b3b';g.beginPath();g.arc(0,-10.5*u,2*u,0,6.3);g.fill();}g.restore();}
