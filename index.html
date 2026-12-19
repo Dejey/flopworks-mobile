@@ -4312,8 +4312,31 @@ function cutPiece(e,x1,y1,x2,y2,dx,dy,pw){
 function clipHalf(g,nx,ny,d,B){const tx=-ny,ty=nx,ax=nx*d,ay=ny*d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-nx*B,ay-ty*B-ny*B);g.lineTo(ax+tx*B-nx*B,ay+ty*B-ny*B);g.closePath();g.clip();}   /* nothing is drawn beyond the line */
 function stickClip(g,s){const a=s.p,q=s.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx);g.save();g.translate(a.rx,a.ry);g.rotate(an);for(const c of s.cuts)clipHalf(g,c.nx,c.ny,c.d,400);g.rotate(-an);g.translate(-a.rx,-a.ry);return true;}   /* the caller restores */
 function stickLine(g,u){const a=u.p,q=u.q,dx=q.rx-a.rx,dy=q.ry-a.ry,L=hyp(dx,dy)||1,e=u.w*.95/L,ea=u.extP?e:0,eq=u.extQ?e:0;g.moveTo(a.rx-dx*ea,a.ry-dy*ea);g.lineTo(q.rx+dx*eq,q.ry+dy*eq);}   /* a slanted end is drawn long and clipped back to the slant */
-function stickRims(g,b,s){const a=s.p,q=s.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx),co=Math.cos(an),si=Math.sin(an);g.strokeStyle=s.skel?'#6b6252':cutCol(b);g.lineWidth=Math.max(1.6,s.w*.2);g.lineCap='butt';g.beginPath();
-  for(const c of s.cuts){if(c.x1===undefined)continue;g.moveTo(a.rx+c.x1*co-c.y1*si,a.ry+c.x1*si+c.y1*co);g.lineTo(a.rx+c.x2*co-c.y2*si,a.ry+c.x2*si+c.y2*co);}g.stroke();g.lineCap='round';}   /* the cut faces */
+function mixHex(a,b,t){return css(mixc(h2c(a),h2c(b),t));}
+function stickRoot(b,s){if(s._root!==undefined)return s._root;let r=b.sticks.indexOf(s);if(r<0)for(let i=0;i<b.sticks.length;i++){const t=b.sticks[i];if(t.subs&&t.subs.includes(s)){r=i;break;}}s._root=r;return r;}
+/* the layers of a cut face, from the outside in */
+function cutLook(b,s,root){const sk=(s&&s.skel)||isSkel(b),out=root>=0?limbCol(b,root,s||{}):b.pal.skin;
+  if(sk)return{kind:'bone',out:'#cfc6ad',core:'#e9e1c9',pore:'#bfb397'};
+  if(b.cid==='bolt'||b.C.base==='bolt')return{kind:'metal',out:'#4c5565',core:'#8a94a6',ring:'#5f6a7c'};
+  if(!canBleed(b))return{kind:'plain',out:mixHex(out,'#000000',.3),core:mixHex(out,'#000000',.18)};
+  const base=b.C.fluidCol||'#b3202c',boneless=b.C.tear===0||b.cid==='jelly'||b.cid==='puff'||b.cid==='boo';
+  return{kind:'flesh',out:mixHex(out,'#000000',.12),fat:'#ecd59c',meat:mixHex(base,'#ff8a96',.12),meatL:mixHex(base,'#ff8a96',.18),edge:mixHex(base,'#000000',.55),bone:boneless?null:'#efe5c8',marrow:'#7c1d1d'};}
+/* one cut face, flat: an ellipse at (cx,cy) turned to angle an, rx along the cut and ry across it (only the half on the side that is left shows); bx: where the bone is (null: none) */
+function cutFace(g,L,cx,cy,an,rx,ry,bx,w){g.save();g.translate(cx,cy);g.rotate(an);
+  g.fillStyle=L.kind==='flesh'?L.meat:L.kind==='metal'?L.ring:L.kind==='bone'?L.core:L.core;g.beginPath();g.ellipse(0,0,Math.max(.5,rx),Math.max(.5,ry),0,0,6.3);g.fill();
+  if(bx!==null){const br=Math.min(rx*.4,Math.max(1.3,w*.15));
+    if(L.kind==='flesh'&&L.bone){g.fillStyle=L.bone;g.beginPath();g.arc(bx,ry*.25,br,0,6.3);g.fill();}
+    else if(L.kind==='metal'){const wr=Math.max(.8,w*.07);for(const [dx,col] of [[-wr*2.3,'#ff5a3a'],[0,'#ffd24a'],[wr*2.3,'#39e6ff']]){g.fillStyle=col;g.beginPath();g.arc(bx+dx,ry*.25,wr,0,6.3);g.fill();}}}
+  g.restore();}
+function stickRims(g,b,s){const a=s.p,q=s.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx),co=Math.cos(an),si=Math.sin(an),root=stickRoot(b,s),L=cutLook(b,s,root),W=(x,y)=>[a.rx+x*co-y*si,a.ry+x*si+y*co],Ls=hyp(q.rx-a.rx,q.ry-a.ry);
+  for(const c of s.cuts){if(c.x1===undefined)continue;const p1=W(c.x1,c.y1),p2=W(c.x2,c.y2),hl=hyp(p2[0]-p1[0],p2[1]-p1[1])/2;if(hl<.8)continue;
+    const mxl=(c.x1+c.x2)/2,nearP=mxl<Ls/2,stubEnd=nearP?a.stub:q.stub,cross=(c.y1<=0)!==(c.y2<=0);
+    let bx=null;if(cross&&!(brutalOn&&stubEnd)){const k=c.y1/(c.y1-c.y2);bx=(k-.5)*hl*2;}   // the bone, where the cut goes through the middle (left to Brutal wounds where it draws one sticking out)
+    cutFace(g,L,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,Math.atan2(p2[1]-p1[1],p2[0]-p1[0]),hl,Math.max(2,s.w*.2),bx,s.w);
+  }
+  g.lineCap='round';}   /* the cut faces */
+/* a stump where a limb came off at the joint: the same cross-section, end on (o: the other end of the part, for which way it faces) */
+function stubFace(g,b,e,w,o,s){const root=s?stickRoot(b,s):-1,L=cutLook(b,s,root),an=o?Math.atan2(e.ry-o.ry,e.rx-o.rx)+PI/2:0;cutFace(g,L,e.rx,e.ry,an,w*.48,w*.22,brutalOn?null:0,w);}
 function shiftCut(c,o){return{nx:c.nx,ny:c.ny,d:c.d-c.nx*o,x1:c.x1===undefined?undefined:c.x1-o,y1:c.y1,x2:c.x2===undefined?undefined:c.x2-o,y2:c.y2};}   /* the same cut, seen from a frame that starts o further along the bone */
 function stickPoly(s,L,raw){const h=s.w/2,x0=s.p.stub?0:-h*.8,x1=s.q.stub?L:L+h*.8;let P=[[x0,-h],[x1,-h],[x1,h],[x0,h]];if(!raw&&s.cuts)for(const c of s.cuts){P=polyKeep(P,c.nx,c.ny,c.d);if(P.length<3)return[];}return P;}
 function limbCol(b,root,s){return s.skel||isSkel(b)?(b.cid==='bolt'||b.C.base==='bolt'?METAL:BONE):root===SP||root===UAL||root===UAR?b.pal.shirt:root===SN||root===FAL||root===FAR?b.pal.skin:b.pal.pants;}
@@ -5763,7 +5786,7 @@ function drawRag(g,b){
   const RB=b.cid==='bolt'||C.base==='bolt',BN=RB?METAL:BONE,SKB=isSkel(b);   // RB: a robot. Stripped down it shows steel, not bone. SKB: all bone, so it shows cracks where others show bruises and blood
   const ln=(i,col)=>{const s=S[i],sk=s.skel,wk=sk?(RB?.52:.42):1;if(sk)col=BN;                               /* stripped by acid: a thin pale bone with a knob at each end, and nothing of the flesh (bruises, blood, bandages) left on it */
     if(s.cut){if(s.subs)for(const u of s.subs){if(u.cut)continue;const uc=u.cuts?stickClip(g,u):false;g.strokeStyle=col;g.lineWidth=u.w*wk;g.lineCap='butt';g.beginPath();if(uc)stickLine(g,u);else{g.moveTo(u.p.rx,u.p.ry);g.lineTo(u.q.rx,u.q.ry);}g.stroke();const c=(u.p.burnt+u.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
-        g.lineCap='round';for(const e of [u.p,u.q]){if(e.stub){if(goreOn&&FC&&!sk&&!SKB){g.fillStyle=FC;g.beginPath();g.arc(e.rx,e.ry,u.w*.36,0,6.3);g.fill();}}else{g.fillStyle=col;g.beginPath();g.arc(e.rx,e.ry,u.w*.5,0,6.3);g.fill();}}if(uc){stickRims(g,b,u);g.restore();}}
+        g.lineCap='round';for(const e of [u.p,u.q]){if(e.stub){if(goreOn&&FC&&!sk&&!SKB)stubFace(g,b,e,u.w,e===u.p?u.q:u.p,u);}else{g.fillStyle=col;g.beginPath();g.arc(e.rx,e.ry,u.w*.5,0,6.3);g.fill();}}if(uc){stickRims(g,b,u);g.restore();}}
       return;}const kc=s.cuts?stickClip(g,s):false;g.strokeStyle=col;g.lineWidth=s.w*wk;g.beginPath();g.moveTo(s.p.rx,s.p.ry);g.lineTo(s.q.rx,s.q.ry);g.stroke();if(sk){g.fillStyle=col;g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.34,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.34,0,6.3);g.fill();if(RB){g.fillStyle='#39414f';g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.15,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.15,0,6.3);g.fill();}}   /* (a robot's frame has a bolt through each joint) */const c=(s.p.burnt+s.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
     if(sk||SKB)boneCracks(g,s,i,wk);                                                              // a skeleton's hurts show as cracks
     if(goreOn&&!sk&&!SKB){const a=s.p,q=s.q,seg=(t0,t1,style,w)=>{g.strokeStyle=style;g.lineWidth=w;g.beginPath();g.moveTo(lerp(a.rx,q.rx,t0),lerp(a.ry,q.ry,t0));g.lineTo(lerp(a.rx,q.rx,t1),lerp(a.ry,q.ry,t1));g.stroke();};
