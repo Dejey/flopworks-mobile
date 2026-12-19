@@ -2828,7 +2828,8 @@ function bodyFigure(b){const lost=figLost(b),notes=[];let have=0;
   return '<div class="vfig"><span id="vfigc"></span><div class="vl"><b'+(have===PARTS.length?' class="ok">All '+have+' parts there':'>'+have+' of '+PARTS.length+' parts there')+'</b>'+notes.join('')+'</div></div>';}
 function bodyFigDraw(b){const host=$('vfigc');if(!host)return;if(!figCv){figCv=document.createElement('canvas');figCv.width=FIGW;figCv.height=FIGH;}host.appendChild(figCv);
   const g=figCv.getContext('2d'),f=figStub(b),P=f.pts,S=f.sticks,D=f.dim,lost=figLost(b);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FIGW,FIGH);
-  f.C=b.C;f.pal=b.pal;f.zombie=b.zombie;f.zt=b.zt;f.rot=b.rot;f.dead=b.dead;f.fat=b.fat||0;f.hurt=b.hurt;f.charr=b.charr;f.pot=b.pot?Object.assign({},b.pot,{invis:0}):null;   /* (an invisible dummy is still shown) */
+  f.C=b.C;f.pal=b.pal;f.zombie=b.zombie;f.zt=b.zt;f.rot=b.rot;f.dead=b.dead;f.fat=b.fat||0;{const want=b.fat||0;f.fatN=f.fatN||0;while(f.fatN<want){fatStep(f,1);f.fatN++;}while(f.fatN>want){fatStep(f,-1);f.fatN--;}}f.hurt=b.hurt;   /* the picture gets the same wider body, limbs and hips as the dummy (it only had the belly drawn on a thin body: the user found that) */
+  f.charr=b.charr;f.pot=b.pot?Object.assign({},b.pot,{invis:0}):null;   /* (an invisible dummy is still shown) */
   for(let i=0;i<=SHR;i++){S[i].cut=lost[i];S[i].subs=null;S[i].skel=b.sticks[i].skel;S[i].cuts=b.sticks[i].cuts||null;}
   for(let i=0;i<P.length;i++){const q=b.pts[i],p=P[i];p.burnt=q.burnt;p.bruise=q.bruise;p.gore=q.gore;p.band=q.band;p.bandBurn=q.bandBurn;p.tox=q.tox;p.honey=q.honey;p.glue=q.glue;p.gone=true;}
   for(let i=0;i<=SHR;i++)if(!lost[i]){S[i].p.gone=false;S[i].q.gone=false;}
