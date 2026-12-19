@@ -394,7 +394,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <li><b>Teams</b> (bottom right): put ragdolls on Red, Blue, Green or Yellow (the selected one, or everyone if none is selected). Teammates never attack or hurt each other and rush to defend a teammate who gets hit. Opposing teams talk trash: taunts in a fight, insults when they meet.</li>
     <li><b>Maps</b> (top bar): Lab, OG Map (the original starting scene), Playground, Volcano, Water Park, Sky Towers, Moon Base, Gauntlet. Reset rebuilds the current map.</li>
     <li><b>Modes</b>: Limp, Stand, Walk, Fight, Zombie, Dance, Flee, Possess. Grab a ragdoll to select it — modes apply to the selected one, or to everyone if none is selected.</li>
-    <li><b>Possess</b>: <kbd>A</kbd>/<kbd>D</kbd> move · <kbd>W</kbd>/<kbd>Space</kbd> jump · <kbd>S</kbd> crouch · <kbd>F</kbd> punch · <kbd>C</kbd> grab / let go (then <kbd>F</kbd> throws) · <kbd>G</kbd> kick · <kbd>E</kbd> special · <kbd>Q</kbd> go limp</li>
+    <li><b>Possess</b>: <kbd>A</kbd>/<kbd>D</kbd> move · <kbd>W</kbd>/<kbd>Space</kbd> jump · <kbd>S</kbd> crouch · <kbd>F</kbd> punch · <kbd>C</kbd> grab / let go (then <kbd>F</kbd> throws) · <kbd>G</kbd> kick · <kbd>E</kbd> special · <kbd>B</kbd> the Chef throws chili · <kbd>Q</kbd> go limp</li>
     <li><kbd>H</kbd> heal the dummy under the cursor · <kbd>M</kbd> pause (tools still work while paused, so you can set things up) · <kbd>T</kbd> slow-mo · <kbd>R</kbd> reset · <kbd>N</kbd> mute · The view starts at 1.2× zoom: <kbd>Z</kbd> zooms in · <kbd>J</kbd> zooms out · double-tap <kbd>Z</kbd> goes back to 1.2× · push the cursor to an edge to pan · right-click = alt action (shrink / cancel) · hold the middle mouse button to keep the last flow going at the cursor: Zap's electricity, or the last liquid you poured · and <kbd>Alt</kbd> switches alt on or off so plain clicks do the same · the <span id="helpGear"><b>gear</b></span> button opens settings: vitals panel, NPCs socializing, NPCs reacting (to each other and to disasters), realistic falling, blood and bruises, full destruction (smash any body part into paste)</li>
   </ul>
   <button id="bStart">Start flopping</button>
@@ -2694,7 +2694,10 @@ const MODES={
     else if(pressed.KeyF){if(b.grip)throwGrip(b);else if(meleeOpts(b))meleeAttack(b,near());else startAttack(b,'punch',near());}
     if(pressed.KeyG)startAttack(b,'kick',near());
     if(pressed.KeyV&&b.C.specials){spNext(b);const S=specialList()[curSp(b)],hd=b.pts[HEAD];say(hd.x,hd.y-34,S?S.name:curSp(b),'#7df0ff',15);sfx('click',.5);}   /* several special moves: V brings up the next one */
-    if(pressed.KeyE&&b.spCd<=0)special(b,front(),true);}},
+    if(pressed.KeyE&&b.spCd<=0)special(b,front(),true);
+    if(b.cid==='chef'&&(pressed.KeyB||(pressed.KeyV&&!b.C.specials))&&!(b.chiliCd>frame)&&b.balance>.5){const h=b.pts[HIP];let t=null,td=430;   /* the Chef, possessed: B throws boiling chili at whoever is in front (or straight ahead) */
+      for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||allies(b,o))continue;const dx=o.pts[HIP].x-h.x;if(dx*b.facing<0||Math.abs(o.pts[HIP].y-h.y)>160)continue;const d=Math.abs(dx);if(d<td){td=d;t=o;}}
+      chiliThrow(b,t);b.chiliCd=frame+45;b.chefShow=frame+10;const hd=b.pts[HEAD];say(hd.x,hd.y-34,'Boiling chili!','#ffb347',15);}}},
 };
 const DANCESTART=['Ooh, I love this song!','Finally, music!','Time to dance!','Watch and learn!'],
   DANCESOLO=['Check out these moves!','Uh! Yeah!','Can not stop, will not stop!','This is my jam!','Watch this one!','Feel the beat!','I could do this all day.','Who needs a dance floor?'],
@@ -7130,7 +7133,7 @@ $('mLeave').onclick=()=>{const b=possessed;if(b&&!b.remove){setMode(b,'stand');s
 let padOn=false;
 setInterval(()=>{const b=possessed&&!possessed.remove&&!possessed.dead?possessed:null,on=!!b;
   if(on!==padOn){padOn=on;$('mPad').classList.toggle('mhide',!on);if(!on){stickEnd();for(const q of document.querySelectorAll('#mBtns button')){keys[q.dataset.k]=false;q.classList.remove('dn');}}}
-  if(b){$('mSw').style.visibility=b.C.specials?'visible':'hidden';const S=specialList()[curSp(b)];$('mSp').querySelector('small').textContent=S?S.name:'Special';$('mSp').classList.toggle('cd',b.spCd>0);
+  if(b){{const chef=b.cid==='chef'&&!b.C.specials;$('mSw').style.visibility=b.C.specials||chef?'visible':'hidden';$('mSw').querySelector('small').textContent=chef?'Chili':'Switch';}const S=specialList()[curSp(b)];$('mSp').querySelector('small').textContent=S?S.name:'Special';$('mSp').classList.toggle('cd',b.spCd>0);
     $('mHitL').textContent=b.grip?'Throw':b.gun?(GUNS[b.gun.id]&&GUNS[b.gun.id].melee?'Swing':'Shoot'):'Punch';}
   $('mCancel').classList.toggle('mhide',!(ropeA||wallA||aim||fanA));},150);
 
