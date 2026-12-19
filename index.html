@@ -3311,6 +3311,23 @@ function rocketsStep(){
   }
   rockets=rockets.filter(r=>!r.dead);
 }
+/* ---- Zap held down: a stream of electricity from the sky to the cursor (ZF.sx: where it comes down from, swaying after the cursor) ---- */
+const ZF={on:false,t:0,sx:0};
+function zapFlow(){const x=mouse.x,y=mouse.y,p=findPoint(x,y,120);let tx=x,ty=Math.min(FLOOR,groundBelow(x,y));if(p){tx=p.x;ty=p.y;}
+  if(ZF.t===15)ZF.sx=tx;else ZF.sx+=(tx-ZF.sx)*.15;
+  for(let k=0;k<2;k++)fx.push({type:'bolt',thin:k>0,pts:boltPath(ZF.sx+rnd(-22,22),CEIL,tx,ty),life:3,max:3});                // the stream, redrawn every frame so it crackles
+  if(Math.random()<.55){const a=rnd(0,6.3),r=rnd(18,46);fx.push({type:'bolt',thin:true,pts:boltPath(tx,ty,tx+Math.cos(a)*r,ty+Math.sin(a)*r),life:2,max:2});}   // little forks where it lands
+  if(frame%2===0)sparks(tx,ty,3,'#dff3ff',5);flash=Math.max(flash,.07);if(frame%8===0)sfx('zap',.22);
+  if(p&&ZF.t%5===0)shockTick(p.b);
+  if(p&&ZF.t%10===0){let best=null,bd=170;for(const o of bodies){if(o===p.b||o.kind==='anchor'||o.remove)continue;for(const q of o.pts){const d=hyp(q.x-tx,q.y-ty);if(d<bd){bd=d;best=q;}}}   // it arcs to whatever is close
+    if(best){fx.push({type:'bolt',thin:true,pts:boltPath(tx,ty,best.x,best.y),life:6,max:6});shockTick(best.b);}}
+  if(ZF.t%20===0&&((p&&p.b.pts.some(q=>q.in==='water'))||fluidCount(tx,ty,24,WATER)>=3)){for(const o of bodies){if(o.kind==='anchor'||(p&&o===p.b))continue;if(o.pts.some(q=>q.in==='water'&&hyp(q.x-tx,q.y-ty)<420))shockTick(o);}ring(tx,ty,120,'#bfe6ff',10,2);}}   // and through water
+/* one shock from the stream: lighter than a bolt, but it keeps coming (things that are not dummies get the full zap now and then: a bomb goes off, a balloon pops) */
+function shockTick(b){const full=()=>{if(!b.zf||frame-b.zf>30){b.zf=frame;zap(b);}};
+  if(b.kind!=='ragdoll'||b.shield>0||infOn(b)||uiOn(b)){full();return;}
+  if(b.C.shockProof){const h=b.pts[HIP];sparks(h.x,h.y-20,3,'#bfe6ff',3);return;}
+  if(b.frozen>0)thaw(b,true);b.shock=Math.max(b.shock,18);b.stun=Math.max(b.stun,30);damage(b,1.6*b.C.res.shock);if(Math.random()<.02)ignite(b);
+  if(!b.zw||frame-b.zw>90){b.zw=frame;witness(b.pts[HIP].x,b.pts[HIP].y,'seeZap',b,null,b.C.name,'gasp',320);}}
 function lightning(x,y){
   const p=findPoint(x,y,230);let tx=x,ty=Math.min(FLOOR,groundBelow(x,y));
   if(p){tx=p.x;ty=p.y;}
@@ -4702,8 +4719,9 @@ const POWERS={
           if(d<60){near=true;p.px=p.x-(p.x-p.px)*.82;p.py=p.y-(p.y-p.py)*.82;}}
         if(b.kind==='ragdoll'){if(near){damage(b,.2);if(pasteOn)for(const p of b.pts)if(hyp(p.x-mouse.x,p.y-mouse.y)<60)partHit(b,p,.7);}const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<300)b.stun=Math.max(b.stun,8);}}
       if(frame%2===0){const a=rnd(0,6.3),r=rnd(60,160);part(mouse.x+Math.cos(a)*r,mouse.y+Math.sin(a)*r,-Math.cos(a)*4-Math.sin(a)*3,-Math.sin(a)*4+Math.cos(a)*3,22,2.5,'#c79bff',{type:1,g:0,drag:1});}}},
-  bolt:{name:'Lightning',short:'Zap',icon:'⚡',desc:'Click to call down a bolt. It chains between nearby bodies.',
-    down(){if(powerCd>0)return;powerCd=14;lightning(mouse.x,mouse.y);}},
+  bolt:{name:'Lightning',short:'Zap',icon:'⚡',desc:'Click to call down a bolt. It chains between nearby bodies. Hold it down for a steady stream of electricity that keeps shocking whatever it touches.',
+    down(){ZF.on=true;ZF.t=0;if(powerCd>0)return;powerCd=14;lightning(mouse.x,mouse.y);},up(){ZF.on=false;ZF.t=0;},
+    step(){if(!mouse.down||!ZF.on){ZF.on=false;ZF.t=0;return;}if(++ZF.t>14)zapFlow();}},   /* held: the stream (zapFlow) starts a moment after the bolt */
   fire:{name:'Fire',icon:'🔥',desc:'Hold a flame on something until it catches. Fire crawls up limbs, spreads by heat, burns ropes and crates, and dies when the fuel runs out. Water, rain, Blast or Freeze puts it out.',
     step(){if(!mouse.down)return;
       if(fluidCount(mouse.x,mouse.y,18,WATER)>=3){if(frame%2===0)wisp(mouse.x+rnd(-8,8),mouse.y-8);if(frame-hissT>10){hissT=frame;sfx('hiss',.5);}return;}
@@ -5976,7 +5994,7 @@ function render(a){
   g.globalAlpha=1;
   for(const e of fx){const t=e.life/e.max;
     if(e.type==='ring'){g.strokeStyle=e.col;g.globalAlpha=t;g.lineWidth=e.lw*t+1;g.beginPath();g.arc(e.x,e.y,e.r1*(1-t*t),0,6.3);g.stroke();}
-    else if(e.type==='bolt'){g.globalAlpha=t;g.lineJoin='round';for(const [lw,col] of [[9,'rgba(120,180,255,.5)'],[3,'#fff']]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();e.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();}}
+    else if(e.type==='bolt'){g.globalAlpha=t;g.lineJoin='round';for(const [lw,col] of e.thin?[[5,'rgba(120,180,255,.45)'],[1.6,'#fff']]:[[9,'rgba(120,180,255,.5)'],[3,'#fff']]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();e.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();}}
     else if(e.type==='wave')drawWave(g,e);
     else if(e.type==='orb'){g.globalAlpha=1;const gr=g.createRadialGradient(e.x,e.y,e.r*.1,e.x,e.y,e.r*1.5);gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,'rgba(150,215,255,.95)');gr.addColorStop(1,'rgba(90,170,255,0)');g.fillStyle=gr;g.beginPath();g.arc(e.x,e.y,e.r*1.5,0,6.3);g.fill();}
     else if(e.type==='still')drawStillDome(g,e);
@@ -5995,6 +6013,7 @@ function render(a){
   g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const t of texts){const k=t.life/t.max;g.globalAlpha=Math.min(1,k*2.5);if(typeof t.t==='string'&&t.t[0]==='<'){icoDraw(g,t.t,t.x,t.y,t.size*1.5);continue;}   /* (a drawn icon floating up, not words) */g.font='900 '+t.size+'px system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(t.t,t.x,t.y);g.fillStyle=t.col;g.fillText(t.t,t.x,t.y);}
   g.globalAlpha=1;
+  drawExt(g);   /* the extinguisher is drawn whether or not the cursor is over the arena: it vanished whenever the cursor strayed over a panel mid-spray (the user found that) */
   // tool previews
   if(mouse.inside){
     g.lineCap='round';
@@ -6004,7 +6023,6 @@ function render(a){
     if(LIQT[curId]!==undefined){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1.5;g.beginPath();g.arc(mouse.x,mouse.y,mouse.alt&&mouse.down?30:Math.max(7,4.2*FLOWR[flow-1]),0,6.3);g.stroke();}
     if(fanA){g.strokeStyle='rgba(200,225,255,.8)';g.lineWidth=3;g.beginPath();g.moveTo(fanA.x,fanA.y);g.lineTo(mouse.x,mouse.y);g.stroke();g.fillStyle='#cfd8f5';g.beginPath();g.arc(fanA.x,fanA.y,7,0,6.3);g.fill();}
     if(aim){g.strokeStyle='rgba(255,210,74,.85)';g.lineWidth=3;g.beginPath();g.moveTo(aim.x,aim.y);g.lineTo(mouse.x,mouse.y);g.stroke();g.fillStyle=aim.pot?POTIONS[aim.pot].col:'#2a2d36';g.beginPath();g.arc(aim.x,aim.y,aim.pot?7:9,0,6.3);g.fill();}
-    drawExt(g);
     const R={ice:95,fire:26,blast:60,bolt:40,size:30,heal:40,sleep:150,lift:200,meteor:36}[curId];
     if(R){g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1.5;g.setLineDash([4,5]);g.beginPath();g.arc(mouse.x,mouse.y,R,0,6.3);g.stroke();g.setLineDash([]);}
     if(curId==='spawn'){g.globalAlpha=.5;g.font='22px system-ui';g.textAlign='center';icoDraw(g,TOOLS.spawn.icon,mouse.x,mouse.y-8,22);g.globalAlpha=1;}
