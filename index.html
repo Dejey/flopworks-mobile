@@ -1145,6 +1145,19 @@ function fireballHit(F,o){if(F.remove||o===F.owner||o.kind==='anchor'||o.fireb)r
   if(o.kind==='ragdoll'){let q=o.pts[NECK],bd=1e9;for(const u of o.pts){if(!u.att)continue;const d=hyp(u.x-p.x,u.y-p.y);if(d<bd){bd=d;q=u;}}ignite(o,q);blame(o,F.owner);damage(o,9*Math.min(1,o.C.res.fire+.3));o.stun=Math.max(o.stun,10);}
   else ignite(o);
   fireballPop(F);}
+/* ---- the Chef's boiling chili soup: a bowl thrown at whoever he is fighting ---- */
+function chiliThrow(b,t){const P=b.pts,f=b.facing,h=P[f>0?HR:HL];let vx=f*11,vy=-6;if(t){const q=t.pts[NECK],dx=q.x-h.x,dy=q.y-h.y,d=hyp(dx,dy)||1;vx=dx/d*12;vy=dy/d*12-d*.022;}   // lobbed, so it arcs onto them
+  const C=makeBone(h.x,h.y-6,vx,vy,b);C.chili=true;C.life=220;C.ms=1.3;C.pts[0].r=7;sfx('whoosh',.7);}
+function chiliFly(C){const p=C.pts[0];if(frame%3===0)wisp(p.x,p.y-6);if(p.hit||p.gr||p.in)chiliSplash(C,null);}   // steaming as it flies; it splashes on the floor, a wall or in liquid
+function chiliHit(C,o){if(C.remove||o===C.owner||o.kind==='anchor'||o.chili)return;chiliSplash(C,o);}
+const CHILIOW=['HOT HOT HOT!','My face! Soup!','Ow! Spicy!','That is boiling!','Who throws soup?!'];
+function chiliSplash(C,hit){if(C.remove)return;const p=C.pts[0],x=p.x,y=p.y,vx=p.x-p.px,vy=p.y-p.py;removeBody(C);
+  for(let i=0;i<24;i++){const k=fluidAdd(WATER,x+rnd(-6,6),y+rnd(-6,4),vx*.3+rnd(-2.2,2.2),vy*.3-rnd(0,2.4));if(k!==undefined&&k>=0){LBL[k]=1;LBC[k]=bloodRGB('#c2410c');}}   // the soup: water full of chili, so it pools and flows red-orange
+  for(let i=0;i<5;i++)wisp(x+rnd(-10,10),y-rnd(0,8));for(let i=0;i<10;i++)part(x,y,rnd(-3,3),-rnd(1,4),rnd(16,28),rnd(2,3.5),pick(['#c2410c','#e8a23c','#8a2a12']),{type:1,g:.18});sfx('splat',.6);sfx('hiss',.4);
+  for(const o of bodies){if(o.kind!=='ragdoll'||o===C.owner||o.dead||o.remove)continue;let nd=1e9;for(const u of o.pts){if(!u.att)continue;nd=Math.min(nd,hyp(u.x-x,u.y-y)-u.r);}if(o!==hit&&nd>40)continue;
+    const k=Math.max(0,Math.min(1,o.C.res.fire+.15));if(k<=.05)continue;   // scalded (a fire sprite or the fireproof robot shrug it off)
+    blame(o,C.owner);damage(o,(o===hit?11:6)*k);o.pain=Math.min(100,o.pain+30*k);o.stun=Math.max(o.stun,12);o.wet=Math.max(o.wet||0,120);provoke(o,C.owner);
+    if(reactOn&&o!==possessed&&o.reactCd<=0){bubble(o,pick(CHILIOW),95);o.reactCd=100;}}}
 function fireballFly(F){const p=F.pts[0];if(p.in){for(let i=0;i<4;i++)wisp(p.x,p.y);sfx('hiss',.5);removeBody(F);return;}
   if(frame%2===0)addFlame(p.x,p.y,rnd(-.5,.5),rnd(-1,0),rnd(9,14),rnd(10,16));if(p.hit||p.gr)fireballPop(F);}
 /* ---- Ultra Instinct (a special move for custom characters) ----
@@ -1312,7 +1325,7 @@ function personalSpace(){
 /* thrown, held, knocked flying, limp, fighting, biting, pouncing or player-driven: a body like that hits hard. Anything else is just two dummies getting in each other's way. */
 function roughBody(o){return o.kind!=='ragdoll'||o.tumble||o.held||o.pounce>0||o.atk||o.stun>8||(!o.dead&&(o.mode==='limp'||o.mode==='fight'||o.mode==='zombie'||o.mode==='possess'||o===possessed));}
 function softBump(A,B){return (A.zombie&&B.zombie&&!A.tumble&&!B.tumble&&!A.held&&!B.held)||(!roughBody(A)&&!roughBody(B));}   /* two zombies shuffling into each other is not a crash: a big zombie used to trample the dummy it had just turned (fat ones especially, slow to get up) and kill it again on the spot */
-function touch(A,B){if(A.kind==='ragdoll'&&B.kind==='ragdoll'){landedOn(A,B);landedOn(B,A);stuckPair(A,B);}if(A.tkShot)tkHit(A,B);else if(B.tkShot)tkHit(B,A);if(A.bowl)bowlHit(A,B);else if(B.bowl)bowlHit(B,A);if(A.fireb)fireballHit(A,B);else if(B.fireb)fireballHit(B,A);if(A.kind==='saw')sawHit(A,B);else if(B.kind==='saw')sawHit(B,A);if(A.kind==='bone'&&A.owner)provoke(B,A.owner);else if(B.kind==='bone'&&B.owner)provoke(A,B.owner);}
+function touch(A,B){if(A.kind==='ragdoll'&&B.kind==='ragdoll'){landedOn(A,B);landedOn(B,A);stuckPair(A,B);}if(A.tkShot)tkHit(A,B);else if(B.tkShot)tkHit(B,A);if(A.bowl)bowlHit(A,B);else if(B.bowl)bowlHit(B,A);if(A.fireb)fireballHit(A,B);else if(B.fireb)fireballHit(B,A);if(A.chili)chiliHit(A,B);else if(B.chili)chiliHit(B,A);if(A.kind==='saw')sawHit(A,B);else if(B.kind==='saw')sawHit(B,A);if(A.kind==='bone'&&A.owner)provoke(B,A.owner);else if(B.kind==='bone'&&B.owner)provoke(A,B.owner);}
 function pairCollide(A,B){
   for(const p of A.pts){
     if(p.x+p.r<B.minx||p.x-p.r>B.maxx||p.y+p.r<B.miny||p.y-p.r>B.maxy)continue;
@@ -1421,6 +1434,12 @@ function drawExt(g){if(cur!==TOOLS.extinguisher||(!EXT.on&&!mouse.inside))return
   g.strokeStyle='#1b1d24';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(cx+3,cy-13);g.quadraticCurveTo(cx+12,cy-20,x-ux*6,y-uy*6);g.stroke();
   g.fillStyle='#d8343a';rr(g,cx-6,cy-11,12,25,4);g.fill();g.fillStyle='#ff8f93';rr(g,cx-4,cy-8,2.4,18,1.2);g.fill();g.fillStyle='#b8bfcc';g.fillRect(cx-2,cy-15,4,4);g.fillStyle='#1b1d24';rr(g,cx-6,cy-18,12,3.2,1.6);g.fill();
   g.translate(x,y);g.rotate(Math.atan2(uy,ux));g.fillStyle='#2b3040';g.beginPath();g.moveTo(-8,-2.4);g.lineTo(2,-4);g.lineTo(2,4);g.lineTo(-8,2.4);g.closePath();g.fill();g.restore();}
+function handUnstick(){if(frame%2)return;const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.remove)R.push(b);
+  for(let i=0;i<R.length;i++){const A=R[i];for(let j=i+1;j<R.length;j++){const B=R[j];if(A.maxx<B.minx-10||B.maxx<A.minx-10||A.maxy<B.miny-10||B.maxy<A.miny-10)continue;
+    if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;const cv=A.soc.conv;if(cv&&(cv.a===B||cv.b===B)&&(cv.act==='five'||cv.act==='shake'))continue;   // meant to be touching
+    for(const ha of [HL,HR])for(const hb of [HL,HR]){const p=A.pts[ha],q=B.pts[hb];if(!p.att||!q.att||p.gone||q.gone)continue;const dx=p.x-q.x,dy=p.y-q.y,d=hyp(dx,dy);
+      if(d>p.r+q.r+2){if(p.stk&&p.stk.q===q)p.stk=null;continue;}if(!p.stk||p.stk.q!==q)p.stk={q,n:0};if(++p.stk.n<22)continue;   // (counted every other frame: about 3/4 of a second)
+      const ux=d>.01?dx/d:(Math.random()<.5?-1:1),uy=d>.01?dy/d:0;for(const [pt,sg] of [[p,1],[q,-1]])if(!pt.pin){pt.x+=ux*sg*1.2;pt.y+=uy*sg*1.2;pt.px+=ux*sg*.4;pt.py+=uy*sg*.4;}}}}}   // stuck: slid apart a little each time until they part
 function collideBodies(){
   const n=bodies.length;
   for(let i=0;i<n;i++){const A=bodies[i];if(!A.collide)continue;
@@ -1473,7 +1492,7 @@ function postBody(b){
         else if(p.hit&&!p.hb){const vn=-(p.vx0*p.nx+p.vy0*p.ny);if(vn>LIMBCRUSH)partHit(b,p,(vn-LIMBCRUSH)*2.4*softFall(b,p));}   /* driven into the floor or a wall: by how fast it was really heading in, and less when the body as a whole was hardly falling (a flopping arm whips about fast on its own) */
         else{const dv=hyp((p.x-p.px)-p.vx0,(p.y-p.py)-p.vy0);if(dv>LIMBCRUSH-3)partHit(b,p,(dv-(LIMBCRUSH-3))*2.4);}}}                                             // a hard knock from something else
     if(mx>6&&frame-thudT>4){thudT=frame;sfx('thud',Math.min(1.4,mx/12));if(mp.hit)smoke(mp.x,mp.y+mp.r,2);}
-  }else if(b.kind==='shot'||b.kind==='bone'){if(--b.life<=0)removeBody(b,true);if(b.kind==='bone'){b.rot+=.4;if(b.fireb&&!b.remove)fireballFly(b);}}
+  }else if(b.kind==='shot'||b.kind==='bone'){if(--b.life<=0)removeBody(b,true);if(b.kind==='bone'){b.rot+=.4;if(b.fireb&&!b.remove)fireballFly(b);if(b.chili&&!b.remove)chiliFly(b);}}
   else if(b.kind==='ball'){const p=b.pts[0];b.rot+=(p.x-p.px)/p.r;}
   else if(b.kind==='crate'){                                                  /* a hard enough knock cracks a crate, then smashes it */if(b.tnt&&(b.burn>0||b.pts.some(p=>p.fire>0||p.burnt>.2))&&(b.tntT=(b.tntT||0)+1)>40){smashCrate(b);return;}   // explosives on fire: a short fizz, then bang
     let m=0,dx=0,dy=0,wall=0,bump=false;for(const p of b.pts){m+=p.m;dx+=((p.x-p.px)-p.vx0)*p.m;dy+=((p.y-p.py)-p.vy0)*p.m;if(p.bump)bump=true;}dx/=m;dy/=m;   /* change in the whole crate's speed this step: pulls between its own corners cancel out */
@@ -1685,7 +1704,7 @@ function tkEnd(b,thrown){const K=b.tk,o=K.o;b.tk=null;if(o.tkBy===b)o.tkBy=null;
   for(const p of o.pts)if(!p.pin){p.px=p.x-dx;p.py=p.y-dy;}
   if(o.kind==='ragdoll'){tumbleStart(o);o.tumbleDmg=0;o.hitGuard=0;o.tkT=frame+110;damage(o,6);if(!o.dead)react(o,'thrown',null,true);}else o.tkShot={by:b,t:frame+34};   // (o.tkT: thrown by telekinesis. What it hits in the next couple of seconds hurts in full, not as a tumble's knocks do)
   sfx('whoosh',1.1);ring(c[0],c[1],60,TKCOL,14,5);const h=b.pts[HEAD];say(h.x,h.y-34,'THROW!','#7df0ff',15);}
-function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,spook:210,jet:340,broccoli:130,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
+function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,spook:210,jet:340,broccoli:130,serve:380,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
 /* ---- several special moves on one character (customs) ----
    C.specials: the list, when a custom has more than one (C.special is then the first). hasSp: does it have this one (for the always-on ones: Flight,
    Ultra Instinct). curSp: the move a dummy has up next (b.spSel, an index into the list). spNext: move on to the next (in Possess), or to any (in a fight). */
@@ -1981,7 +2000,8 @@ function special(b,t,player){
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||rivals(b,o)||hurtThem(b,o)||o.grudge===b||b.grudge===o)continue;const c=o.pts[HIP];if(hyp(c.x-hip.x,c.y-hip.y)>150)continue;const fr=o.hp/o.maxHp;if(fr<bf){bf=fr;best=o;}}
       best.hp=Math.min(best.maxHp,best.hp+best.maxHp*.25);best.pain=Math.max(0,best.pain-20);const q=best.pts[HEAD];for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),'#6fe38c',{type:1,g:-.01});
       b.brocShow=frame+40;sfx('bite',.4);lbl(best===b?'Broccoli break!':'Broccoli for '+best.C.name+'!');break;}
-    case 'serve':{let best=b,bf=b.hp/b.maxHp;                                                    // a plate for whoever nearby is worst off, himself included (no fatter for it)
+    case 'serve':if(t&&t.kind==='ragdoll'&&t!==b&&!t.dead&&!allies(b,t)&&(b.mode==='fight'||b.grudge===t||t.grudge===b)){b.facing=t.pts[HIP].x>=hip.x?1:-1;chiliThrow(b,t);b.chefShow=frame+10;lbl('Boiling chili!');break;}   /* in a fight: boiling chili soup instead of a meal */
+    {let best=b,bf=b.hp/b.maxHp;                                                    // a plate for whoever nearby is worst off, himself included (no fatter for it)
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||rivals(b,o)||hurtThem(b,o)||o.grudge===b||b.grudge===o)continue;const c=o.pts[HIP];if(hyp(c.x-hip.x,c.y-hip.y)>150)continue;const fr=o.hp/o.maxHp;if(fr<bf){bf=fr;best=o;}}
       best.hp=Math.min(best.maxHp,best.hp+best.maxHp*.25);best.pain=Math.max(0,best.pain-20);best.fedT=frame;best.cheerT=frame+240;const q=best.pts[HEAD];for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),pick(['#e8a23c','#c9833a','#f2d27a']),{type:1,g:-.01});
       b.chefShow=frame+40;sfx('bite',.4);lbl(best===b?'A taste for the chef!':'A plate for '+best.C.name+'!');break;}
@@ -5425,7 +5445,7 @@ function step(){
   for(let it=0;it<ITER;it++){
     for(const b of bodies){for(const s of b.sticks)solveStick(s);if(b.ice)for(const s of b.ice)solveStick(s);}
     for(const l of links)solveStick(l);
-    collideBodies();solidPaints();infFields(it===ITER-1);
+    collideBodies();if(it===ITER-1)handUnstick();solidPaints();infFields(it===ITER-1);
     for(const b of bodies)for(const p of b.pts)collideWorld(p);
   }
   stillHold();
@@ -5971,7 +5991,8 @@ function drawProp(g,b){
       g.translate(p.rx,p.ry);g.rotate(-ro);g.fillStyle='#fff';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(Math.ceil(b.fuse/60),0,4);g.restore();break;}   /* (the seconds stay upright) */
     case 'shot':if(b.anvil){const r=p.r;g.save();g.translate(p.rx,p.ry);g.fillStyle='#3a3f4c';g.beginPath();g.moveTo(-r*1.25,-r*.9);g.lineTo(r*1.5,-r*.9);g.lineTo(r*.75,-r*.3);g.lineTo(r*.45,-r*.3);g.lineTo(r*.45,r*.35);g.lineTo(r*.95,r*.95);g.lineTo(-r*.95,r*.95);g.lineTo(-r*.45,r*.35);g.lineTo(-r*.45,-r*.3);g.lineTo(-r*1.25,-r*.3);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.14)';g.fillRect(-r*1.2,-r*.9,r*2.6,r*.16);g.restore();break;}   // an anvil
       g.fillStyle='#2a2d36';g.beginPath();g.arc(p.rx,p.ry,p.r,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.arc(p.rx-3,p.ry-3,2.5,0,6.3);g.fill();break;
-    case 'bone':if(b.fireb){const gr=g.createRadialGradient(p.rx,p.ry,1,p.rx,p.ry,16);gr.addColorStop(0,'#fff6c8');gr.addColorStop(.45,'#ffb347');gr.addColorStop(1,'rgba(255,90,30,0)');g.fillStyle=gr;g.beginPath();g.arc(p.rx,p.ry,16,0,6.3);g.fill();break;}
+    case 'bone':if(b.chili){g.save();g.translate(p.rx,p.ry);g.fillStyle='#8a5a3a';g.beginPath();g.arc(0,0,7,0,PI);g.closePath();g.fill();g.fillStyle='#c2410c';g.beginPath();g.ellipse(0,0,6.6,2,0,0,6.3);g.fill();g.fillStyle='#e8a23c';g.beginPath();g.arc(-2,-.4,1,0,6.3);g.arc(2.2,.2,.8,0,6.3);g.fill();g.restore();break;}   // a bowl of chili, full to the brim
+    if(b.fireb){const gr=g.createRadialGradient(p.rx,p.ry,1,p.rx,p.ry,16);gr.addColorStop(0,'#fff6c8');gr.addColorStop(.45,'#ffb347');gr.addColorStop(1,'rgba(255,90,30,0)');g.fillStyle=gr;g.beginPath();g.arc(p.rx,p.ry,16,0,6.3);g.fill();break;}
       g.save();g.translate(p.rx,p.ry);g.rotate(b.rot);g.strokeStyle='#f2eedf';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.stroke();g.fillStyle='#f2eedf';for(const sx of [-9,9]){g.beginPath();g.arc(sx,-2.5,3,0,6.3);g.arc(sx,2.5,3,0,6.3);g.fill();}g.restore();break;
     case 'balloon':drawBalloon(g,b,p);break;
     case 'saw':g.save();g.translate(p.rx,p.ry);g.rotate(frame*.45);g.fillStyle='#c9d2e3';g.beginPath();for(let i=0;i<14;i++){const a=i/14*6.283;g.lineTo(Math.cos(a)*p.r*1.12,Math.sin(a)*p.r*1.12);g.lineTo(Math.cos(a+.3)*p.r*.86,Math.sin(a+.3)*p.r*.86);}g.closePath();g.fill();
