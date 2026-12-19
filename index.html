@@ -6040,7 +6040,7 @@ function render(a){
     if(ropeA){g.strokeStyle='rgba(184,148,98,.8)';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.moveTo(ropeA.rx,ropeA.ry);g.lineTo(mouse.x,mouse.y);g.stroke();g.setLineDash([]);}
     if(wallA){g.strokeStyle='rgba(127,147,207,.6)';g.lineWidth=14;g.beginPath();g.moveTo(wallA.x,wallA.y);g.lineTo(mouse.x,mouse.y);g.stroke();}
     if(liqGrabN&&mouse.down){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1.5;g.setLineDash([5,5]);g.beginPath();g.arc(mouse.x,mouse.y,Math.sqrt(liqGrabN)*5.2+10,0,6.3);g.stroke();g.setLineDash([]);}
-    if(LIQT[curId]!==undefined){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1.5;g.beginPath();g.arc(mouse.x,mouse.y,mouse.alt&&mouse.down?30:Math.max(7,4.2*FLOWR[flow-1]),0,6.3);g.stroke();}
+    if(MIDLIQ[curId]){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1.5;g.beginPath();g.arc(mouse.x,mouse.y,mouse.alt&&mouse.down?30:Math.max(7,4.2*FLOWR[flow-1]),0,6.3);g.stroke();}
     if(fanA){g.strokeStyle='rgba(200,225,255,.8)';g.lineWidth=3;g.beginPath();g.moveTo(fanA.x,fanA.y);g.lineTo(mouse.x,mouse.y);g.stroke();g.fillStyle='#cfd8f5';g.beginPath();g.arc(fanA.x,fanA.y,7,0,6.3);g.fill();}
     if(aim){g.strokeStyle='rgba(255,210,74,.85)';g.lineWidth=3;g.beginPath();g.moveTo(aim.x,aim.y);g.lineTo(mouse.x,mouse.y);g.stroke();g.fillStyle=aim.pot?POTIONS[aim.pot].col:'#2a2d36';g.beginPath();g.arc(aim.x,aim.y,aim.pot?7:9,0,6.3);g.fill();}
     const R={ice:95,fire:26,blast:60,bolt:40,size:30,heal:40,sleep:150,lift:200,meteor:36}[curId];
@@ -6593,7 +6593,10 @@ addEventListener('pointerup',e=>{if(e.button===1&&MID.on){MID.on=false;ZF.t=0;e.
 addEventListener('pointerup',e=>{if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
 cv.addEventListener('pointerleave',()=>{if(!mouse.down)mouse.inside=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{if(LIQT[curId]!==undefined||curId==='bolt'||MID.on){setFlow(flow+(e.deltaY<0?1:-1));e.preventDefault();if(curId==='bolt'||(MID.on&&midLast==='bolt'))say(mouse.x,mouse.y-34,'Flow '+flow,'#bfe6ff',13);}   /* the wheel sets the Flow: for liquids, and for the Zap stream (in hand, or held on the middle button) */
+let wheelAcc=0,wheelT=0;
+cv.addEventListener('wheel',e=>{if(MIDLIQ[curId]||curId==='bolt'||MID.on){e.preventDefault();   /* the wheel sets the Flow: for every liquid (Blood and Glue were left out and moved the camera instead), and for the Zap stream */
+    const now=performance.now();if(now-wheelT>350)wheelAcc=0;wheelT=now;wheelAcc+=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);   /* the scrolling adds up, and every 60 or so is one step: a touchpad or a smooth wheel sends many small scrolls, and each one used to be a whole step (one swipe went from Drip to Flood) */
+    if(Math.abs(wheelAcc)>=60){const st=wheelAcc<0?1:-1;wheelAcc=0;const was=flow;setFlow(flow+st);if(flow!==was)say(mouse.x,mouse.y-34,'Flow '+flow+(MIDLIQ[curId]||(MID.on&&midLast!=='bolt')?' · '+FLOWN[flow-1]:''),curId==='bolt'||(MID.on&&midLast==='bolt')?'#bfe6ff':'#9fd0ff',13);}}   /* the wheel sets the Flow: for liquids, and for the Zap stream (in hand, or held on the middle button) */
   else if(worldSize||zoom>1.001){const k=.8/zoom;if(e.shiftKey)camX+=e.deltaY*k;else{camY+=e.deltaY*k;camX+=e.deltaX*k;}clampCam();mouseWorld();e.preventDefault();}},{passive:false});
 /* Alt lock: the Alt key, pressed and let go on its own, switches it on or off (altArm: Alt is down and nothing else has been pressed since, so Alt+Tab and the like
    do not count). While it is on every click is an alt click: each tool does its other job, as with a right-click. The arena says so in its corner. */
