@@ -336,7 +336,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
   <div class="sfoot"><span>Saved automatically</span><button class="tb" id="setReset" tabindex="-1">Restore defaults</button></div>
 </div>
 <div id="bottom">
-  <div class="sec"><h2>Characters <span>— click to drop one in</span></h2><div id="chars"></div></div>
+  <div class="sec"><h2>Characters <span>— click to drop one in, or drag one to where you want it</span></h2><div id="chars"></div></div>
   <div class="sec"><h2>Character mode → <span id="tgt" title="Click to deselect">everyone</span></h2><div id="modes"></div></div>
   <div class="sec"><h2>Team → <span id="ttgt" title="Click to deselect">everyone</span></h2><div id="teams"></div><button class="tb" id="bSplit" tabindex="-1" title="Put the left half of the ragdolls on Team Red and the right half on Team Blue">Red vs Blue</button></div>
 </div>
@@ -6138,10 +6138,23 @@ function customsImport(text){let list=null;try{const j=JSON.parse(text);list=Arr
   let got=0;for(const d of list){if(!d||typeof d.id!=='string'||d.id.slice(0,2)!=='cu'||!d.name||!d.col)continue;const i=customs.findIndex(c=>c.id===d.id),isNew=i<0;
     try{customRegister(d);if(isNew){customs.push(d);charCard(d.id);}else{customs[i]=d;customCardRedraw(d.id);}got++;}catch(e){console.error('Flopworks: could not load the custom character '+d.name,e);}}
   relBuild();const ok=customsSave();if(mk)makerClose();defCharUI();if(ok)setInfo('Loaded <b>'+got+'</b> custom characters from the file. They are in the character bar.');return got;}
+/* ---- dragging a character out of the bar: a picture of it follows the cursor; let go over the arena and it is dropped in there.
+   With a mouse any drag will do; with a finger it has to go up out of the bar, so a sideways swipe still scrolls the bar. ---- */
+let ccDrag=null;document.head.insertAdjacentHTML('beforeend','<style>.cc{touch-action:pan-x}</style>');   /* (on a phone the cards still scroll sideways, and an upward drag comes to the game instead of the browser) */
+function ccWorld(cx,cy){const r=cv.getBoundingClientRect(),sx=cx-r.left,sy=cy-r.top,vc=viewC(),x=(sx-vc[0])/zoom+camX,y=(sy-vc[1])/zoom+camY;return {x,y,ok:sx>VL&&sx<VR&&sy>VT&&sy<VB+14&&inArena(x,y)};}
+function ccDragStart(ev,id,card,pic){if(ev.button!==0||(ev.target.closest&&ev.target.closest('.cct')))return;ccDrag={id,card,pic,x0:ev.clientX,y0:ev.clientY,touch:ev.pointerType!=='mouse',on:false,gh:null};}
+addEventListener('pointermove',ev=>{const D=ccDrag;if(!D)return;const dx=ev.clientX-D.x0,dy=ev.clientY-D.y0;
+  if(!D.on){if(D.touch?(dy<-14&&-dy>Math.abs(dx)):hyp(dx,dy)>8){D.on=true;const g=D.gh=document.createElement('img');g.src=D.pic.toDataURL();g.style.cssText='position:fixed;left:0;top:0;width:58px;pointer-events:none;z-index:9999;transform:translate(-50%,-75%);transition:opacity .1s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))';document.body.appendChild(g);}else return;}
+  const w=ccWorld(ev.clientX,ev.clientY);D.gh.style.left=ev.clientX+'px';D.gh.style.top=ev.clientY+'px';D.gh.style.opacity=w.ok?'1':'.4';if(ev.cancelable)ev.preventDefault();},{passive:false});
+addEventListener('pointerup',ev=>{const D=ccDrag;ccDrag=null;if(!D||!D.on)return;D.gh.remove();D.card._drag=true;setTimeout(()=>{D.card._drag=false;},0);   // (the click that follows a drag is not a second drop)
+  const w=ccWorld(ev.clientX,ev.clientY);if(!w.ok)return;audioKick();const C=CHARS[D.id];if(!C)return;curChar=D.id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===D.id));
+  spawnChar(D.id,w.x,w.y);setInfo('<b>'+C.name+'</b> dropped in. Drag a card to put a dummy exactly where you want it, or click it to drop one in.');});
+addEventListener('pointercancel',()=>{if(ccDrag&&ccDrag.gh)ccDrag.gh.remove();ccDrag=null;});
 function charCard(id){const C=CHARS[id],e=document.createElement('button');e.className='cc';e.dataset.id=id;e.tabIndex=-1;
   const c=document.createElement('canvas');c.width=112;c.height=116;portraits.push([c,id]);drawPortrait(c,id);e.appendChild(c);const s=document.createElement('span');e.appendChild(s);
   e._label=()=>{s.textContent=C.name;e.title=C.name+' the '+C.tag+' — '+C.desc+' Special: '+C.spName+'.'+(C.custom?' Hover for the edit button and the bin.':'');};e._label();
-  e.onclick=()=>{audioKick();curChar=id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===id));spawnChar(id);setInfo('<b>'+C.name+'</b> the '+C.tag+' — '+C.desc+' Special: <b>'+C.spName+'</b>.'+(C.custom?' Hover its card for the edit button and the bin.':''));e.blur();};
+  e.addEventListener('pointerdown',ev=>ccDragStart(ev,id,e,c));e.ondragstart=ev=>ev.preventDefault();
+  e.onclick=()=>{if(e._drag)return;audioKick();curChar=id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===id));spawnChar(id);setInfo('<b>'+C.name+'</b> the '+C.tag+' — '+C.desc+' Special: <b>'+C.spName+'</b>.'+(C.custom?' Hover its card for the edit button and the bin.':''));e.blur();};
   if(C.custom){e.oncontextmenu=ev=>{ev.preventDefault();makerOpen(id);};                       // your own characters: hovering shows an edit button and a bin
     const t=document.createElement('span'),ed=document.createElement('i'),del=document.createElement('i'),rest=()=>{del.classList.remove('arm');del.innerHTML=ICO.svg(ICO.XI.bin,12,true);del.title='Delete this character';};t.className='cct';
     ed.innerHTML=ICO.svg(ICO.XI.pencil,12,true);ed.title='Edit this character';ed.onclick=ev=>{ev.stopPropagation();makerOpen(id);};rest();
