@@ -3324,20 +3324,21 @@ function rocketsStep(){
 }
 /* ---- Zap held down: a stream of electricity from the sky to the cursor (ZF.sx: where it comes down from, swaying after the cursor) ---- */
 const ZF={on:false,t:0,sx:0};
-function zapFlow(){const x=mouse.x,y=mouse.y,p=findPoint(x,y,120);let tx=x,ty=Math.min(FLOOR,groundBelow(x,y));if(p){tx=p.x;ty=p.y;}
+function zapFlow(){const zk=flow/5,x=mouse.x,y=mouse.y,p=findPoint(x,y,60+18*flow);let tx=x,ty=Math.min(FLOOR,groundBelow(x,y));if(p){tx=p.x;ty=p.y;}   /* zk: the Flow setting, 0.2 (a trickle) to 2 (a torrent); it locks onto a dummy near the cursor, further off the stronger it is */
   if(ZF.t===15)ZF.sx=tx;else ZF.sx+=(tx-ZF.sx)*.15;
-  for(let k=0;k<2;k++)fx.push({type:'bolt',thin:k>0,pts:boltPath(ZF.sx+rnd(-22,22),CEIL,tx,ty),life:3,max:3});                // the stream, redrawn every frame so it crackles
-  if(Math.random()<.55){const a=rnd(0,6.3),r=rnd(18,46);fx.push({type:'bolt',thin:true,pts:boltPath(tx,ty,tx+Math.cos(a)*r,ty+Math.sin(a)*r),life:2,max:2});}   // little forks where it lands
-  if(frame%2===0)sparks(tx,ty,3,'#dff3ff',5);flash=Math.max(flash,.07);if(frame%8===0)sfx('zap',.22);
-  if(p&&ZF.t%5===0)shockTick(p.b);
-  if(p&&ZF.t%10===0){let best=null,bd=170;for(const o of bodies){if(o===p.b||o.kind==='anchor'||o.remove)continue;for(const q of o.pts){const d=hyp(q.x-tx,q.y-ty);if(d<bd){bd=d;best=q;}}}   // it arcs to whatever is close
-    if(best){fx.push({type:'bolt',thin:true,pts:boltPath(tx,ty,best.x,best.y),life:6,max:6});shockTick(best.b);}}
-  if(ZF.t%20===0&&((p&&p.b.pts.some(q=>q.in==='water'))||fluidCount(tx,ty,24,WATER)>=3)){for(const o of bodies){if(o.kind==='anchor'||(p&&o===p.b))continue;if(o.pts.some(q=>q.in==='water'&&hyp(q.x-tx,q.y-ty)<420))shockTick(o);}ring(tx,ty,120,'#bfe6ff',10,2);}}   // and through water
+  const nb=1+(flow>=4?1:0)+(flow>=8?1:0);for(let k=0;k<nb;k++)fx.push({type:'bolt',thin:k>0||flow<=2,pts:boltPath(ZF.sx+rnd(-22,22)*(.6+.2*zk),CEIL,tx,ty),life:3,max:3});   // the stream: thicker the higher the Flow
+  if(Math.random()<.3+.15*zk){const ang=rnd(0,6.3),r=rnd(18,46)*(.7+.3*zk);fx.push({type:'bolt',thin:true,pts:boltPath(tx,ty,tx+Math.cos(ang)*r,ty+Math.sin(ang)*r),life:2,max:2});}   // little forks where it lands
+  if(frame%2===0)sparks(tx,ty,Math.round(2+zk),'#dff3ff',5);flash=Math.max(flash,.04+.03*zk);if(frame%8===0)sfx('zap',.12+.1*zk);
+  if(p&&ZF.t%5===0)shockTick(p.b,zk);
+  if(ZF.t%10===0){const done=new Set(p?[p.b]:[]),R=80+20*flow,n=1+Math.floor(flow/4);   // it arcs to whoever is close, from wherever it lands (the floor too): more of them, from further, the higher the Flow
+    for(let k=0;k<n;k++){let best=null,bd=R;for(const o of bodies){if(done.has(o)||o.kind==='anchor'||o.remove)continue;for(const q of o.pts){const d=hyp(q.x-tx,q.y-ty)-q.r;if(d<bd){bd=d;best=q;}}}
+      if(!best)break;done.add(best.b);fx.push({type:'bolt',thin:true,pts:boltPath(tx,ty,best.x,best.y),life:6,max:6});shockTick(best.b,zk);}}
+  if(ZF.t%20===0&&((p&&p.b.pts.some(q=>q.in==='water'))||fluidCount(tx,ty,24,WATER)>=3)){for(const o of bodies){if(o.kind==='anchor'||(p&&o===p.b))continue;if(o.pts.some(q=>q.in==='water'&&hyp(q.x-tx,q.y-ty)<420))shockTick(o,zk);}ring(tx,ty,120,'#bfe6ff',10,2);}}   // and through water
 /* one shock from the stream: lighter than a bolt, but it keeps coming (things that are not dummies get the full zap now and then: a bomb goes off, a balloon pops) */
-function shockTick(b){const full=()=>{if(!b.zf||frame-b.zf>30){b.zf=frame;zap(b);}};
+function shockTick(b,zk){zk=zk||1;const full=()=>{if(!b.zf||frame-b.zf>30){b.zf=frame;zap(b);}};
   if(b.kind!=='ragdoll'||b.shield>0||infOn(b)||uiOn(b)){full();return;}
   if(b.C.shockProof){const h=b.pts[HIP];sparks(h.x,h.y-20,3,'#bfe6ff',3);return;}
-  if(b.frozen>0)thaw(b,true);b.shock=Math.max(b.shock,18);b.stun=Math.max(b.stun,30);damage(b,1.6*b.C.res.shock);if(Math.random()<.02)ignite(b);
+  if(b.frozen>0)thaw(b,true);b.shock=Math.max(b.shock,18);b.stun=Math.max(b.stun,30);damage(b,1.6*zk*b.C.res.shock);if(Math.random()<.02*zk)ignite(b);
   if(!b.zw||frame-b.zw>90){b.zw=frame;witness(b.pts[HIP].x,b.pts[HIP].y,'seeZap',b,null,b.C.name,'gasp',320);}}
 function lightning(x,y){
   const p=findPoint(x,y,230);let tx=x,ty=Math.min(FLOOR,groundBelow(x,y));
@@ -4730,7 +4731,7 @@ const POWERS={
           if(d<60){near=true;p.px=p.x-(p.x-p.px)*.82;p.py=p.y-(p.y-p.py)*.82;}}
         if(b.kind==='ragdoll'){if(near){damage(b,.2);if(pasteOn)for(const p of b.pts)if(hyp(p.x-mouse.x,p.y-mouse.y)<60)partHit(b,p,.7);}const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<300)b.stun=Math.max(b.stun,8);}}
       if(frame%2===0){const a=rnd(0,6.3),r=rnd(60,160);part(mouse.x+Math.cos(a)*r,mouse.y+Math.sin(a)*r,-Math.cos(a)*4-Math.sin(a)*3,-Math.sin(a)*4+Math.cos(a)*3,22,2.5,'#c79bff',{type:1,g:0,drag:1});}}},
-  bolt:{name:'Lightning',short:'Zap',icon:'⚡',desc:'Click to call down a bolt. It chains between nearby bodies. Hold it down for a steady stream of electricity that keeps shocking whatever it touches.',
+  bolt:{name:'Lightning',short:'Zap',icon:'⚡',desc:'Click to call down a bolt. It chains between nearby bodies. Hold it down for a steady stream of electricity that keeps shocking whatever it touches and arcs to anyone near; the Flow setting (or the mouse wheel) sets how strong it is.',
     down(){ZF.on=true;ZF.t=0;if(powerCd>0)return;powerCd=14;lightning(mouse.x,mouse.y);},up(){ZF.on=false;ZF.t=0;},
     step(){if(!mouse.down||!ZF.on){ZF.on=false;ZF.t=0;return;}if(++ZF.t>14)zapFlow();}},   /* held: the stream (zapFlow) starts a moment after the bolt */
   fire:{name:'Fire',icon:'🔥',desc:'Hold a flame on something until it catches. Fire crawls up limbs, spreads by heat, burns ropes and crates, and dies when the fuel runs out. Water, rain, Blast or Freeze puts it out.',
@@ -6317,7 +6318,7 @@ function buildUI(){
     const left=new Set(Object.keys(set)),secs=SECTIONS[grid].map(s=>[s[0],s[1].filter(id=>set[id])]);secs.forEach(s=>s[1].forEach(id=>left.delete(id)));if(left.size)secs.push(['More',[...left]]);
     for(const [name,ids] of secs){const hd=document.createElement('h3');hd.textContent=name;$(grid).appendChild(hd);const gr=document.createElement('div');gr.className='grid';$(grid).appendChild(gr);
       for(const id of ids){const t=set[id],e=document.createElement('button');e.className='ib';e.dataset.id=id;e.tabIndex=-1;e.title=t.name+' — '+t.desc;e.innerHTML=t.icon+'<small>'+(t.short||t.name)+'</small>';e.onclick=()=>{audioKick();pickTool(id);sfx('click');e.blur();};gr.appendChild(e);}
-      if(name==='Liquids'){const box=document.createElement('div');box.className='flow';box.title='How much liquid pours out. You can also use the mouse wheel while a liquid is selected.';box.innerHTML='<label>Flow <b id="flowV"></b></label><input type="range" id="flow" min="1" max="10" step="1" tabindex="-1">';$(grid).appendChild(box);}}
+      if(name==='Liquids'){const box=document.createElement('div');box.className='flow';box.title='How much liquid pours out, and how strong the Zap stream is. You can also use the mouse wheel while a liquid or Zap is selected.';box.innerHTML='<label>Flow <b id="flowV"></b></label><input type="range" id="flow" min="1" max="10" step="1" tabindex="-1">';$(grid).appendChild(box);}}
   }
   $('flow').oninput=e=>setFlow(+e.target.value);$('flow').onchange=e=>e.target.blur();
   {let f=4;try{f=+localStorage.getItem('flopworksM.flow')||4;}catch(e){}setFlow(f);}
@@ -6592,7 +6593,7 @@ addEventListener('pointerup',e=>{if(e.button===1&&MID.on){MID.on=false;ZF.t=0;e.
 addEventListener('pointerup',e=>{if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
 cv.addEventListener('pointerleave',()=>{if(!mouse.down)mouse.inside=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{if(LIQT[curId]!==undefined){setFlow(flow+(e.deltaY<0?1:-1));e.preventDefault();}
+cv.addEventListener('wheel',e=>{if(LIQT[curId]!==undefined||curId==='bolt'||MID.on){setFlow(flow+(e.deltaY<0?1:-1));e.preventDefault();if(curId==='bolt'||(MID.on&&midLast==='bolt'))say(mouse.x,mouse.y-34,'Flow '+flow,'#bfe6ff',13);}   /* the wheel sets the Flow: for liquids, and for the Zap stream (in hand, or held on the middle button) */
   else if(worldSize||zoom>1.001){const k=.8/zoom;if(e.shiftKey)camX+=e.deltaY*k;else{camY+=e.deltaY*k;camX+=e.deltaX*k;}clampCam();mouseWorld();e.preventDefault();}},{passive:false});
 /* Alt lock: the Alt key, pressed and let go on its own, switches it on or off (altArm: Alt is down and nothing else has been pressed since, so Alt+Tab and the like
    do not count). While it is on every click is an alt click: each tool does its other job, as with a right-click. The arena says so in its corner. */
