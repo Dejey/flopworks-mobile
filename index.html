@@ -395,7 +395,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <li><b>Maps</b> (top bar): Lab, OG Map (the original starting scene), Playground, Volcano, Water Park, Sky Towers, Moon Base, Gauntlet. Reset rebuilds the current map.</li>
     <li><b>Modes</b>: Limp, Stand, Walk, Fight, Zombie, Dance, Flee, Possess. Grab a ragdoll to select it — modes apply to the selected one, or to everyone if none is selected.</li>
     <li><b>Possess</b>: <kbd>A</kbd>/<kbd>D</kbd> move · <kbd>W</kbd>/<kbd>Space</kbd> jump · <kbd>S</kbd> crouch · <kbd>F</kbd> punch · <kbd>C</kbd> grab / let go (then <kbd>F</kbd> throws) · <kbd>G</kbd> kick · <kbd>E</kbd> special · <kbd>Q</kbd> go limp</li>
-    <li><kbd>H</kbd> heal the dummy under the cursor · <kbd>M</kbd> pause (tools still work while paused, so you can set things up) · <kbd>T</kbd> slow-mo · <kbd>R</kbd> reset · <kbd>N</kbd> mute · The view starts at 1.2× zoom: <kbd>Z</kbd> zooms in · <kbd>J</kbd> zooms out · double-tap <kbd>Z</kbd> goes back to 1.2× · push the cursor to an edge to pan · right-click = alt action (shrink / cancel), and <kbd>Alt</kbd> switches alt on or off so plain clicks do the same · the <span id="helpGear"><b>gear</b></span> button opens settings: vitals panel, NPCs socializing, NPCs reacting (to each other and to disasters), realistic falling, blood and bruises, full destruction (smash any body part into paste)</li>
+    <li><kbd>H</kbd> heal the dummy under the cursor · <kbd>M</kbd> pause (tools still work while paused, so you can set things up) · <kbd>T</kbd> slow-mo · <kbd>R</kbd> reset · <kbd>N</kbd> mute · The view starts at 1.2× zoom: <kbd>Z</kbd> zooms in · <kbd>J</kbd> zooms out · double-tap <kbd>Z</kbd> goes back to 1.2× · push the cursor to an edge to pan · right-click = alt action (shrink / cancel) · hold the middle mouse button to keep the last flow going at the cursor: Zap's electricity, or the last liquid you poured · and <kbd>Alt</kbd> switches alt on or off so plain clicks do the same · the <span id="helpGear"><b>gear</b></span> button opens settings: vitals panel, NPCs socializing, NPCs reacting (to each other and to disasters), realistic falling, blood and bruises, full destruction (smash any body part into paste)</li>
   </ul>
   <button id="bStart">Start flopping</button>
 </div></div>
@@ -1459,7 +1459,8 @@ function postBody(b){
     {let tc=false;for(let i=0;i<3;i++)if(b.pts[i].hit||b.pts[i].bump)tc=true;b.pressT=tc?(b.pressT||0)+1:0;if(b.held&&b.pressT>1)mx=Math.min(mx,4);if(b.dizzy>0&&mx<22)mx=Math.min(mx,6.9);}   /* held and already resting against something: that is a squeeze, not a crash */
     if(mx>7&&mp&&mp.hit&&!mp.hb&&!b.held){const f=softFall(b,mp);if(f<1)mx=7+(mx-7)*f;}   /* flopping over is not a fall: see SOFTFALL */
     if(pasteOn&&b.dead&&mx>9&&mp)partHit(b,mp,(mx-9)*2.6);                          /* full destruction: a body that is already dead can still have its head and torso smashed */
-    if(b.impaledBy)mx=Math.min(mx,4);   /* held on a sword: being moved about on it is not a crash */
+    if(b.impaledBy)mx=Math.min(mx,4);
+    if(mp&&mp!==b.pts[HIP]&&mp.gr&&!mp.hb&&b.sup&&mx<10&&!b.held)mx=Math.min(mx,4);   /* the head or neck bumping the floor while it is on its feet getting up is not a crash (that knocked a fat dummy back down every time it tried) */   /* held on a sword: being moved about on it is not a crash */
     if(mx>4.5&&!b.dead){const C=b.C;
       if(b.frozen>0)iceKnock(b,mx);
       else{b.balance=Math.max(0,b.balance-(mx-4.5)*.1/C.poise);if(mx>8.5)b.stun=Math.max(b.stun,(18+mx*2.5)/C.poise);if(mx>7){let dm=Math.min(b.maxHp*(b.held?.2:.4),(mx-7)*2.4*C.res.impact)*(b.hitGuard>0?.3:1);
@@ -3045,7 +3046,7 @@ function ragThink(b){
     if(wall&&A.burnNear&&!A.burnNear.dead&&Math.abs(A.burnNear.pts[HIP].x-hip.x)<200){I.mv=0;I.crouch=true;I.arms='up';b.facing=-A.pdir;}   // backed against a wall with someone in the way: it drops down instead of running through them
     else{if(wall)A.pdir=-A.pdir;I.mv=A.pdir;b.facing=A.pdir;I.arms='up';I.speedMul=1.4;if(Math.random()<.02)I.jump=true;}}
   const up=b.mode!=='limp'&&b.stun<=0&&!b.flop&&!b.tumble;
-  b.balance=clamp(b.balance+(up?.03/(1+.3*(b.fat||0)):-.06),0,1);
+  b.balance=clamp(b.balance+(up?.03/(1+.08*(b.fat||0)):-.06),0,1);   /* (a fat one gets its balance back a little slower; at a third of the speed it never got its chest up and stayed folded over, head on the floor: the user found that) */
   // coming to after being out cold, asleep or properly knocked down
   if(b.balance<.2&&b.mode!=='limp')b.downT=(b.downT||0)+1;
   else if(b.balance>.85){if(b.downT>45&&reactOn&&b.burn<=0){bubble(b,customLine(b,'ok')||"I'm ok!",95);b.reactCd=90;}b.downT=0;}
@@ -3152,13 +3153,14 @@ function applyPose(b,I){
       if(smoothOn&&b.planted){let up=0;for(const ft of b.feet)if(ft.step)up=Math.max(up,Math.sin(PI*Math.min(1,ft.t)));bob-=up*1.7*s;}   // Smooth movement: the body lifts a touch as each foot swings through, and settles as it lands
       const rk=b.rkS=smoothOn&&!I.kneel&&!I.crouch&&!(hov>0)?(b.rkS||0)+(clamp((Math.abs(vxNow)/s-1.6)/.9,0,1)-(b.rkS||0))*.1:0;   /* Smooth movement at a run: 0 at walking pace, 1 flat out */
       const standH=I.kneel?Math.min(legLen,D.thigh*.96+P[KL].r):legLen*(I.crouch?.6:.99)-bob+hov-rk*legLen*RUNLOW;   // running: the hips ride lower on bent knees, so a foot can reach out in front and trail behind without the leg going taut and jerking the body   // kneeling: down on both knees, body upright above them
-      steer(hip,null,gy-standH-gravity*b.grav*4,.5,.85*k,C.fly&&b.hov!==undefined?17:9);                 // wings climb and dive faster than legs straighten
+      if(b.balance<.5)b.rising=true;const fold=b.rising&&!I.kneel&&neck.y>hip.y-D.torso*.35;if(b.rising&&!fold)b.rising=false;   /* getting up off the floor with the chest still below the hips: the hips stay low until the chest is up (with the legs straight first, the chest ended up hanging under the hips and was pushed straight into them: a fat dummy stayed folded over like that for good) */
+      steer(hip,null,gy-(fold?Math.min(standH,legLen*.55):standH)-gravity*b.grav*4,.5,.85*k,C.fly&&b.hov!==undefined?17:9);                 // wings climb and dive faster than legs straighten
       const kx=I.kneel&&I.kneelX!==undefined?I.kneelX:hip.x;                                             // kneeling on a chosen spot: everything is placed from that spot, so leaning and pushing cannot shuffle it backwards
       {let vx=hip.x-hip.px;if(kx!==hip.x)vx+=(clamp((kx-hip.x)*.3,-2.5,2.5)-vx)*.6*k;else{const mvE=smoothOn?(b.mvS=(b.mvS||0)+(I.mv-(b.mvS||0))*.085):I.mv,spE=smoothOn?(b.spS=(b.spS||sp)+(sp-(b.spS||sp))*.085):sp;vx+=(mvE*spE-vx)*(.3+.25*rk)*k;}if(!hip.pin)hip.px=hip.x-vx;}   /* Smooth movement: the speed it is aiming for eases in and out, so it gathers pace and slows down gently instead of snapping to walking speed (the push itself stays strong: a weak one could not get it walking at all) */
       if(I.crouch)lean+=f*8*s;
       const upv=C.fly&&b.hov!==undefined?17:8;                                                           // a flyer's chest and head keep up with its hips on the way up, so it rises upright
       const hk=smoothOn?1:clamp((Math.abs(vxNow)/s-1.6)/.9,0,1),nbx=clamp(vxNow,-9,9)*hk,nby=smoothOn&&!(b.landT>0)?clamp(hip.y-hip.py,-2.5,2.5):0;   // (capped, and not while soaking up a landing: following a fall all the way down put it on its face)   /* chest and head are told how fast the hips are going as well as where to be: steered to a spot only, they trailed behind at speed and the head tipped back. With Smooth movement always (up and down too); without it, only at a run */
-      steer(neck,hip.x+lean,hip.y-D.torso,.35,.6*k,upv,nbx,nby);
+      steer(neck,hip.x+lean,hip.y-D.torso,.35,.6*k,upv,nbx+(fold&&Math.abs(neck.x-hip.x)<D.torso*.45?(neck.x>=hip.x?1:-1)*2.2*k:0),nby);   // (and a chest right under the hips is swung round to one side, not pushed into them)
       steer(head,neck.x+lean*.4+(I.nod?f*(Math.sin(b.t*.25)*.5+.5)*5*s:0),neck.y-D.neck,.4,.5*k,upv,smoothOn?clamp(neck.x-neck.px,-9,9):nbx,nby?clamp(neck.y-neck.py,-2.5,2.5):0);
       // ---- feet: plant & step
       const F=b.feet;
@@ -5326,7 +5328,11 @@ const SECTIONS={
   toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
   powerGrid:[['Forces',['blast','hole','tele','lift','twister','quake','gust','swap','launch','pillar','warp','stun','disarm','anvil','slam']],['Elements',['bolt','fire','ice','rain','meteor','skylaser','geyser','wave','erupt','shower','acidrain','evap','blizzard','storm','honeyrain']],['Bodies',['size','heal','sleep','rage','clone','party','shield','rubber','dizzy','feather','floaty','heavy','haste','bomb','cupid','feud','zombie','scare','peace']],['Potions',['potRegen','potImmortal','potStrong','potSwift','potInvis','potFire','potGiant','potPoison','potSkel','potTiny','potFury','potJump','potDoze','potCure']],['Time',['slow','fast']]]};
 let cur=TOOLS.grab,curId='grab';
-function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;
+/* ---- the middle mouse button: MID.on while it is held; midLast: which flow it repeats ('bolt', or a liquid tool's id) ---- */
+const MIDLIQ={gluel:[HONEY,true],honey:[HONEY],water:[WATER],blood:[WATER,2],lava:[LAVA],acid:[ACID]};let midLast='bolt';const MID={on:false,self:{}};
+function midStep(){if(midLast==='bolt'){ZF.t=Math.max(ZF.t,14)+1;zapFlow();return;}   // the electricity stream, straight away
+  const L=MIDLIQ[midLast];if(!L)return;const a=mouse.alt;mouse.alt=false;pour(L[0],MID.self,L[1]);mouse.alt=a;}   // or the last liquid, at the Flow setting
+function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;if(MIDLIQ[id])midLast=id;else if(id==='bolt')midLast='bolt';
   if(t.toggle){const on=t.toggle();document.querySelector('[data-id="'+id+'"]').classList.toggle('tog',on);return;}
   if(cur.up)cur.up();ropeA=null;wallA=null;aim=null;fanA=null;gun=null;cur=t;curId=id;
   document.querySelectorAll('.ib').forEach(e=>e.classList.toggle('on',e.dataset.id===id));setInfo('<b>'+icoInl(t.icon)+' '+t.name+'</b> — '+t.desc);}
@@ -5346,6 +5352,7 @@ function applyMode(m){
 function step(){
   frame++;if(powerCd>0)powerCd--;
   if(cur.step)cur.step();
+  if(MID.on)midStep();
   if(grab&&cur!==TOOLS.grab&&cur!==TOOLS.brute){grab.b.held=false;grab=null;}
   for(const b of bodies)if(b.kind==='ragdoll')ragThink(b);
   personalSpace();rocketsStep();armedStep();bulletsStep();flasksStep();fxStep();
@@ -6578,6 +6585,9 @@ function resetScene(){loadMap(curMap);}
 function mpos(e){const r=cv.getBoundingClientRect();mouse.lx=mouse.x;mouse.ly=mouse.y;{const q=MOBV.pt(e);mouse.sx=q[0];mouse.sy=q[1];}mouseWorld();mouse.inside=mouse.sx>VL&&mouse.sx<VR&&mouse.sy>VT&&inArena(mouse.x,mouse.y);}
 cv.addEventListener('pointerdown',e=>{audioKick();mpos(e);mouse.lx=mouse.x;mouse.ly=mouse.y;if(!mouse.inside)return;mouse.down=true;mouse.alt=e.button===2||e.shiftKey||altLock||MOBV.alt;try{cv.setPointerCapture(e.pointerId);}catch(_){}if(cur.down)cur.down();e.preventDefault();});
 cv.addEventListener('pointermove',e=>{mpos(e);if(cur.move)cur.move();});
+cv.addEventListener('pointerdown',e=>{if(e.button!==1)return;e.preventDefault();e.stopImmediatePropagation();audioKick();mpos(e);if(!mouse.inside)return;MID.on=true;MID.self={};if(midLast==='bolt')ZF.t=0;try{cv.setPointerCapture(e.pointerId);}catch(_){}},true);   /* the middle button: its own thing, never a click of the tool in hand */
+cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});   // (no auto-scroll)
+addEventListener('pointerup',e=>{if(e.button===1&&MID.on){MID.on=false;ZF.t=0;e.stopImmediatePropagation();}},true);
 addEventListener('pointerup',e=>{if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
 cv.addEventListener('pointerleave',()=>{if(!mouse.down)mouse.inside=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
