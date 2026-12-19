@@ -2682,7 +2682,7 @@ const MODES={
     I.mv=dir;if(dir)b.facing=dir;
     if(smoothOn&&dir)I.lean+=5*clamp(Math.abs(hip.x-hip.px)/(2.6*b.sc*b.C.scale),0,1);   // Smooth movement: it leans into its flight as it gets going
     if(dir&&Math.abs(hip.x-hip.px)<.12&&b.sup){if(++b.ai.stuck>25){I.jump=true;b.ai.stuck=0;}}else b.ai.stuck=0;}},
-  possess:{name:'Possess',icon:'🎮',desc:'You drive, and the dummy panics about it (anyone you hit fights back). In water A/D swim, S dives, and W against an edge climbs out. C grabs whoever or whatever is in front of you, C again lets go, F throws it. A/D move · W/Space jump · S crouch · F punch, or with a gun F shoots at the cursor (hold it for automatics) · G kick · E special (V switches to the next one, when a custom has several) · B: the Chef throws boiling chili · Q limp.',think(b,I){
+  possess:{name:'Possess',icon:'🎮',desc:'You possess it and take control, and the dummy panics about it (anyone you hit fights back). In water A/D swim, S dives, and W against an edge climbs out. C grabs whoever or whatever is in front of you, C again lets go, F throws it. A/D move · W/Space jump · S crouch · F punch, or with a gun F shoots at the cursor (hold it for automatics) · G kick · E special (V switches to the next one, when a custom has several) · B: the Chef throws boiling chili · Q limp.',think(b,I){
     if(--b.panicT<=0)possessPanic(b,false);
     const l=keys.KeyA||keys.ArrowLeft,r=keys.KeyD||keys.ArrowRight;I.mv=(r?1:0)-(l?1:0);if(I.mv&&!b.atk)b.facing=I.mv;
     I.jump=!!(keys.KeyW||keys.ArrowUp||keys.Space);I.crouch=!!(keys.KeyS||keys.ArrowDown);b.flop=!!keys.KeyQ;I.arms='guard';
@@ -2695,7 +2695,7 @@ const MODES={
     if(pressed.KeyG)startAttack(b,'kick',near());
     if(pressed.KeyV&&b.C.specials){spNext(b);const S=specialList()[curSp(b)],hd=b.pts[HEAD];say(hd.x,hd.y-34,S?S.name:curSp(b),'#7df0ff',15);sfx('click',.5);}   /* several special moves: V brings up the next one */
     if(pressed.KeyE&&b.spCd<=0)special(b,front(),true);
-    if(b.cid==='chef'&&possessed===b&&!b.chefHint){b.chefHint=true;setInfo('You are driving the <b>Chef</b>: <kbd>B</kbd> throws boiling chili at whoever is in front of you, <kbd>E</kbd> serves food.');}   // (told once each time you take him over)
+    if(b.cid==='chef'&&possessed===b&&!b.chefHint){b.chefHint=true;setInfo(typeof MOBV!=='undefined'?'You are possessing the <b>Chef</b>: tap <b>Chili</b> to throw boiling chili at whoever is in front of you, <b>Serve</b> to feed someone.':'You are possessing the <b>Chef</b>: <kbd>B</kbd> throws boiling chili at whoever is in front of you, <kbd>E</kbd> serves food.');}   // (told once each time you take him over)
     if(b.cid==='chef'&&(pressed.KeyB||(pressed.KeyV&&!b.C.specials))&&!(b.chiliCd>frame)&&b.balance>.5){const h=b.pts[HIP];let t=null,td=430;   /* the Chef, possessed: B throws boiling chili at whoever is in front (or straight ahead) */
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||allies(b,o))continue;const dx=o.pts[HIP].x-h.x;if(dx*b.facing<0||Math.abs(o.pts[HIP].y-h.y)>160)continue;const d=Math.abs(dx);if(d<td){td=d;t=o;}}
       chiliThrow(b,t);b.chiliCd=frame+45;b.chefShow=frame+10;const hd=b.pts[HEAD];say(hd.x,hd.y-34,'Boiling chili!','#ffb347',15);}}},
@@ -6167,7 +6167,7 @@ function render(a){
   if(Math.abs(zoom-defZoom())>.01){g.fillStyle='rgba(255,255,255,.75)';g.font='700 12px system-ui';g.textAlign='left';icoDraw(g,ICOZOOM,VL+20,VT+(timeScale!==1?42:24),16);g.fillText('      '+zoom.toFixed(1)+'×   Z in · J out · double-tap Z to reset · wheel or arrow keys move the view',VL+12,VT+(timeScale!==1?38:20));}
   if(altLock){g.fillStyle='rgba(255,210,74,.92)';g.font='700 12px system-ui';g.textAlign='left';g.fillText('ALT ON  ·  clicks do the other job of each tool  ·  press Alt to switch off',VL+12,VT+20+(timeScale!==1?18:0)+(Math.abs(zoom-defZoom())>.01?18:0));}
   if(paused){g.fillStyle='rgba(255,255,255,.85)';g.font='800 22px system-ui';g.textAlign='center';g.fillText('PAUSED',(VL+VR)/2,VT+34);g.font='600 12px system-ui';g.fillStyle='rgba(255,255,255,.7)';g.fillText('Time is stopped, tools still work: tie ropes, pin, cut, place things, drag dummies into poses.  M to resume',(VL+VR)/2,VT+54);}
-  if(false&&possessed&&!possessed.remove){g.fillStyle='rgba(125,240,255,.85)';g.font='600 12px system-ui';g.textAlign='center';g.fillText(possHint='Driving '+possessed.C.name+' — A/D move · W jump · '+(possessed.grip?'F throw · C let go':(possessed.gun?(GUNS[possessed.gun.id].melee?'F swing':'F shoot at the cursor'):'F punch')+' · C grab')+' · G kick · E '+possessed.C.spName+' · Q limp',(VL+VR)/2,VB-10);icoDraw(g,MODES.possess.icon,(VL+VR)/2-g.measureText(possHint).width/2-13,VB-7,15);}
+  if(false&&possessed&&!possessed.remove){g.fillStyle='rgba(125,240,255,.85)';g.font='600 12px system-ui';g.textAlign='center';g.fillText(possHint='Possessing '+possessed.C.name+' — A/D move · W jump · '+(possessed.grip?'F throw · C let go':(possessed.gun?(GUNS[possessed.gun.id].melee?'F swing':'F shoot at the cursor'):'F punch')+' · C grab')+' · G kick · E '+possessed.C.spName+(possessed.cid==='chef'?' · B chili':'')+' · Q limp',(VL+VR)/2,VB-10);icoDraw(g,MODES.possess.icon,(VL+VR)/2-g.measureText(possHint).width/2-13,VB-7,15);}
   drawFeeds(g);
 }
 
@@ -7023,7 +7023,7 @@ window.__flop={get bodies(){return bodies;},get links(){return links;},get walls
 <div id="mChips"><button id="mAlt" class="mhide" type="button">⇄ Alt: off</button><button id="mGive" class="mhide" type="button">🤲 Give it to a dummy</button><button id="mDet" class="mhide" type="button">💥 Detonate</button><button id="mCancel" class="mhide" type="button">✕ Cancel</button></div>
 <div id="mPad" class="mhide">
   <div id="mStick"><b class="u">JUMP</b><b class="d">CROUCH</b><i></i></div>
-  <button id="mLeave" type="button">✕ Stop driving</button>
+  <button id="mLeave" type="button">✕ Stop possessing</button>
   <div id="mBtns">
     <button type="button" data-k="KeyQ">💤<small>Limp</small></button>
     <button type="button" data-k="KeyV" id="mSw">🔁<small>Switch</small></button>
@@ -7134,7 +7134,8 @@ $('mLeave').onclick=()=>{const b=possessed;if(b&&!b.remove){setMode(b,'stand');s
 let padOn=false;
 setInterval(()=>{const b=possessed&&!possessed.remove&&!possessed.dead?possessed:null,on=!!b;
   if(on!==padOn){padOn=on;$('mPad').classList.toggle('mhide',!on);if(!on){stickEnd();for(const q of document.querySelectorAll('#mBtns button')){keys[q.dataset.k]=false;q.classList.remove('dn');}}}
-  if(b){{const chef=b.cid==='chef'&&!b.C.specials;$('mSw').style.visibility=b.C.specials||chef?'visible':'hidden';$('mSw').querySelector('small').textContent=chef?'Chili':'Switch';}const S=specialList()[curSp(b)];$('mSp').querySelector('small').textContent=S?S.name:'Special';$('mSp').classList.toggle('cd',b.spCd>0);
+  if(b){{const chef=b.cid==='chef'&&!b.C.specials,sw=$('mSw');sw.style.visibility=b.C.specials||chef?'visible':'hidden';   /* the Chef: the spare button is his chili throw, with a bowl of chili on it */
+    if(sw.dataset.chili!==String(chef)){sw.dataset.chili=String(chef);sw.innerHTML=(chef?'<svg viewBox="0 0 24 24" width="26" height="26" style="display:block"><path d="M9 3.5 Q7.6 5.5 9 7.5 M12.5 2.5 Q11.1 4.8 12.5 7 M16 3.5 Q14.6 5.5 16 7.5" fill="none" stroke="#e6ecff" stroke-width="1.4" stroke-linecap="round"/><path d="M3 11 H21 Q20.4 19.6 12 20 Q3.6 19.6 3 11Z" fill="#a8693f"/><ellipse cx="12" cy="11" rx="9" ry="2.4" fill="#d2491a"/><circle cx="9" cy="10.8" r="1.1" fill="#f2a33a"/><circle cx="14.5" cy="11.2" r=".9" fill="#f2a33a"/></svg>':ICO.svg(ICO.P.swap,26))+'<small>'+(chef?'Chili':'Switch')+'</small>';sw.style.borderColor=chef?'#ff9a3c':'';}}const S=specialList()[curSp(b)];$('mSp').querySelector('small').textContent=S?S.name:'Special';$('mSp').classList.toggle('cd',b.spCd>0);
     $('mHitL').textContent=b.grip?'Throw':b.gun?(GUNS[b.gun.id]&&GUNS[b.gun.id].melee?'Swing':'Shoot'):'Punch';}
   $('mCancel').classList.toggle('mhide',!(ropeA||wallA||aim||fanA));},150);
 
