@@ -410,7 +410,14 @@ function fitWorld(){XL=VL;CEIL=VT;if(worldSize){XR=XL+worldSize[0];FLOOR=CEIL+wo
    thins sparks (part), flames (addFlame) and fireworks (fwK), and draws liquid on the coarse grid (drawFluid), whatever the Fast liquid switch says. */
 let lowEnd=false,lowN=0;try{lowEnd=localStorage.getItem('flopworksM.low')==='1';}catch(e){}
 function resize(){MOBV.sync();DPR=Math.min(lowEnd?1:MOBV.dpr,window.devicePixelRatio||1);W=MOBV.w();H=MOBV.h();cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';/* keep the canvas the size of the window at any browser zoom or screen scaling */VR=W-MOBV.r;VB=H-MOBV.b;fitWorld();}
-addEventListener('resize',resize);resize();
+/* The window can change size after the map was built (Chrome often sizes an app window a moment after the page loads, or the player maximizes it). The map was cut to the old window, so the background
+   no longer matched. A scene nobody has touched yet is simply rebuilt at the new size (once the resizing settles); a scene in use keeps everything and only the view is refitted. */
+let sceneFresh=true,rsT=0;
+function afterResize(){if(typeof minZoom!=='function')return;zoom=clamp(zoom,minZoom(),5);clampCam();mouseWorld();
+  clearTimeout(rsT);rsT=setTimeout(()=>{if(sceneFresh&&typeof loadMap==='function'&&typeof curMap!=='undefined'){loadMap(curMap);sceneFresh=true;}},180);}
+addEventListener('resize',()=>{const w0=W,h0=H,d0=DPR;resize();if(W!==w0||H!==h0||DPR!==d0)afterResize();});resize();
+addEventListener('pointerdown',e=>{if(!(e.target&&e.target.closest&&e.target.closest('#help')))sceneFresh=false;},true);   /* anything the player does (except closing the welcome box) makes the scene theirs */
+addEventListener('keydown',()=>{sceneFresh=false;},true);
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -6389,7 +6396,7 @@ function loadMap(id){
   zoom=defZoom();{const r=bodies.find(b=>b.kind==='ragdoll');camX=r?r.pts[HIP].x:(XL+XR)/2;camY=1e9;}clampCam();mouseWorld();
   if(fitted){zoom=minZoom();clampCam();mouseWorld();}
   else if(camMapZ&&camMapZ>minZoom()+.001){zoom=Math.min(5,camMapZ);{const r=bodies.find(b=>b.kind==='ragdoll');if(r)camX=r.pts[HIP].x;camY=r?r.pts[HIP].y-(VB+14-VT)/zoom*.2:1e9;}clampCam();mouseWorld();mapToCamera(true);}   /* aim the camera at the starting dummy again at this zoom (it sat too high and cut the dummy off), then cut */   // open on the dummy, floor in view
-  bgKey='';curMode='stand';syncModeUI();syncMapUI();try{localStorage.setItem('flopworksM.map',curMap);}catch(e){}
+  bgKey='';curMode='stand';syncModeUI();syncMapUI();try{localStorage.setItem('flopworksM.map',curMap);}catch(e){}sceneFresh=true;
 }
 function resetScene(){loadMap(curMap);}
 function mpos(e){const r=cv.getBoundingClientRect();mouse.lx=mouse.x;mouse.ly=mouse.y;{const q=MOBV.pt(e);mouse.sx=q[0];mouse.sy=q[1];}mouseWorld();mouse.inside=mouse.sx>VL&&mouse.sx<VR&&mouse.sy>VT&&inArena(mouse.x,mouse.y);}
