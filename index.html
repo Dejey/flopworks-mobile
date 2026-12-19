@@ -5665,6 +5665,10 @@ function neckline(g,b,CH){const S=b.sticks,P=b.pts,pal=b.pal,sp=S[SP],sn=S[SN],n
   g.strokeStyle=D;g.lineCap='round';g.lineJoin='round';g.lineWidth=b.cid==='chief'?2.8*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:.55);g.stroke();   // the hem (a firefighter's coat: a thick turned-up collar)
   if(b.cid==='cop'||b.cid==='human'){g.fillStyle=D;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);   // a shirt collar: a point either side
     g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();}}
+  {const cc=(sp.p.burnt+sp.q.burnt)*.5,cn=(sn.p.burnt+sn.q.burnt)*.5;   /* the collar chars with the body (it was drawn clean over the burn marks: the user found that): the skin in the opening like the neck, the hem and collar like the chest */
+    if(cn>.02){g.fillStyle=CH+Math.min(.9,cn*.9)+')';g.beginPath();nkU(g,k,0);g.closePath();g.fill();}
+    if(cc>.02){const ch=CH+Math.min(.9,cc*.9)+')';g.strokeStyle=ch;g.lineWidth=b.cid==='chief'?2.8*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:.55);g.stroke();
+      if(b.cid==='cop'||b.cid==='human'){g.fillStyle=ch;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();}}}}
   b.nk=k;}
 /* the front arm is drawn after the head; while it hangs down, its shoulder joint must not cover the neck opening (raised across the body, it goes in front as usual) */
 function nkClip(g,b,ua){const k=b.nk;if(!k||b.sticks[ua].cut)return false;const s=b.sticks[ua],dx=s.q.rx-s.p.rx,dy=s.q.ry-s.p.ry,L=hyp(dx,dy)||1;if((dx*k.ux+dy*k.uy)/L>.3)return false;
