@@ -1402,6 +1402,23 @@ function sepPush(A,B){const a=A.pts[HIP],c=B.pts[HIP];const dir=a.x!==c.x?Math.s
   const fa=A.held?0:1,fb=B.held?0:1,k=fa+fb===2?1.3:2.6;   // each slides about two thirds of a pixel a frame (all of it on one, if the other is held)   // (one held by the hand: only the other moves)
   if(fa)for(const p of A.pts)if(!p.pin){p.x+=dir*k*fa*.5;p.px+=dir*k*fa*.5;}
   if(fb)for(const p of B.pts)if(!p.pin){p.x-=dir*k*fb*.5;p.px-=dir*k*fb*.5;}}
+/* ---- the fire extinguisher tool: EXT.x,y the nozzle (where it was pressed), EXT.ux,uy the way the jet points ---- */
+const EXT={on:false,x:0,y:0,ux:0,uy:1};
+function extStep(){const dx=mouse.x-EXT.x,dy=mouse.y-EXT.y,d=hyp(dx,dy);if(d>14){EXT.ux=dx/d;EXT.uy=dy/d;}else{EXT.ux=0;EXT.uy=1;}
+  const ux=EXT.ux,uy=EXT.uy,x0=EXT.x+ux*8,y0=EXT.y+uy*8,R=240;
+  for(let k=0;k<3;k++){const sp=rnd(7,11.5),a=rnd(-.15,.15),cs=Math.cos(a),sn=Math.sin(a);part(x0,y0,(ux*cs-uy*sn)*sp,(ux*sn+uy*cs)*sp,rnd(16,26),rnd(3,6.5),pick(['#f2f8ff','#d9ecff','#ffffff']),{type:2,g:.05});}   // the jet of foam
+  if(frame%9===0)sfx('hiss',.3);
+  const inJet=(x,y,pad)=>{const rx=x-x0,ry=y-y0,al=rx*ux+ry*uy;if(al<-pad||al>R)return false;return Math.abs(-rx*uy+ry*ux)<18+al*.3+pad;};   // a cone, widening away from the nozzle
+  for(const f of fires)if(f.life>0&&inJet(f.x,f.y,10))f.life-=9;                                                  // fires on the floor die down
+  for(const o of bodies){if(o.remove||o.kind==='anchor')continue;let hit=false;
+    for(const p of o.pts){if(p.gone||!inJet(p.x,p.y,p.r||4))continue;hit=true;p.fire=Math.max(0,(p.fire||0)-.12);p.heat=0;p.smolder=0;if(!p.pin){p.px-=ux*.12;p.py-=uy*.12;}}   // the flames on it go out, and the jet pushes a little
+    if(hit&&o.kind==='ragdoll'){if(o.burn>0&&o.cid!=='ember')extinguish(o);o.wet=Math.max(o.wet||0,240);}}
+  for(let i=0;i<LN;i++){if(LDEAD[i]||LTYPE[i]!==LAVA||!inJet(LX[i],LY[i],4))continue;if(Math.random()<.08){LTYPE[i]=ROCK;LVX[i]=LVY[i]=0;if(Math.random()<.3)wisp(LX[i],LY[i]-4);}}}   // lava under the foam crusts over into rock
+function drawExt(g){if(cur!==TOOLS.extinguisher||(!EXT.on&&!mouse.inside))return;const x=EXT.on?EXT.x:mouse.x,y=EXT.on?EXT.y:mouse.y,ux=EXT.on?EXT.ux:0,uy=EXT.on?EXT.uy:1;   /* the extinguisher in your hand: the canister behind the nozzle, its hose, and the nozzle pointing along the jet */
+  g.save();g.globalAlpha=EXT.on?1:.55;const cx=x-ux*26,cy=y-uy*26-8;
+  g.strokeStyle='#1b1d24';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(cx+3,cy-13);g.quadraticCurveTo(cx+12,cy-20,x-ux*6,y-uy*6);g.stroke();
+  g.fillStyle='#d8343a';rr(g,cx-6,cy-11,12,25,4);g.fill();g.fillStyle='#ff8f93';rr(g,cx-4,cy-8,2.4,18,1.2);g.fill();g.fillStyle='#b8bfcc';g.fillRect(cx-2,cy-15,4,4);g.fillStyle='#1b1d24';rr(g,cx-6,cy-18,12,3.2,1.6);g.fill();
+  g.translate(x,y);g.rotate(Math.atan2(uy,ux));g.fillStyle='#2b3040';g.beginPath();g.moveTo(-8,-2.4);g.lineTo(2,-4);g.lineTo(2,4);g.lineTo(-8,2.4);g.closePath();g.fill();g.restore();}
 function collideBodies(){
   const n=bodies.length;
   for(let i=0;i<n;i++){const A=bodies[i];if(!A.collide)continue;
@@ -4624,6 +4641,9 @@ const TOOLS={
         for(const p of b.pts){if(p.pin)continue;const dx=mouse.x-p.x,dy=mouse.y-p.y,d=hyp(dx,dy);if(d>R)continue;const f=.35+1.1*(1-d/R);p.px-=dx/(d||1)*f;p.py-=dy/(d||1)*f+gravity*b.grav*.7*(1-d/R);if(d<46){p.px=p.x-(p.x-p.px)*.8;p.py=p.y-(p.y-p.py)*.8;}}
         if(b.kind==='ragdoll'){const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<R*.7)b.stun=Math.max(b.stun,8);}}
       if(frame%3===0){const a=rnd(0,6.3),r=rnd(40,150);part(mouse.x+Math.cos(a)*r,mouse.y+Math.sin(a)*r,-Math.cos(a)*5,-Math.sin(a)*5,18,2,frame%6?'#ff5a5a':'#5a9cff',{type:1,g:0,drag:1});}}},
+  extinguisher:{name:'Fire extinguisher',short:'Extinguish',icon:'🧯',desc:'Hold to spray foam, and drag to aim the jet (no drag: it sprays straight down). It puts out burning dummies, crates and fires on the floor, cools lava into rock and soaks whoever it hits.',
+    down(){EXT.on=true;EXT.x=mouse.x;EXT.y=mouse.y;EXT.ux=0;EXT.uy=1;sfx('hiss',.4);},up(){EXT.on=false;},
+    step(){if(!mouse.down||!EXT.on){EXT.on=false;return;}extStep();}},
   tesla:{name:'Tesla coil',short:'Tesla',icon:'🗼',desc:'Plant a coil that zaps the nearest thing within reach every couple of seconds. Dummies keep their distance.',
     down(){gizmos.push({type:'tesla',x:mouse.x,y:groundBelow(mouse.x,mouse.y-10,true),w:26,cd:60});if(gizmos.length>40)gizmos.shift();sfx('click');}},
   pizza:{name:'Pizza',icon:'🍕',desc:'Click to drop a pizza, or drag to aim and let go to throw it. Calm dummies nearby come over for it; the first to get there eats it and feels better.',
@@ -5277,7 +5297,7 @@ function bowlHit(o,v){const p=o.pts[0],now=hyp(p.x-p.px,p.y-p.py),was=hyp(p.vx0,
   const c=v.pts[HIP];sfx('thud',1);if(sp>9){say(c.x,c.y-50,'STRIKE!','#ffe066',16);shake=Math.max(shake,3);}}
 function makeBowl(x,y,r,m){const b=makeBall(x,y),p=b.pts[0];b.bowl=true;b.ms=m*.7;b.bounce=.16;b.fric=.012;p.r=r;p.m=m;p.im=1/m;return b;}   // a ball with real weight: a bowling ball, or the ball of a wrecking ball
 const SECTIONS={
-  toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
+  toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
   powerGrid:[['Forces',['blast','hole','tele','lift','twister','quake','gust','swap','launch','pillar','warp','stun','disarm','anvil','slam']],['Elements',['bolt','fire','ice','rain','meteor','skylaser','geyser','wave','erupt','shower','acidrain','evap','blizzard','storm','honeyrain']],['Bodies',['size','heal','sleep','rage','clone','party','shield','rubber','dizzy','feather','floaty','heavy','haste','bomb','cupid','feud','zombie','scare','peace']],['Potions',['potRegen','potImmortal','potStrong','potSwift','potInvis','potFire','potGiant','potPoison','potSkel','potTiny','potFury','potJump','potDoze','potCure']],['Time',['slow','fast']]]};
 let cur=TOOLS.grab,curId='grab';
 function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;
@@ -5984,6 +6004,7 @@ function render(a){
     if(LIQT[curId]!==undefined){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1.5;g.beginPath();g.arc(mouse.x,mouse.y,mouse.alt&&mouse.down?30:Math.max(7,4.2*FLOWR[flow-1]),0,6.3);g.stroke();}
     if(fanA){g.strokeStyle='rgba(200,225,255,.8)';g.lineWidth=3;g.beginPath();g.moveTo(fanA.x,fanA.y);g.lineTo(mouse.x,mouse.y);g.stroke();g.fillStyle='#cfd8f5';g.beginPath();g.arc(fanA.x,fanA.y,7,0,6.3);g.fill();}
     if(aim){g.strokeStyle='rgba(255,210,74,.85)';g.lineWidth=3;g.beginPath();g.moveTo(aim.x,aim.y);g.lineTo(mouse.x,mouse.y);g.stroke();g.fillStyle=aim.pot?POTIONS[aim.pot].col:'#2a2d36';g.beginPath();g.arc(aim.x,aim.y,aim.pot?7:9,0,6.3);g.fill();}
+    drawExt(g);
     const R={ice:95,fire:26,blast:60,bolt:40,size:30,heal:40,sleep:150,lift:200,meteor:36}[curId];
     if(R){g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1.5;g.setLineDash([4,5]);g.beginPath();g.arc(mouse.x,mouse.y,R,0,6.3);g.stroke();g.setLineDash([]);}
     if(curId==='spawn'){g.globalAlpha=.5;g.font='22px system-ui';g.textAlign='center';icoDraw(g,TOOLS.spawn.icon,mouse.x,mouse.y-8,22);g.globalAlpha=1;}
@@ -6592,6 +6613,7 @@ const ICO=(()=>{
     weld:r(4,10.4,16,3.2,ST,1.6)+c(5.2,12,3.7,GY)+c(18.8,12,3.7,GY)+c(5.2,12,1.4,BK)+c(18.8,12,1.4,BK),
     blade:g(40,p('M12 1.4 L14.4 5 V13.6 H9.6 V5Z',ST)+p('M12 1.4 L9.6 5 V13.6 H12Z','#eef2ff')+r(7.4,13.2,9.2,2.4,YE,1.2)+r(10.6,15.4,2.8,5,BR,.8)+c(12,21,1.7,YE)),
     eraser:g(-38,r(3.5,8,17,8,PK,2.2)+r(3.5,8,6.5,8,BL,2.2)+r(8,8,2,8,WH)+r(10.8,9.2,8,1.3,'#ffb3d6',.65))+c(4,20.4,.9,PK)+c(7,21.8,.7,PK),
+    extinguisher:r(6.4,7.6,8.6,14.2,RD,3)+r(7.8,9.4,1.8,9.6,'#ff9a9d',.9)+r(8.9,4.4,3.6,3.6,ST,.8)+r(6.6,2.4,8.2,2.4,BK,1.2)+s('M12.6 5.4 Q19.6 4.6 19.2 10.4',BK,1.9)+r(17.6,10,3.4,4.4,'#2b3040',1)+c(19.8,17.4,1.4,WH)+c(21.4,20.2,1,WH)+c(17.8,20.6,.9,WH),
     magnet:sb('M6 3.5 V13 A6 6 0 0 0 18 13 V3.5',RD,4.8)+r(3.6,2.6,4.8,4.2,ST)+r(15.6,2.6,4.8,4.2,ST),
     cannon:g(-30,r(4.6,9,15.4,7,SL,2.6)+r(18.2,8.2,3.4,8.6,DK,1.4),10,14)+c(9,17.4,5,BR)+c(9,17.4,3.3,'#c98f4e')+s('M9 14.6 V20.2 M6.2 17.4 H11.8',BR,1.2)+c(9,17.4,1.5,YE),
     rocket:g(38,p('M8.2 12 L4.2 17.8 L8.2 16Z',RD)+p('M15.8 12 L19.8 17.8 L15.8 16Z',RD)+p('M9.4 15.6 L12 22.8 L14.6 15.6Z',OR)+p('M10.7 15.6 L12 19.6 L13.3 15.6Z',YE)+p('M12 1.6 Q17.4 7 16 16 H8 Q6.6 7 12 1.6Z',WH)+p('M12 1.6 Q14.9 4.4 15.8 7.2 H8.2 Q9.1 4.4 12 1.6Z',RD)+c(12,10.8,2.5,BL)+c(11.3,10.1,.7,'#cfe6ff')),
