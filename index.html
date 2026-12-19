@@ -2682,7 +2682,7 @@ const MODES={
     I.mv=dir;if(dir)b.facing=dir;
     if(smoothOn&&dir)I.lean+=5*clamp(Math.abs(hip.x-hip.px)/(2.6*b.sc*b.C.scale),0,1);   // Smooth movement: it leans into its flight as it gets going
     if(dir&&Math.abs(hip.x-hip.px)<.12&&b.sup){if(++b.ai.stuck>25){I.jump=true;b.ai.stuck=0;}}else b.ai.stuck=0;}},
-  possess:{name:'Possess',icon:'🎮',desc:'You drive, and the dummy panics about it (anyone you hit fights back). In water A/D swim, S dives, and W against an edge climbs out. C grabs whoever or whatever is in front of you, C again lets go, F throws it. A/D move · W/Space jump · S crouch · F punch, or with a gun F shoots at the cursor (hold it for automatics) · G kick · E special (V switches to the next one, when a custom has several) · Q limp.',think(b,I){
+  possess:{name:'Possess',icon:'🎮',desc:'You drive, and the dummy panics about it (anyone you hit fights back). In water A/D swim, S dives, and W against an edge climbs out. C grabs whoever or whatever is in front of you, C again lets go, F throws it. A/D move · W/Space jump · S crouch · F punch, or with a gun F shoots at the cursor (hold it for automatics) · G kick · E special (V switches to the next one, when a custom has several) · B: the Chef throws boiling chili · Q limp.',think(b,I){
     if(--b.panicT<=0)possessPanic(b,false);
     const l=keys.KeyA||keys.ArrowLeft,r=keys.KeyD||keys.ArrowRight;I.mv=(r?1:0)-(l?1:0);if(I.mv&&!b.atk)b.facing=I.mv;
     I.jump=!!(keys.KeyW||keys.ArrowUp||keys.Space);I.crouch=!!(keys.KeyS||keys.ArrowDown);b.flop=!!keys.KeyQ;I.arms='guard';
@@ -2695,6 +2695,7 @@ const MODES={
     if(pressed.KeyG)startAttack(b,'kick',near());
     if(pressed.KeyV&&b.C.specials){spNext(b);const S=specialList()[curSp(b)],hd=b.pts[HEAD];say(hd.x,hd.y-34,S?S.name:curSp(b),'#7df0ff',15);sfx('click',.5);}   /* several special moves: V brings up the next one */
     if(pressed.KeyE&&b.spCd<=0)special(b,front(),true);
+    if(b.cid==='chef'&&possessed===b&&!b.chefHint){b.chefHint=true;setInfo('You are driving the <b>Chef</b>: <kbd>B</kbd> throws boiling chili at whoever is in front of you, <kbd>E</kbd> serves food.');}   // (told once each time you take him over)
     if(b.cid==='chef'&&(pressed.KeyB||(pressed.KeyV&&!b.C.specials))&&!(b.chiliCd>frame)&&b.balance>.5){const h=b.pts[HIP];let t=null,td=430;   /* the Chef, possessed: B throws boiling chili at whoever is in front (or straight ahead) */
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||allies(b,o))continue;const dx=o.pts[HIP].x-h.x;if(dx*b.facing<0||Math.abs(o.pts[HIP].y-h.y)>160)continue;const d=Math.abs(dx);if(d<td){td=d;t=o;}}
       chiliThrow(b,t);b.chiliCd=frame+45;b.chefShow=frame+10;const hd=b.pts[HEAD];say(hd.x,hd.y-34,'Boiling chili!','#ffb347',15);}}},
@@ -4543,7 +4544,7 @@ const HEALTHSAY=['Drink more water!','Eight hours of sleep, people.','Have you s
 const CHEFSAY=['Who is hungry?','Fresh from the kitchen!','Soup of the day: more soup.','A good meal fixes everything.','Taste this. Go on.','I cooked too much again.'],
  CHEFGIVE=['Here, {v}. Eat up!','{v}, you look hungry. Try this.','Hot plate for {v}!','Bon appetit, {v}!'],CHEFHURT=['Eat this, {v}. You will feel better.','{v}! Food first, then rest.','Soup for the sore, {v}.'],
  CHEFSELF=['Just a little taste…','Hmm. Needs salt.','The chef gets the first bite.'],CHEFTHANKS=['Mmm! Delicious!','That hit the spot.','You are a genius, Chef!','Can I have seconds?','Best meal all day.'];
-function chefLife(b,I){
+function chefLife(b,I){if(b!==possessed)b.chefHint=false;   // (so the B tip shows again next time you take him over)
   const calm=(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.tumble&&!b.atk&&!(b.sleep>0)&&b!==possessed&&!b.zombie;
   if(!calm||b.aid||b.cpr||b.aidBy||b.callT>0){b.chef=null;return;}
   if(b.chefCd===undefined){b.chefCd=rnd(420,800);b.chefTalk=rnd(200,500);}
