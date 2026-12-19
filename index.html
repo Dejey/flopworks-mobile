@@ -5564,6 +5564,17 @@ function drawFace(g,b,C,r,u,f,ex,ey){
   else if(m==='disgust'){g.strokeStyle='#9bd15a';g.lineWidth=1.2*u;for(let k=0;k<2;k++){g.beginPath();for(let i=0;i<=6;i++){const yy=-1*u-i*1.5*u-k*1*u,xx=f*(r+3*u+k*3.5*u)+Math.sin(i*1.3+t*.2+k)*1.3*u;i?g.lineTo(xx,yy):g.moveTo(xx,yy);}g.stroke();}}
   else if(m==='dizzy'){g.fillStyle='#ffd24a';for(let i=0;i<3;i++){const a=t*.18+i*2.09;g.beginPath();g.arc(Math.cos(a)*9*u,-r-4*u+Math.sin(a)*2*u,1.5*u,0,6.3);g.fill();}}
 }
+/* the outline of what is worn on the head and sticks out past it (the same shapes drawHead paints), added to the current path, so a tint laid over the head covers the hat too, all in one go */
+function hatPath(g,b,hd){if(hd.cuts)return;const id=b.C.headOf||b.cid;if(!HATS.has(id))return;const r=hd.r,u=r/13,f=turnOn&&b.fs!==undefined?b.fs:b.facing;
+  const R=(x,y,w,h)=>{if(w<0){x+=w;w=-w;}if(h<0){y+=h;h=-h;}g.rect(x,y,w,h);},cap=(cy,k)=>{g.moveTo(-r*k,cy);g.arc(0,cy,r*k,PI,2*PI);g.closePath();};   // (every piece the same way round, so where they overlap they add up instead of cancelling out)
+  g.save();g.translate(hd.rx,hd.ry);g.rotate(b.hang||0);
+  if(id==='cop'){cap(-2.4*u,1.04);R(-r*1.04,-4.4*u,r*2.08,2.4*u);R(f*r*.25,-3.7*u,f*r*1.12,2.2*u);}
+  else if(id==='chief'){cap(-2*u,1.08);R(-f*r*1.5,-3.8*u,f*r*2.8,2.9*u);}
+  else if(id==='medic'){cap(-2*u,1.02);R(f*r*.2,-3.4*u,f*r*1.05,2.6*u);}
+  else if(id==='noodle'){cap(-2*u,1.02);g.moveTo(3.2*u,-r-3*u);g.arc(0,-r-3*u,3.2*u,0,6.3);}
+  else if(id==='human'){cap(-2*u,1.02);}
+  g.restore();}
+const HATS=new Set(['cop','chief','medic','noodle','human']);
 function headPath(g,b,hd){const r=hd.r+.5;if(hd.cuts){const P=headPoly(hd,b.C.headShape==='box',r),co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);g.beginPath();for(const v of P)g.lineTo(hd.rx+v[0]*co-v[1]*si,hd.ry+v[0]*si+v[1]*co);g.closePath();return;}if(b.C.headShape==='box'){g.save();g.translate(hd.rx,hd.ry);g.rotate(b.hang||0);rr(g,-r,-r,2*r,2*r,r*.34);g.restore();}else{g.beginPath();g.arc(hd.rx,hd.ry,r,0,6.3);}}   /* the outline of the head, for tints laid over it: a round tint left the corners of a square head clean */
 function drawHead(g,b,x,y,ang){
   const C=b.C,r=b.pts[HEAD].r,pal=b.pal,f=turnOn&&b.fs!==undefined?b.fs:b.facing,u=r/13;   /* Smooth turning: everything on the head is placed by the eased facing, so the features slide across as it turns */
@@ -5807,7 +5818,7 @@ function drawRag(g,b){
       try{drawHead(g,b,hd.rx,hd.ry,b.hang);}finally{b.C=C0;b.pal=p0;}
       if(RB&&!b.dead){const u=hd.r/13,f=turnOn&&b.fs!==undefined?b.fs:b.facing;g.fillStyle='#ff3b30';for(const o of [-4.2,4.2]){g.beginPath();g.arc(hd.rx+f*3.2*u+o*u,hd.ry-1.5*u,1.7*u,0,6.3);g.fill();}}}   // a robot's bare head: its eyes still glow
     else drawHead(g,b,hd.rx,hd.ry,b.hang);}
-  if(hd.burnt>.02&&!hd.gone){g.fillStyle=CH+hd.burnt*.72+')';headPath(g,b,hd);g.fill();}
+  if(hd.burnt>.02&&!hd.gone){g.fillStyle=CH+hd.burnt*.72+')';headPath(g,b,hd);hatPath(g,b,hd);g.fill();}   /* (the hat chars too, all of it) */
   if(hd.tox>.03&&!hd.gone){g.fillStyle='rgba(140,255,60,'+Math.min(.72,hd.tox*.72)+')';headPath(g,b,hd);g.fill();}
   if(hd.honey>.03&&!hd.gone){g.fillStyle='rgba('+(hd.glue?GLUERGB:'255,186,40')+','+Math.min(.55,hd.honey*.55)+')';headPath(g,b,hd);g.fill();}
   if(goreOn&&hd.bl>.03&&!hd.gone){g.fillStyle='rgba(179,18,31,'+Math.min(.62,hd.bl*.62)+')';headPath(g,b,hd);g.fill();}   /* a head that has been in blood is red with it */
