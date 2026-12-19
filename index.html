@@ -5666,21 +5666,17 @@ function drawBelly(g,b){
 const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human']);   // the built-in characters that wear a shirt or a coat
 function nkU(g,k,ex){const at=(t,v)=>[k.ox+k.nx*t-k.ux*v,k.oy+k.ny*t-k.uy*v];let p=at(k.hw+ex,-ex-1);g.moveTo(p[0],p[1]);   // the outline of the neck opening (ex: that much bigger all round)
   for(let i=0;i<=14;i++){const q=i/14*PI;p=at((k.hw+ex)*Math.cos(q),(k.dep+ex)*Math.sin(q));g.lineTo(p[0],p[1]);}p=at(-k.hw-ex,-ex-1);g.lineTo(p[0],p[1]);}
-function neckline(g,b,CH){const S=b.sticks,P=b.pts,pal=b.pal,sp=S[SP],sn=S[SN],n=P[NECK],hd=P[HEAD];b.nk=null;
-  if(sp.cut||sn.cut||sp.cuts||sn.cuts||sp.skel||sn.skel||hd.gone||b.C.paintB||pal.shirt===pal.skin||!(b.C.custom||CLOTHED.has(b.cid)))return;   /* only those who wear a top get a collar (the user asked): no collar on a robot, a balloon, a snowman, a slime and so on */
-  let ux=hd.rx-n.rx,uy=hd.ry-n.ry;const d=hyp(ux,uy);if(d<1)return;ux/=d;uy/=d;const nx=-uy,ny=ux,R=sp.w*.5,sc=b.sc||1,D=pal.shirtD||pal.shirt;
-  g.fillStyle=pal.shirt;g.beginPath();g.arc(n.rx,n.ry,R,0,6.3);g.fill();                                        // the shoulders, whole again (no skin blob poking in)
-  {const c=(sp.p.burnt+sp.q.burnt)*.5;if(c>.02){g.fillStyle=CH+c*.9+')';g.beginPath();g.arc(n.rx,n.ry,R,0,6.3);g.fill();}}   // (still charred if the chest is)
-  const top=Math.max(1,Math.min(d-hd.r*.85,R)),k={ox:n.rx+ux*top,oy:n.ry+uy*top,ux,uy,nx,ny,hw:Math.min(R*.62,sn.w*.5*1.35),dep:top+R*.18,rim:b.cid==='chief'?2.8*sc:1.4*sc};   // the opening: from under the chin, a little wider than the neck, dipping just below its base
-  g.fillStyle=pal.skin;g.beginPath();nkU(g,k,0);g.closePath();g.fill();                                          // the neck, showing in the opening
-  g.strokeStyle=D;g.lineCap='round';g.lineJoin='round';g.lineWidth=b.cid==='chief'?2.8*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:.55);g.stroke();   // the hem (a firefighter's coat: a thick turned-up collar)
-  if(b.cid==='cop'||b.cid==='human'){g.fillStyle=D;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);   // a shirt collar: a point either side
-    g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();}}
-  {const cc=(sp.p.burnt+sp.q.burnt)*.5,cn=(sn.p.burnt+sn.q.burnt)*.5;   /* the collar chars with the body (it was drawn clean over the burn marks: the user found that): the skin in the opening like the neck, the hem and collar like the chest */
-    if(cn>.02){g.fillStyle=CH+Math.min(.9,cn*.9)+')';g.beginPath();nkU(g,k,0);g.closePath();g.fill();}
-    if(cc>.02){const ch=CH+Math.min(.9,cc*.9)+')';g.strokeStyle=ch;g.lineWidth=b.cid==='chief'?2.8*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:.55);g.stroke();
-      if(b.cid==='cop'||b.cid==='human'){g.fillStyle=ch;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();}}}}
-  b.nk=k;}
+function hasCollar(b){const S=b.sticks,sp=S[SP],sn=S[SN],hd=b.pts[HEAD],pal=b.pal;   /* only those who wear a top get a collar (the user asked): no collar on a robot, a balloon, a snowman, a slime and so on */
+  return !(sp.cut||sn.cut||sp.cuts||sn.cuts||sp.skel||sn.skel||hd.gone||!hd.att||b.C.paintB||pal.shirt===pal.skin||!(b.C.custom||CLOTHED.has(b.cid)))&&hyp(hd.rx-b.pts[NECK].rx,hd.ry-b.pts[NECK].ry)>=1;}
+function neckline(g,b,CH,neck){const S=b.sticks,P=b.pts,pal=b.pal,sp=S[SP],sn=S[SN],n=P[NECK],hd=P[HEAD];b.nk=null;if(!hasCollar(b))return;
+  let ux=hd.rx-n.rx,uy=hd.ry-n.ry;const d=hyp(ux,uy);ux/=d;uy/=d;const nx=-uy,ny=ux,nw=sn.w*.5,sc=b.sc||1,D=pal.shirtD||pal.shirt;
+  const top=Math.max(1,d-hd.r*.85),k={ox:n.rx+ux*top,oy:n.ry+uy*top,ux,uy,nx,ny,hw:nw*.96,dep:top+nw*.9,rim:b.cid==='chief'?2.8*sc:1.4*sc};   // the opening: from under the chin to just below the base of the neck, inside the neck itself, so all it shows is neck
+  if(neck){g.save();g.beginPath();nkU(g,k,0);g.closePath();g.clip();neck();g.restore();}                          // the real neck, with everything on it, seen through the opening
+  const cc=(sp.p.burnt+sp.q.burnt)*.5,ch=cc>.02?CH+Math.min(.9,cc*.9)+')':null;                                    // the hem and collar char with the chest
+  for(const col of ch?[D,ch]:[D]){g.strokeStyle=col;g.lineCap='round';g.lineJoin='round';g.lineWidth=b.cid==='chief'?2.8*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:.55);g.stroke();   // the hem (a firefighter's coat: a thick turned-up collar)
+    if(b.cid==='cop'||b.cid==='human'){g.fillStyle=col;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);   // a shirt collar: a point either side
+      g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();}}}
+  g.lineCap='round';b.nk=k;}
 /* the front arm is drawn after the head; while it hangs down, its shoulder joint must not cover the neck opening (raised across the body, it goes in front as usual) */
 function nkClip(g,b,ua){const k=b.nk;if(!k||b.sticks[ua].cut)return false;const s=b.sticks[ua],dx=s.q.rx-s.p.rx,dy=s.q.ry-s.p.ry,L=hyp(dx,dy)||1;if((dx*k.ux+dy*k.uy)/L>.3)return false;
   g.save();g.beginPath();g.rect(-1e5,-1e5,2e5,2e5);nkU(g,k,k.rim);g.closePath();g.clip('evenodd');return true;}
@@ -5788,6 +5784,7 @@ function drawRag(g,b){
   const back=(turnOn&&b.fs!==undefined&&!b.gun?b.fs:b.facing)>0?0:1;   /* (holding a weapon: the arms change places at once, with the gun. It is always in the leading hand, and following the eased turn left it behind the body for half the turn) */
   arm(back,true);if(b.gun)drawHeldGun(g,b,back);/* a weapon in the far hand goes behind the body, like the arm that holds it */leg(back,true);
   if(C.fly&&!C.noWings&&!S[SP].cut)drawWings(g,b);                                                              // wings, behind the body
+  const nkOn=hasCollar(b);if(nkOn)ln(SN,pal.skin);   /* a dummy with a collar: the neck goes on first, and the shirt covers its base */
   ln(SP,pal.shirt);
   if(!S[SP].cut){const tc=S[SP].cuts?stickClip(g,S[SP]):false,n=P[NECK],h=P[HIP],a=Math.atan2(n.ry-h.ry,n.rx-h.rx),w=S[SP].w,L=S[SP].len0;g.save();g.translate(h.rx,h.ry);g.rotate(a);
     if(S[SP].skel){g.strokeStyle=BN;g.lineWidth=2.4*b.sc;for(let i=0;i<4;i++){const x=L*(.4+i*.15);g.beginPath();g.moveTo(x,-8.5*b.sc);g.lineTo(x,8.5*b.sc);g.stroke();}if(RB){g.fillStyle='#39e6ff';g.beginPath();g.arc(L*.62,0,3.4*b.sc,0,6.3);g.fill();g.fillStyle='rgba(57,230,255,.25)';g.beginPath();g.arc(L*.62,0,6.5*b.sc,0,6.3);g.fill();}}   // a bare chest: ribs (a robot: the bars of its frame, and its power core), and none of the clothes
@@ -5808,8 +5805,8 @@ function drawRag(g,b){
     else if(b.cid==='astro'){const y0=-b.facing*(w*.5+2.5*b.sc);g.fillStyle='#8a94a8';rr(g,L*.26,y0-3.6*b.sc,L*.6,7.2*b.sc,2);g.fill();g.fillStyle='#2b3442';rr(g,L*.5,-w*.22,L*.24,w*.44,2);g.fill();g.fillStyle='#ff5a5a';g.fillRect(L*.54,-w*.13,L*.06,w*.11);g.fillStyle='#5ad1ff';g.fillRect(L*.64,-w*.13,L*.06,w*.11);}
     else if(b.cid==='puff'||b.cid==='jelly'||b.cid==='boo'){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(L*.65,-w*.22,L*.18,w*.12,0,0,6.3);g.fill();}
     g.restore();if(tc)g.restore();}
-  ln(SN,pal.skin);
-  neckline(g,b,CH);
+  if(!nkOn)ln(SN,pal.skin);
+  neckline(g,b,CH,()=>ln(SN,pal.skin));
   leg(1-back,false);
   if(b.fat>0)drawBelly(g,b);
   const hd=P[HEAD];if(!S[SN].cut)b.hang=Math.atan2(hd.ry-P[NECK].ry,hd.rx-P[NECK].rx)+PI/2;
