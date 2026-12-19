@@ -328,7 +328,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <label class="srow"><span class="si">🌊</span><span class="st"><b>Smooth movement</b><small>Dummies are drawn with their little shakes, twitches and snaps eased out, they walk with longer, flowing steps, easing into and out of their stride, and when one turns to face the other way its face swings across its head over a moment instead of flipping at once. Fast things (throws, punches, falls) are left as sharp as ever</small></span><input type="checkbox" id="setSmooth"><i class="sw"></i></label>
     <label class="srow"><span class="si"></span><span class="st"><b>Fast liquid</b><small>Liquid is drawn more coarsely, which costs much less when there is a lot of it: switch it on if pools and waves make the game slow. Its edges are a little less fine; it flows exactly the same</small></span><input type="checkbox" id="setFastLiq"><i class="sw"></i></label>
     <label class="srow"><span class="si"></span><span class="st"><b>Low-end mode</b><small>For a slow phone or computer: a softer picture, far fewer sparks and flames, thinner fireworks, and liquid drawn the fast way. Switch it on if the game runs slowly; nothing about how things behave changes</small></span><input type="checkbox" id="setLow"><i class="sw"></i></label>
-    <label class="srow"><span class="si">😱</span><span class="st"><b>Reactions</b><small>They shout, gasp, run and duck at what happens, disasters included</small></span><input type="checkbox" id="setReact" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si">😱</span><span class="st"><b>Reactions</b><small>They shout, gasp, run and duck at what happens, disasters included</small></span><input type="checkbox" id="setReact" checked><i class="sw"></i></label><label class="srow"><span class="si"></span><span class="st"><b>Trauma</b><small>Seeing a dead body shakes them: they tremble, keep away from it, cover their eyes, talk about it and take a while to get over it</small></span><input type="checkbox" id="setTrauma" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👀</span><span class="st"><b>Watch the cursor</b><small>Standing dummies turn to face your cursor and wave when it comes near. Off: they take no notice of it</small></span><input type="checkbox" id="setWatch" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
     <label class="srow"><span class="si">🫠</span><span class="st"><b>Full destruction</b><small>Every body part can be smashed, until the dummy is paste</small></span><input type="checkbox" id="setPaste"><i class="sw"></i></label>
@@ -917,7 +917,7 @@ function zombify(b){if(!canRise(b)||potOn(b,'immortal'))return;   /* the immorta
     b.stun=0;b.tumble=0;b.wasAir=false;}                                                                                                                                    // whatever was holding it up lets go: it drops the little way to the floor and is on its feet within a second (a hard slam left it lying stunned for a second and a half, which spoiled the moment)
   else{b.stun=Math.max(b.stun,26);for(const p of b.pts)if(!p.pin){p.px+=rnd(-3,3);p.py+=rnd(-1,3);}}                                                                      // bitten on its feet: a convulsion as it goes over
   if(selected===b)syncModeUI();}
-function revive(b){b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
+function revive(b){b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
   if(b.zombie&&b.cid!=='zed'){b.zombie=false;b.mode=b.prevMode&&b.prevMode!=='zombie'?b.prevMode:'stand';}else if(b.cid==='zed')b.infect=1;
   if(b.sticks.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;b.sticks.length=SOFT+1;b.pts.length=FR+1;}
   b.sinew=null;for(const p of b.pts){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;}b.pts[HEAD].cuts=null;b.pts[HEAD].cutA=0;for(const s of b.sticks){s.cut=false;s.gone=false;s.hp=undefined;s.subs=null;s.cuts=null;}refreshAttach(b);b.calm=25;repal(b);if(selected===b)syncModeUI();
@@ -1004,6 +1004,40 @@ function trashHit(b,o){
 const TEAMS=[{name:'No team',col:'#8ea0c8'},{name:'Red',col:'#ff5a5a'},{name:'Blue',col:'#4ab8ff'},{name:'Green',col:'#5ae07a'},{name:'Yellow',col:'#ffd24a'}];
 let curTeam=0;
 function sameTeam(a,b){return a.team>0&&a.team===b.team;}
+/* ---- trauma (b.trauma 0..1): from seeing a dead body. b.seenDead: the bodies it has already had the first shock of. ---- */
+const TRSEE=['{x}… no. No no no.','Is {x}… dead?','Oh no. {x}!','{x}?! Somebody help!','I… I cannot look.'],TRFRIEND=['{x}! Not you! Not you!','No… {x} was my friend…','{x}! Wake up! Please!'],
+ TRMUT=[['I cannot stop seeing it…','{x} was just standing there…','Is this really happening?','I feel sick.','Why {x}?'],['We are all going to end up like {x}.','I want to go home.','Make it stop…','I can still see {x}…','Do not leave me alone.']],
+ TRPANIC=['I have to get out of here!','Get me away from it!','No more! No more!'],TROK=['I think I am okay now.','Deep breaths. I am alright.','Okay. I can do this.'],
+ TRTALK=['I cannot stop thinking about {x}.','Did you see what happened to {x}?','I keep seeing {x} lying there.','Is anyone safe here?'],TRTALKR=['I know. It was awful.','Try not to look.','We will be okay.','Stay close to me.','Poor {x}…'],
+ TRASK=['You okay? You look shaken.','Hey… are you holding up?','You have gone pale. Talk to me.'],TRASKR=['Not really…','I keep seeing it.','I will be fine. I think.','Can we stand somewhere else?'];
+function traumaK(b,o){if(b.C.mean||undeadKin(b)||b.zombie||b.cid==='zed')return 0;let k=b.cid==='medic'?.45:b.C.role?.6:1;if(o){if(rivals(b,o))k*=.3;else if(oldPals(b,o)||metN(b,o)>=3)k*=1.6;}return k;}   /* the mean, the undead and zombies are not bothered; a medic has seen worse; a friend hurts most */
+function traumaLine(b,arr,x){return pick(arr).split('{x}').join(x||'them');}
+function traumaThink(b,I){
+  if(!traumaOn||b.kind!=='ragdoll'||b.dead||b.frozen>0){return;}
+  if(b.trauma===undefined)b.trauma=0;const P=b.pts,h=P[HIP];
+  if((frame+b.id)%10===0){let best=null,bd=1e9;                                                       // a look round, six times a second
+    if(!(b.sleep>0)&&!b.out&&traumaK(b,null)>0)for(const o of bodies){if(o===b||o.kind!=='ragdoll'||!o.dead||o.remove)continue;const q=o.pts[HIP],dx=Math.abs(q.x-h.x);if(dx>300||Math.abs(q.y-h.y)>170)continue;if(dx<bd){bd=dx;best=o;}}
+    b.deadNear=best;
+    if(best){const k=traumaK(b,best);const S=b.seenDead||(b.seenDead={});
+      if(!S[best.id]){S[best.id]=1;b.trauma=Math.min(1,b.trauma+.3*k);b.traumaOf=best.C.name;                // the first sight of it: a shock
+        if(reactOn&&b!==possessed&&k>0){const fr=oldPals(b,best)||metN(b,best)>=3;bubble(b,traumaLine(b,fr?TRFRIEND:TRSEE,best.C.name),110);b.reactCd=120;if(b.soc.partner)endChat(b);
+          if(b.mode==='stand'||isWalk(b))b.react={t:55,x:best.pts[HIP].x,kind:'look'};}}
+      else b.trauma=Math.min(1,b.trauma+.0045*k*(1-bd/300));b.traumaPeak=Math.max(b.traumaPeak||0,b.trauma);}}   // and it keeps getting to them while it lies there in view
+  if(!b.deadNear||b.dead){const r=b.sleep>0?4:b.soc.partner?3:b.cheerT>frame?2:1;b.trauma=Math.max(0,b.trauma-.00012*r);   // gets over it, slowly (faster asleep, with someone to talk to, or cheered up)
+    if(b.traumaPeak>.5&&b.trauma<.12){b.traumaPeak=0;if(reactOn&&b!==possessed&&!b.bubble&&b.reactCd<=0&&!b.soc.partner){bubble(b,pick(TROK),95);b.reactCd=100;}}}
+  const t=b.trauma;if(t<.2||b===possessed||b.held||b.sleep>0||b.out||b.balance<.6||!(b.mode==='stand'||isWalk(b)||b.mode==='run'))return;
+  I.lean+=Math.sin(frame*1.9+b.id)*t*3;                                                                // trembling
+  if(t>.4)I.speedMul*=1-.35*t;                                                                         // hesitant, slow steps
+  const d=b.deadNear;
+  if(d&&!b.soc.partner&&!b.react){const dx=d.pts[HIP].x-h.x;
+    if(t>.75&&(frame+b.id*7)%300===0){b.react={t:125,x:d.pts[HIP].x,kind:'run'};if(reactOn&&!b.bubble){bubble(b,pick(TRPANIC),100);b.reactCd=110;}return;}   // panic: runs from it
+    if(Math.abs(dx)<130){I.mv=dx>0?-.55:.55;b.facing=dx>0?1:-1;}                                       // backs away, still staring at it
+    if(t>.55&&((frame+b.id*13)%420)<70){const s2=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*5*s2;I.fy=P[HEAD].y+1*s2;I.fmv=6;I.crouch=t>.8;}}   // covers its eyes
+  if(reactOn&&!b.soc.partner&&!b.bubble&&b.reactCd<=0&&(frame+b.id*31)%(t>.6?330:560)===0){bubble(b,traumaLine(b,TRMUT[t>.6?1:0],b.traumaOf),100);b.reactCd=100;}   // mutters about it
+}
+function traumaTalk(cv,sp,li){const ts=sp.trauma||0,tl=li.trauma||0;   /* in a chat: the shaken one talks about it, or the other asks if they are alright */
+  if(ts>=tl){bubble(sp,traumaLine(sp,TRTALK,sp.traumaOf),105);cv.pend={r:(s2,l2)=>(s2.trauma||0)>.3?['I know. I cannot either.','Me neither.','I keep seeing it too.']:TRTALKR.map(l=>l.split('{x}').join(l2.traumaOf||'them'))};sp.trauma=Math.max(0,ts-.06);}
+  else{bubble(sp,pick(TRASK),100);cv.pend={r:TRASKR};li.trauma=Math.max(0,tl-.08);}}   // (talking about it helps a little)
 function undeadKin(o){return o.cid==='bones'||o.cid==='boo'||potOn(o,'skel');}   /* (and anyone on the Skeleton potion) */                       // the skeleton and the ghost: zombies treat both as their own
 function isZombie(o){return !!o.zombie||o.mode==='zombie';}
 /* strong enough to take a zombie on instead of running: a heavy hitter (Brick, Bolt, and customs built on them), anyone on a Strength or Giant potion or in a rage, anyone with Infinity, and customs with a fighting special (the anime ones, Ultra Instinct) */
@@ -2043,6 +2077,7 @@ function witness(x,y,key,a,v,name,kind,R,what){                /* what: the dang
     if(o.mode==='stand'||isWalk(o)||o.mode==='dance'||o.mode==='flee'){if(kind!=='look'&&o.soc.partner)endChat(o);o.react={t:{duck:70,run:125,cover:95}[kind]||55,x,kind};}
     if(spoke<3&&Math.random()<.8&&react(o,key,name))spoke++;}
 }
+let traumaOn=true;function setTraumaOn(v){traumaOn=v;$('setTrauma').checked=v;try{localStorage.setItem('flopworksM.trauma',v?'1':'0');}catch(e){}if(!v)for(const b of bodies)if(b.kind==='ragdoll')b.trauma=0;}
 let rotOn=true;const ROTWAIT=1500,ROTTIME=2400;          // starts about 25 seconds after death, fully green 40 seconds later
 let riseOn=false,turnOn=false,smoothOn=false;
 function setLow(v){lowEnd=!!v;$('setLow').checked=lowEnd;try{localStorage.setItem('flopworksM.low',lowEnd?'1':'0');}catch(e){}resize();if(typeof minZoom==='function'&&zoom<minZoom())zoom=minZoom();}   /* (the canvas is sized afresh: its sharpness changes) */
@@ -2219,7 +2254,7 @@ function bubble(b,t,life,raw){if(typeof t==='string'&&t[0]==='<')raw=true;   /* 
  if(b.C&&b.C.mean&&!b.zombie&&!raw&&typeof t==='string')t=meanSpeak(t);   // a mean one says nothing that is not mean
  if(b.zombie&&!raw&&!(b.C&&b.C.custom))t=zombieSpeak(t);b.bubble={t,life:life||95};}   /* (and says them plainly: only the stock characters turn to groaning) */
 function besideWall(b){const P=b.pts;for(const i of [HIP,KL,KR,FL,FR]){const p=P[i];if(p.x<XL+34||p.x>XR-34)return true;for(const w of walls){if(p.x<w.minx-40||p.x>w.maxx+40||p.y<w.miny-40||p.y>w.maxy+40)continue;if(distSeg(p.x,p.y,w.x1,w.y1,w.x2,w.y2)<w.hw+26)return true;}}return false;}
-function canSocial(o){return !o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
+function canSocial(o){return !(traumaOn&&o.trauma>.6)&&!o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
 /* Replies. A line that wants an answer leaves cv.pend = {r: the answers that fit it (or a function of the one answering), fun: whether a laugh or a high five can follow}. */
 const STMT=['Ha! True.','Tell me about it.','I know what you mean.','You are not wrong.','Fair enough.','Right?','Hm. Good to know.','Ha! Classic.','I hear you.'],
  QGEN=['Hmm… good question.','Not sure, honestly.','Maybe?','I try not to think about it.','I was wondering the same.'],
@@ -2360,7 +2395,8 @@ function oldPals(a,b){return (a.cid==='bob'&&b.cid==='redbob')||(a.cid==='redbob
 function metN(a,b){const n=(a.soc.met&&a.soc.met[b.id])||0;return oldPals(a,b)?Math.max(n,5):n;}
 const BESTHI={bob:['Red Bob! My best buddy!','There you are, Red Bob!','Red Bob! Just who I wanted to see.','Hey, partner!'],redbob:['Bob! My favourite copy.','Hey Bob. Still the second-best Bob, I see.','There is my best friend. Hi, Bob.','Bob! Miss me?']},
   BOBTORED=['Ha! Love you too, Red Bob.','Sure, Red Bob. Sure.','Lucky you are my best friend, Red Bob.','Says the Bob who fell over twice today.'];
-function greetLine(sp,li,reply){   /* who says hello how: best friends, a first meeting (a character can have lines just for that), its own lines, or the usual */
+function greetLine(sp,li,reply){
+  if(traumaOn&&!sp.C.mean&&!sp.zombie&&(sp.trauma||0)>.3)return fillLine(pick(reply?((li.trauma||0)>.3?['I saw. I cannot stop shaking.','Yes… it was awful.','Do not make me think about it.']:['Hi {v}… sorry, I am a bit shaken.','Oh. {v}. Hi. I am not okay.']):['{v}… did you see what happened?','{v}! Did you see that?','Oh, {v}. Did you see?']),sp,li);   /* still shaken by a death: no cheery hello */   /* who says hello how: best friends, a first meeting (a character can have lines just for that), its own lines, or the usual */
   if(oldPals(sp,li)&&!sp.zombie&&BESTHI[sp.cid])return pick(BESTHI[sp.cid]);
   if(metN(sp,li)===0){const n=customLine(sp,'helloNew',li.C.name);if(n)return n;}
   return customLine(sp,'hello',li.C.name)||(reply&&sp.C.nice?(metN(sp,li)===0?fillLine(pick(NICEHINEW),sp,li):niceLine(NICEHI,li)):helloLine(sp,li,reply));}
@@ -2474,7 +2510,7 @@ function niceThink(b){
   if(!reactOn||b.reactCd>0||b.bubble||(b.t+b.id*53)%240||b.soc.partner||!(b.mode==='stand'||isWalk(b))||b.grudge||b.balance<.6||b.sleep>0)return;
   const h=b.pts[HIP];let best=null,bd=230;for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||o.mode==='fight'||o.sleep>0||o.frozen>0||o.soc.partner)continue;const c=o.pts[HIP],d=hyp(c.x-h.x,c.y-h.y);if(d<bd){bd=d;best=o;}}
   if(!best)return;const CH=b.cheered||(b.cheered={});if(CH[best.id]>frame-1500)return;CH[best.id]=frame;   /* not the same dummy again for 25 seconds */
-  const sad=bruiseLevel(best)>.12||best.hp<best.maxHp*.6;b.facing=best.pts[HIP].x>=h.x?1:-1;bubble(b,niceLine(sad?NICECHEER:NICEHAPPY,best),100);b.reactCd=150;best.cheerT=frame+220;
+  const sad=bruiseLevel(best)>.12||best.hp<best.maxHp*.6||(best.trauma||0)>.3;b.facing=best.pts[HIP].x>=h.x?1:-1;bubble(b,niceLine(sad?NICECHEER:NICEHAPPY,best),100);b.reactCd=150;best.cheerT=frame+220;if(best.trauma)best.trauma*=.8;
   if(best!==possessed&&!best.bubble&&best.reactCd<=0&&Math.random()<.6)best.sayLater={t:70,line:best.C.mean?pick(MEANTHANKS):customLine(best,'thanks',b.C.name)||pick(sad?['Thanks, '+b.C.name+'.','That helps. Thank you.','You are a good friend, '+b.C.name+'.']:['You too, '+b.C.name+'!','Aw, thanks '+b.C.name+'!','Hi, '+b.C.name+'!'])};}
 function socialThink(b,I,canWalk){
   const S=b.soc,hip=b.pts[HIP];if(S.cd>0)S.cd--;if(S.greet>0)S.greet--;
@@ -2493,12 +2529,13 @@ function socialThink(b,I,canWalk){
         if(cv.raceGo&&frame>=cv.raceGo){const ra=cv.a,rb=cv.b;endChat(b);raceStart(ra,rb);return false;}   // they agreed to race: off they go, no goodbyes
         if(cv.t%88===1){
           if(cv.said>=cv.lines&&!(cv.q&&cv.q.length)&&!cv.pend){cv.phase='bye';cv.t=0;}
-          else{const sp=cv.said%2?cv.b:cv.a,li=cv.said%2?cv.a:cv.b,r=Math.random();cv.speaker=sp;const lv=bruiseLevel(li),own=bruiseLevel(sp),calm=lv<=.35&&own<=.5;
+          else{const sp=cv.said%2?cv.b:cv.a,li=cv.said%2?cv.a:cv.b,r=Math.random();cv.speaker=sp;const lv=bruiseLevel(li),own=bruiseLevel(sp),calm=lv<=.35&&own<=.5&&!((sp.trauma||0)>.3)&&!((li.trauma||0)>.3);
             const pend=cv.pend,fun=cv.fun;cv.pend=null;cv.fun=false;   /* what the last line wants as an answer, and whether it was something to laugh about */
             if(cv.q&&cv.q.length&&!cv.rival)chatStep(cv);
             else if(!cv.rival&&(sp.C.mean||cv.rude)&&!sp.zombie&&!li.zombie&&!undeadPals(sp,li))meanTurn(cv,sp,li,lv);   // a mean one insults; whoever was just insulted answers back                                              // in the middle of a scene: its next line
             else if(cv.rival){cv.act=null;bubble(sp,customLine(sp,'trash',li.C.name)||(sp.C.nice?niceLine(NICERIVAL,li):lv>.35&&Math.random()<.4?tline(MOCK,sp,li):tline(cv.said%2?COMEBACK:TRASH,sp,li)),105);}
             else if(pend){cv.act=null;const R=typeof pend.r==='function'?pend.r(sp,li):pend.r;bubble(sp,fillLine(pick(R),sp,li,cv.pt),100);cv.fun=!!pend.fun;}   /* an answer that fits what was just said */
+            else if(traumaOn&&!sp.C.mean&&!sp.zombie&&((sp.trauma||0)>.3||(li.trauma||0)>.35)&&Math.random()<.7){cv.act=null;traumaTalk(cv,sp,li);}   /* someone is shaken by a death: that is what they talk about */
             else if(lv>.12&&Math.random()<Math.min(1,lv*1.7)){cv.act=null;bubble(sp,customLine(sp,'concern',li.C.name)||pick(CONCERN[worryTier(lv)]).replace('{v}',li.C.name),110);cv.pend={r:(s2,l2)=>{const c=customLine(s2,'hurt',l2.C.name);return c?[c]:HURTREPLY[worryTier(bruiseLevel(s2))];}};}       // worry grows with the bruising
             else if(own>.25&&Math.random()<Math.min(1,own*1.3)){cv.act=null;bubble(sp,pick(HURTSAY[worryTier(own)]),100);cv.pend={r:CAREREPLY[worryTier(own)]};}   /* the bruised one says how it feels, and the other cares */                       // and the bruised one admits how it feels
             else if(calm&&chatScript(cv,sp,li,near,r))chatStep(cv);                                    // a scene starts
@@ -2681,7 +2718,7 @@ function vitals(b){
   b.out=b.awake<30&&b.frozen<=0&&b.shock<=0&&!(b.sleep>0);
   if(b.out)b.stun=Math.max(b.stun,20);                                   // passed out: goes limp until it recovers
   let pt=C.pulse;
-  if(pt>0){const hip=P[HIP];pt+=b.pain*.5+Math.min(40,Math.abs(hip.x-hip.px)*7)+(b.atk?15:0)+(b.burn>0?35:0)+(b.grudge?10:0)+(b.blood>20?(100-b.blood)*.5:0);
+  if(pt>0){const hip=P[HIP];pt+=(b.trauma||0)*35+b.pain*.5+Math.min(40,Math.abs(hip.x-hip.px)*7)+(b.atk?15:0)+(b.burn>0?35:0)+(b.grudge?10:0)+(b.blood>20?(100-b.blood)*.5:0);
     if(b.out)pt=C.pulse*.7+(100-b.blood)*.2;if(b.frozen>0)pt=28;pt=clamp(pt,20,210);}
   b.pulse+=(pt-b.pulse)*.03;
 }
@@ -2689,7 +2726,7 @@ const PARTS=[[SN,'Head'],[SP,'Torso'],[UAL,'L upper arm'],[UAR,'R upper arm'],[F
 function effectsOf(b){
   const e=[],P=b.pts;if(b.pot)for(const k in b.pot)if(b.pot[k]>frame)e.push([POTIONS[k].name+' potion'+(isFinite(b.pot[k])?' · '+Math.ceil((b.pot[k]-frame)/60)+'s':''),POTIONS[k].col]);
   if(b.dead)e.push(['K.O.','#ff6a6a']);if(b.zombie)e.push(['Zombie','#9be56a']);if(b===possessed)e.push(['Possessed','#7df0ff']);
-  if(b.sleep>0)e.push(['Asleep','#c9a0ff']);if(b.jam>0)e.push(['Dancing along','#ffd24a']);if(b.rage>0)e.push(['Raging','#ff5a5a']);if(b.soc.partner){const lv=bruiseLevel(b.soc.partner);e.push(rivals(b,b.soc.partner)?['Trash-talking '+b.soc.partner.C.name,'#ff9a7a']:lv>.12?[['Concerned for ','Worried about ','Alarmed about '][worryTier(lv)]+b.soc.partner.C.name,['#ffe9a8','#ffb37a','#ff7a7a'][worryTier(lv)]]:['Chatting','#ffe9a8']);}
+  if(b.sleep>0)e.push(['Asleep','#c9a0ff']);if(!b.dead&&(b.trauma||0)>.2)e.push(b.trauma>.55?['Traumatized','#b08cff']:['Shaken','#c9b8ff']);if(b.jam>0)e.push(['Dancing along','#ffd24a']);if(b.rage>0)e.push(['Raging','#ff5a5a']);if(b.soc.partner){const lv=bruiseLevel(b.soc.partner);e.push(rivals(b,b.soc.partner)?['Trash-talking '+b.soc.partner.C.name,'#ff9a7a']:lv>.12?[['Concerned for ','Worried about ','Alarmed about '][worryTier(lv)]+b.soc.partner.C.name,['#ffe9a8','#ffb37a','#ff7a7a'][worryTier(lv)]]:['Chatting','#ffe9a8']);}
   if(b.chokeT>=frame-3&&!b.dead)e.push(needsAir(b)&&b.air>0?['Being choked: holding breath '+Math.round(b.air)+'%','#c08bff']:['Being choked','#ff6a6a']);
   if(b.sandT>=frame-3&&!b.dead)e.push(b.air>0?['Buried in sand: holding breath '+Math.round(b.air)+'%','#e8c27a']:['Suffocating in sand','#ff6a6a']);
   if(b.liqType){if(b.pts[HEAD].deep&&needsAir(b)&&!b.dead)e.push(b.air>0?['Holding breath '+Math.round(b.air)+'%','#8fc4ff']:['Drowning','#ff6a6a']);
@@ -2923,7 +2960,7 @@ function ragThink(b){
     if(b.tumbleT>14||b.swim||++b.tumble>(gravity?900:240)){b.tumble=0;b.tumbleT=0;}else b.balance=0;}
   const I={mv:0,jump:false,crouch:false,arms:'idle',speedMul:1,lean:0};
   b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(b.mode==='fight'&&b.C.role==='police'&&arrestOn&&b!==possessed&&!b.cvc){b.grudge=null;b.atk=null;MODES.walk.think(b,I);}   /* an officer told to fight stays on duty: it patrols and arrests instead of brawling */
-  else if(M.think&&b.mode!=='limp')M.think(b,I);if(RELN&&b!==possessed&&b.mode!=='limp')relThink(b,I);if(b.partyTo!==undefined)partyWalk(b,I);if(b.C.nice&&b!==possessed)niceThink(b);if(b.C.mean&&b!==possessed)meanThink(b,I);if(b.tk)tkStep(b,I);
+  else if(M.think&&b.mode!=='limp')M.think(b,I);if(RELN&&b!==possessed&&b.mode!=='limp')relThink(b,I);if(b.partyTo!==undefined)partyWalk(b,I);if(b.C.nice&&b!==possessed)niceThink(b);if(b.C.mean&&b!==possessed)meanThink(b,I);traumaThink(b,I);if(b.tk)tkStep(b,I);
   if(b.C.role&&b!==possessed&&b.mode!=='limp'&&!b.cvc)roleThink(b,I);if(b.cuffT)cuffThink(b,I);if(b.zombie&&!P[HEAD].att)zHeadThink(b,I);else if(b.headCarry)b.headCarry=false;if(hasSp(b.C,'ui'))uiThink(b,I);if(b.anime)animeStep(b,I);if(b.atk&&b.atk.spark&&frame%2===0){const h=P[b.atk.side?HR:HL],a=rnd(0,6.2832),d=rnd(14,26);part(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,-Math.cos(a)*2.4,-Math.sin(a)*2.4,9,rnd(1.5,2.8),pick(['#ff2a3a','#ff7a8a','#b0001c']),{type:1,g:0});}if(b.impale)impaleStep(b,I);if(b.impaledBy&&(b.impaledBy.remove||!b.impaledBy.impale||b.impaledBy.impale.o!==b))b.impaledBy=null;if(b.auraT>frame&&!b.dead&&frame%3===0)part(P[HIP].x+rnd(-14,14),P[HIP].y+rnd(-34,20),rnd(-.3,.3),-rnd(1.5,3.2),rnd(12,20),rnd(1.5,3),pick(['#ffe066','#fff3b0','#ffb62e']),{type:1,g:-.04});
   if(b.drinkT>frame){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*7*s;I.fy=P[HEAD].y+6*s;I.fmv=8;}                                    // bottle to its lips
   else if(b.flowerT>frame&&I.arms==='idle'&&!b.lvA){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HIP].x+b.facing*11*s;I.fy=P[NECK].y+15*s;I.fmv=5;}   // carrying the flower it was given, up at its chest   // a job to do; and anyone in handcuffs stays put
@@ -5548,10 +5585,11 @@ function drawBelly(g,b){
   g.restore();}
 /* the neckline: the shirt's round top drawn again over the bottom of the neck, then the neck coming out of a small U-shaped opening with a darker hem round it.
    Only where there is a shirt to see (shirt and skin differ), and not on a painted body (it has its own collar), a bare skeleton, or a cut neck or chest. */
+const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human']);   // the built-in characters that wear a shirt or a coat
 function nkU(g,k,ex){const at=(t,v)=>[k.ox+k.nx*t-k.ux*v,k.oy+k.ny*t-k.uy*v];let p=at(k.hw+ex,-ex-1);g.moveTo(p[0],p[1]);   // the outline of the neck opening (ex: that much bigger all round)
   for(let i=0;i<=14;i++){const q=i/14*PI;p=at((k.hw+ex)*Math.cos(q),(k.dep+ex)*Math.sin(q));g.lineTo(p[0],p[1]);}p=at(-k.hw-ex,-ex-1);g.lineTo(p[0],p[1]);}
 function neckline(g,b,CH){const S=b.sticks,P=b.pts,pal=b.pal,sp=S[SP],sn=S[SN],n=P[NECK],hd=P[HEAD];b.nk=null;
-  if(sp.cut||sn.cut||sp.cuts||sn.cuts||sp.skel||sn.skel||hd.gone||b.C.paintB||pal.shirt===pal.skin)return;
+  if(sp.cut||sn.cut||sp.cuts||sn.cuts||sp.skel||sn.skel||hd.gone||b.C.paintB||pal.shirt===pal.skin||!(b.C.custom||CLOTHED.has(b.cid)))return;   /* only those who wear a top get a collar (the user asked): no collar on a robot, a balloon, a snowman, a slime and so on */
   let ux=hd.rx-n.rx,uy=hd.ry-n.ry;const d=hyp(ux,uy);if(d<1)return;ux/=d;uy/=d;const nx=-uy,ny=ux,R=sp.w*.5,sc=b.sc||1,D=pal.shirtD||pal.shirt;
   g.fillStyle=pal.shirt;g.beginPath();g.arc(n.rx,n.ry,R,0,6.3);g.fill();                                        // the shoulders, whole again (no skin blob poking in)
   {const c=(sp.p.burnt+sp.q.burnt)*.5;if(c>.02){g.fillStyle=CH+c*.9+')';g.beginPath();g.arc(n.rx,n.ry,R,0,6.3);g.fill();}}   // (still charred if the chest is)
@@ -5755,7 +5793,7 @@ function drawRagOverlay(g,b){
     if(b.stillT>=frame)drawStilled(g,b);
     if(b.fame>=100){const tx=hd.rx+hd.r+7,ty=hd.ry-hd.r+1,t=(b.fame>=10000?'✔ ':'★ ')+fameTxt(b.fame);g.font='700 10px system-ui';g.textAlign='left';const w=g.measureText(t).width;g.fillStyle='rgba(20,10,24,.78)';rr(g,tx-4,ty-10.5,w+8,14,7);g.fill();g.fillStyle=b.fame>=10000?'#7fd4ff':'#ff8ac4';g.fillText(t,tx,ty);}
     if(b.team){const ty=top-4-(b.hurtShow>0||b===selected?8:0);g.fillStyle=TEAMS[b.team].col;g.beginPath();g.arc(hd.rx-14,ty,4.5,0,6.3);g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1.2;g.stroke();}
-    g.font='13px system-ui';g.textAlign='center';g.globalAlpha=b===selected?1:.75;icoDraw(g,b.cuffT>frame?ICOCUFF:b.grudge&&b.calmMode?ICOMAD:b.C.role&&ROLES[b.C.role]&&(b.mode==='stand'||isWalk(b)||(b.mode==='fight'&&b.C.role==='police'&&arrestOn))?ROLES[b.C.role].icon:MODES[b.mode].icon,hd.rx,top-(b.hurtShow>0||b===selected?8:0),15);g.globalAlpha=1;
+    /* (no mode, role or status icon over the head any more: the user asked for the icons on everyone to go) */
     if(b.hurtShow>0||b===selected){const w=34,x=hd.rx-w/2,y=top-4,f=clamp(b.hp/b.maxHp,0,1);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y-1,w+2,6);g.fillStyle=f>.5?'#5ae07a':f>.25?'#ffd24a':'#ff5a5a';g.fillRect(x,y,w*f,4);if(b.infect>0&&!b.zombie){g.fillStyle='#9be56a';g.fillRect(x,y+5,w*b.infect,2);}}
     if(b===possessed&&b.spCd>0){g.fillStyle='rgba(125,240,255,.8)';g.fillRect(hd.rx-17,top+3,34*(1-clamp(b.spCd/80,0,1)),2);}
   }
@@ -6237,7 +6275,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('setReset').onclick=()=>{setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('setReset').onclick=()=>{setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')!=='1')showVit=false;}catch(e){}
@@ -6288,6 +6326,7 @@ function buildUI(){
   $('setRot').onchange=e=>{setRotOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.rot')==='0')rotOn=false;}catch(e){}
   setRotOn(rotOn);
+  $('setTrauma').onchange=e=>{setTraumaOn(e.target.checked);e.target.blur();};try{if(localStorage.getItem('flopworksM.trauma')==='0')traumaOn=false;}catch(e){}setTraumaOn(traumaOn);
   $('setAid').onchange=e=>{setAidOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.aid')==='0')aidOn=false;}catch(e){}
   setAidOn(aidOn);
@@ -6711,6 +6750,7 @@ const ICO=(()=>{
     custom:U.gear
   };
   const SI={
+    setTrauma:c(12,12,8.4,'#c9d2e3')+c(9.2,10.6,1.2,'#1b2238')+c(14.8,10.6,1.2,'#1b2238')+s('M8.8 16.6 Q12 13.8 15.2 16.6','#1b2238',1.4)+e(8.6,14,1,1.8,'#5ad1ff'),
     setVit:r(3.8,12,3.8,8.4,GR,1)+r(10.1,7,3.8,13.4,BL,1)+r(16.4,3.4,3.8,17,RD,1),
     setFig:M.stand,setGore:drop(RD,'#ff9a9d'),
     setBrutal:s('M7.2 16.8 L16.8 7.2',WH,3.2)+c(5.4,15.8,2.3,WH)+c(8.2,18.6,2.3,WH)+c(15.8,5.4,2.3,WH)+c(18.6,8.2,2.3,WH),
