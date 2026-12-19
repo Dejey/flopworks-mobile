@@ -4312,7 +4312,8 @@ function cutPiece(e,x1,y1,x2,y2,dx,dy,pw){
 function clipHalf(g,nx,ny,d,B){const tx=-ny,ty=nx,ax=nx*d,ay=ny*d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-nx*B,ay-ty*B-ny*B);g.lineTo(ax+tx*B-nx*B,ay+ty*B-ny*B);g.closePath();g.clip();}   /* nothing is drawn beyond the line */
 function stickClip(g,s){const a=s.p,q=s.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx);g.save();g.translate(a.rx,a.ry);g.rotate(an);for(const c of s.cuts)clipHalf(g,c.nx,c.ny,c.d,400);g.rotate(-an);g.translate(-a.rx,-a.ry);return true;}   /* the caller restores */
 function stickLine(g,u){const a=u.p,q=u.q,dx=q.rx-a.rx,dy=q.ry-a.ry,L=hyp(dx,dy)||1,e=u.w*.95/L,ea=u.extP?e:0,eq=u.extQ?e:0;g.moveTo(a.rx-dx*ea,a.ry-dy*ea);g.lineTo(q.rx+dx*eq,q.ry+dy*eq);}   /* a slanted end is drawn long and clipped back to the slant */
-function mixHex(a,b,t){return css(mixc(h2c(a),h2c(b),t));}
+function toRGB(c){if(typeof c!=='string')return [0,0,0];if(c[0]==='#')return h2c(c);const m=c.match(/[\d.]+/g);return m&&m.length>=3?[+m[0],+m[1],+m[2]]:[0,0,0];}   /* a colour as numbers, from #hex or rgb(...) (the palette holds both; #hex only gave black for rgb) */
+function mixHex(a,b,t){return css(mixc(toRGB(a),toRGB(b),t));}
 function stickRoot(b,s){if(s._root!==undefined)return s._root;let r=b.sticks.indexOf(s);if(r<0)for(let i=0;i<b.sticks.length;i++){const t=b.sticks[i];if(t.subs&&t.subs.includes(s)){r=i;break;}}s._root=r;return r;}
 /* the layers of a cut face, from the outside in */
 function cutLook(b,s,root){const sk=(s&&s.skel)||isSkel(b),out=root>=0?limbCol(b,root,s||{}):b.pal.skin;
@@ -5697,11 +5698,12 @@ function hasCollar(b){const S=b.sticks,sp=S[SP],sn=S[SN],hd=b.pts[HEAD],pal=b.pa
   return !(sp.cut||sn.cut||sp.cuts||sn.cuts||sp.skel||sn.skel||hd.gone||!hd.att||b.C.paintB||pal.shirt===pal.skin||!(b.C.custom||CLOTHED.has(b.cid)))&&hyp(hd.rx-b.pts[NECK].rx,hd.ry-b.pts[NECK].ry)>=1;}
 function neckline(g,b,CH,neck){const S=b.sticks,P=b.pts,pal=b.pal,sp=S[SP],sn=S[SN],n=P[NECK],hd=P[HEAD];b.nk=null;if(!hasCollar(b))return;
   let ux=hd.rx-n.rx,uy=hd.ry-n.ry;const d=hyp(ux,uy);ux/=d;uy/=d;const nx=-uy,ny=ux,nw=sn.w*.5,sc=b.sc||1,D=pal.shirtD||pal.shirt;
-  const top=Math.max(1,d-hd.r*.85),k={ox:n.rx+ux*top,oy:n.ry+uy*top,ux,uy,nx,ny,hw:nw*.96,dep:top+nw*.9,rim:b.cid==='chief'?2.8*sc:1.4*sc};   // the opening: from under the chin to just below the base of the neck, inside the neck itself, so all it shows is neck
+  const crew=b.cid==='human',top=Math.max(1,d-hd.r*.85),k={ox:n.rx+ux*top,oy:n.ry+uy*top,ux,uy,nx,ny,hw:nw*.96,dep:crew?Math.min(top+nw*.9,nw*1.15+hd.r*.15):top+nw*.9,rim:b.cid==='chief'?2.8*sc:1.4*sc};   // the opening: from under the chin to just below the base of the neck, inside the neck itself, so all it shows is neck
   if(neck){g.save();g.beginPath();nkU(g,k,0);g.closePath();g.clip();neck();g.restore();}                          // the real neck, with everything on it, seen through the opening
   const cc=(sp.p.burnt+sp.q.burnt)*.5,ch=cc>.02?CH+Math.min(.9,cc*.9)+')':null;                                    // the hem and collar char with the chest
-  for(const col of ch?[D,ch]:[D]){g.strokeStyle=col;g.lineCap='round';g.lineJoin='round';g.lineWidth=b.cid==='chief'?2.8*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:.55);g.stroke();   // the hem (a firefighter's coat: a thick turned-up collar)
-    if(b.cid==='cop'||b.cid==='human'){g.fillStyle=col;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);   // a shirt collar: a point either side
+  const band=crew?mixHex(pal.shirt,D,.55):D;
+  for(const col of ch?[band,ch]:[band]){g.strokeStyle=col;g.lineCap='round';g.lineJoin='round';g.lineWidth=b.cid==='chief'?2.8*sc:crew?2.4*sc:Math.max(1,1.3*sc);g.beginPath();nkU(g,k,b.cid==='chief'?1.3:crew?1:.55);g.stroke();   // (a T-shirt: a soft ribbed band round the neck)   // the hem (a firefighter's coat: a thick turned-up collar)
+    if(b.cid==='cop'){g.fillStyle=col;const at=(t,v)=>[k.ox+nx*t-ux*v,k.oy+ny*t-uy*v];for(const sd of [-1,1]){const p0=at(sd*(k.hw+.4),-.4),p1=at(sd*(k.hw+4.2*sc),k.dep*.25),p2=at(sd*k.hw*.35,k.dep*.92);   // a shirt collar: a point either side
       g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.closePath();g.fill();}}}
   g.lineCap='round';b.nk=k;}
 /* the front arm is drawn after the head; while it hangs down, its shoulder joint must not cover the neck opening (raised across the body, it goes in front as usual) */
