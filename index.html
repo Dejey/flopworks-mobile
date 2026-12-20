@@ -5653,7 +5653,7 @@ function pausedStep(){
 
 /* ============================== rendering ============================== */
 /* ---- expressions: what a dummy is going through decides its mood, and every kind of face (plain, masked, robot, skull, ghost) has its own way of showing each one ---- */
-const MOODS={dead:'Out cold',frozen:'Frozen stiff',sleep:'Asleep',pain:'In pain',ouch:'Ouch!',dizzy:'Dizzy',scared:'Scared',sad:'Sad',sick:'Queasy',disgust:'Disgusted',zombie:'Braaains',angry:'Angry',laugh:'Laughing',eat:'Munching',focus:'Concentrating',talk:'Chatting',happy:'Happy',grumpy:'Grumpy',neutral:'Calm'};
+const MOODS={dead:'Out cold',frozen:'Frozen stiff',sleep:'Asleep',pain:'In pain',ouch:'Ouch!',dizzy:'Dizzy',scared:'Scared',afraid:'Afraid',sad:'Sad',sick:'Queasy',disgust:'Disgusted',zombie:'Braaains',angry:'Angry',laugh:'Laughing',eat:'Munching',focus:'Concentrating',talk:'Chatting',happy:'Happy',grumpy:'Grumpy',neutral:'Calm'};
 /* Temperaments for custom characters: what the face does when nothing is happening. Each is a weighted mix of moods, the first
    one the commonest; the face moves from one to another every few seconds, so a grumpy character is mostly grumpy, not always. */
 const TEMPER={
@@ -5697,7 +5697,8 @@ function moodOf(b){
   if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b===possessed)return 'possessed';   /* possessed: its own face, glowing eyes (the user asked) */if(b.out||b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';
   if(b.bz&&b.bz.ph==='charge')return 'angry';
   const r=b.react,fo=b.fearOf;
-  if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300)||(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge))return 'scared';   /* near Zed: just the afraid face */
+  if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
+  if(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge)return 'afraid';   /* near Zed: afraid, not startled (scared reads as surprise: the user asked for a real afraid face) */
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
   if(b.mode==='fight'||b.grudge||b.rage>0||b.atk)return 'angry';if(b.smellT>frame&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return 'disgust';
   const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':eyeSore(b);   /* (eyeSore: a black eye keeps it sad, or pained while badly swollen, until the bruise fades; the user asked) */   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
@@ -5715,7 +5716,7 @@ function drawFace(g,b,C,r,u,f,ex,ey){drawFace0(g,b,C,r,u,f,ex,ey);if(moodOf(b)!=
   for(const [x,y] of E){g.fillStyle='rgba(125,240,255,'+(.28*pulse).toFixed(3)+')';g.beginPath();g.arc(x,y,4.4*k,0,6.3);g.fill();   // the glow
     g.fillStyle=face==='robot'?'#7df0ff':'#1a1a22';g.beginPath();g.arc(x,y,2.5*k,0,6.3);g.fill();g.fillStyle='#7df0ff';g.beginPath();g.arc(x,y,1.95*k,0,6.3);g.fill();g.fillStyle='#e9feff';g.beginPath();g.arc(x,y,.85*k,0,6.3);g.fill();}}   // a blank, glowing eye
 function drawFace0(g,b,C,r,u,f,ex,ey){
-  const m0=moodOf(b),m=m0==='possessed'?'focus':m0,   /* possessed: drawn blank (a flat mouth), then the glowing eyes go over it */mm=b.C.custom&&b.bubble&&m!=='laugh'&&m===sayMood(b)?'talk':m,/* mm: what the mouth is doing. A custom character keeps its temperament's eyes and brows while it talks, and only the mouth moves */ink='#1a1a22',sp=4.3*u,L=ex-sp,Rr=ex+sp,t=b.t,blink=t%170<6,wob=Math.abs(Math.sin(t*.35)),face=C.face;
+  const m0=moodOf(b),af=m0==='afraid',m=m0==='possessed'?'focus':af?'scared':m0,   /* af: afraid. Faces with no afraid look of their own (robot, ghost, skull) show scared */   /* possessed: drawn blank (a flat mouth), then the glowing eyes go over it */mm=b.C.custom&&b.bubble&&m!=='laugh'&&m===sayMood(b)?'talk':m,/* mm: what the mouth is doing. A custom character keeps its temperament's eyes and brows while it talks, and only the mouth moves */ink='#1a1a22',sp=4.3*u,L=ex-sp,Rr=ex+sp,t=b.t,blink=t%170<6,wob=Math.abs(Math.sin(t*.35)),face=C.face;
   const seg=(a)=>{g.beginPath();for(let i=0;i<a.length;i+=4){g.moveTo(a[i],a[i+1]);g.lineTo(a[i+2],a[i+3]);}g.stroke();};
   const chev=(x,y,d,w)=>{g.beginPath();g.moveTo(x-d*w,y-w);g.lineTo(x+d*w*.8,y);g.lineTo(x-d*w,y+w);g.stroke();};                 // > or <
   const arcUp=(x,y,w)=>{g.beginPath();g.arc(x,y+w*.45,w,1.15*PI,1.85*PI);g.stroke();};                                      // ^ a laughing eye
@@ -5784,18 +5785,20 @@ function drawFace0(g,b,C,r,u,f,ex,ey){
     else if(m==='laugh'){arcUp(L,ey,2.3*u);arcUp(Rr,ey,2.3*u);}
     else if(m==='sick'){lids();g.lineWidth=1*u;seg([L-2*u,ey+1.6*u,L+2*u,ey+1.6*u,Rr-2*u,ey+1.6*u,Rr+2*u,ey+1.6*u]);g.lineWidth=1.5*u;}
     else if(m==='disgust'){round(.7,.5*u);g.lineWidth=2*u;seg([L-2.8*u,ey-2.6*u,L+2.4*u,ey-1.2*u,Rr+2.8*u,ey-2.6*u,Rr-2.4*u,ey-1.2*u]);g.lineWidth=1.5*u;}
-    else if(m==='scared'||m==='frozen')round(.5);
+    else if(m==='scared'||m==='frozen')round(af?.36:.5,af?.4*u:0);   // (afraid: pinpoint pupils)
     else if(blink)lids();
     else round(m==='focus'?.85:1,m==='sad'?.6*u:0);
     g.lineWidth=(face==='angry'?2:1.6)*u;                                                          // brows
     if(m==='angry'||m==='grumpy')seg([L-3*u,ey-5*u,L+2.5*u,ey-3*u,Rr+3*u,ey-5*u,Rr-2.5*u,ey-3*u]);
     else if(m==='sad'||m==='sick')seg([L-3*u,ey-3.2*u,L+2.2*u,ey-5.2*u,Rr+3*u,ey-3.2*u,Rr-2.2*u,ey-5.2*u]);
+    else if(af)seg([L-3*u,ey-3.6*u,L+2.2*u,ey-6*u,Rr+3*u,ey-3.6*u,Rr-2.2*u,ey-6*u]);   // afraid: worried brows, the inner ends pushed up
     else if(m==='scared'||m==='frozen'){g.beginPath();g.arc(L,ey-3.6*u,2.8*u,1.2*PI,1.8*PI);g.stroke();g.beginPath();g.arc(Rr,ey-3.6*u,2.8*u,1.2*PI,1.8*PI);g.stroke();}
     else if(m==='focus'&&!(m0==='possessed'&&!b.C.mean&&face!=='angry'))seg([L-2.6*u,ey-3.6*u,L+2.6*u,ey-3.2*u,Rr-2.6*u,ey-3.2*u,Rr+2.6*u,ey-3.6*u]);   /* (possessed: no brows on the nicer ones, only the mean and angry-faced keep a scowl; the user asked) */
     if(face!=='ninja'){g.lineWidth=1.5*u;g.beginPath();                                             // mouth
       if(mm==='talk'&&m!=='talk'){g.fillStyle='#3a1418';g.ellipse(ex,6.2*u,2.4*u,(.6+wob*2.4)*u,0,0,6.3);g.fill();}
       else if(m==='dead'){g.moveTo(ex-3*u,6.5*u);g.lineTo(ex+3*u,6.5*u);g.stroke();}
       else if(m==='sleep'){g.fillStyle='#3a1418';g.ellipse(ex,6.6*u,1.3*u,1.6*u,0,0,6.3);g.fill();}
+      else if(af){const tr=Math.sin(t*1.7)*.35*u,x0=ex-3.6*u+tr;g.fillStyle='#f4f4f0';g.moveTo(x0,5.4*u);g.lineTo(x0+7.2*u,5.4*u);g.lineTo(x0+7.6*u,8.2*u);g.lineTo(x0-.4*u,8.2*u);g.closePath();g.fill();g.lineWidth=1*u;g.stroke();seg([x0+2.4*u,5.4*u,x0+2.4*u,8.2*u,x0+4.8*u,5.4*u,x0+4.8*u,8.2*u,x0-.2*u,6.8*u,x0+7.4*u,6.8*u]);}   /* afraid: a trembling, teeth-clenched grimace */
       else if(m==='pain'||m==='frozen'||m==='scared'){g.fillStyle='#3a1418';g.ellipse(ex,6.6*u,(m==='pain'?3.2:2.5)*u,(m==='pain'?3.6:m==='scared'?2.6+Math.sin(t*.6)*.4:3.1)*u,0,0,6.3);g.fill();}
       else if(m==='ouch'){g.moveTo(ex-3.6*u,6.6*u);g.lineTo(ex-1.8*u,5.4*u);g.lineTo(ex,6.6*u);g.lineTo(ex+1.8*u,5.4*u);g.lineTo(ex+3.6*u,6.6*u);g.stroke();}
       else if(m==='disgust'){g.moveTo(ex-3.6*u,7.2*u);g.lineTo(ex-1.3*u,5.6*u);g.lineTo(ex+.9*u,7*u);g.lineTo(ex+3.6*u,5.9*u);g.stroke();g.fillStyle='#e8707a';g.beginPath();g.ellipse(ex+f*1*u,8.7*u,1.7*u,1.5*u,0,0,6.3);g.fill();g.fillStyle=ink;}
