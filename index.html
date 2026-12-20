@@ -5859,8 +5859,12 @@ function spineChain(e,x,y,ux,uy,n,l){let c=e.wsc;if(!c||c.nd.length!==n+1){const
     for(let s=0;s<steps;s++){nd[0].x=x;nd[0].y=y;for(let i=1;i<=n;i++){const q=nd[i],vx=(q.x-q.px)*.95,vy=(q.y-q.py)*.95;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+gv;}
       for(let it=0;it<3;it++)for(let i=1;i<=n;i++){const a=nd[i-1],q=nd[i],dx=q.x-a.x,dy=q.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,k=l/d;q.x=a.x+dx*k;q.y=a.y+dy*k;if(q.y>FLOOR-1.5){q.y=FLOOR-1.5;q.px=q.x-(q.x-q.px)*.5;}}}}
   return c.nd;}
-function drawVerts(g,nd,vw,bone){const m=nd.length-1;for(let i=0;i<m;i++){const a=nd[i],q=nd[i+1],an=Math.atan2(q.y-a.y,q.x-a.x),L=hyp(q.x-a.x,q.y-a.y),w=vw*(1-i/m*.3);g.save();g.translate((a.x+q.x)/2,(a.y+q.y)/2);g.rotate(an);
-    g.fillStyle=bone;rr(g,-L*.39,-w/2,L*.78,w,w*.22);g.fill();g.fillRect(-L*.11,-w*.84,L*.22,w*1.68);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(-L*.39,-w*.09,L*.78,w*.18);g.restore();}}   /* each: a block, its two side spurs, and the canal down the middle */
+function drawVerts(g,nd,vw,bone){const m=nd.length-1;if(m<1)return;const sh=mixHex(bone,'#000000',.17),dc=bone===METAL?'#4a5262':'#e0a0a0',S=[];
+  for(let i=0;i<m;i++){const a=nd[i],q=nd[i+1];S.push({x:(a.x+q.x)/2,y:(a.y+q.y)/2,an:Math.atan2(q.y-a.y,q.x-a.x),L:Math.max(.5,hyp(q.x-a.x,q.y-a.y)),w:vw*(1-i/m*.3)});}
+  const at=(u,f)=>{g.save();g.translate(u.x,u.y);g.rotate(u.an);f(u.L,u.w);g.restore();};
+  for(const u of S)at(u,(L,w)=>{g.fillStyle=sh;rr(g,-L*.15,-w*.78,L*.3,w*1.56,Math.min(L*.15,w*.3));g.fill();});   /* the wings out to the sides, a shade darker, behind */
+  g.fillStyle=dc;for(let i=1;i<m;i++){const u=S[i];g.beginPath();g.ellipse(nd[i].x,nd[i].y,Math.max(.4,u.L*.13),Math.max(.6,u.w*.36),u.an,0,6.3);g.fill();}   /* the soft discs between them */
+  for(let i=0;i<m;i++)at(S[i],(L,w)=>{const tip=i===m-1;g.fillStyle=bone;rr(g,-L*.33,-w*.5,L*(tip?.6:.66),w,w*(tip?.5:.34));g.fill();});}   /* each vertebra: a flat rounded block (the free end rounder); no outlines or canal stripe, like the rest of the flat cuts */
 function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
   const sd=e.wsd||(e.wsd=1+Math.random()*999),fr=v=>v-Math.floor(v),r1=fr(sd*7.13),r2=fr(sd*3.71),r3=fr(sd*9.37),x=e.rx+(ox||0),y=e.ry+(oy||0),L=hyp(dx,dy)||1,ux=dx/L,uy=dy/L,FC=b.C.fluidCol,bone=rb?METAL:'#f1ead6',hang=kind==='spineHang',dry=isSkel(b),showBone=dry||e.wfb||hang||r1<.62,nStr=dry?0:e.wfn||(r2<.25?0:r2<.55?2:r2<.85?3:4);   /* (wfb, wfn: torn out by Brute Force, which always shows them) */
   if(!showBone&&!nStr)return;if(dry&&kind!=='spineHang'&&kind!=='spineUp'&&kind!=='ball')return;   /* a skeleton: the bones themselves and nothing else (no flesh, blood or nerves) */
