@@ -1353,10 +1353,10 @@ function personalSpace(){
 function roughBody(o){return o.kind!=='ragdoll'||o.tumble||o.held||o.pounce>0||o.atk||o.stun>8||(!o.dead&&(o.mode==='limp'||o.mode==='fight'||o.mode==='zombie'||o.mode==='possess'||o===possessed));}
 function softBump(A,B){return (A.zombie&&B.zombie&&!A.tumble&&!B.tumble&&!A.held&&!B.held)||(!roughBody(A)&&!roughBody(B));}   /* two zombies shuffling into each other is not a crash: a big zombie used to trample the dummy it had just turned (fat ones especially, slow to get up) and kill it again on the spot */
 function touch(A,B){if(A.kind==='ragdoll'&&B.kind==='ragdoll'){landedOn(A,B);landedOn(B,A);stuckPair(A,B);}if(A.tkShot)tkHit(A,B);else if(B.tkShot)tkHit(B,A);if(A.bowl)bowlHit(A,B);else if(B.bowl)bowlHit(B,A);if(A.fireb)fireballHit(A,B);else if(B.fireb)fireballHit(B,A);if(A.chili)chiliHit(A,B);else if(B.chili)chiliHit(B,A);if(A.snack)snackHit(A,B);else if(B.snack)snackHit(B,A);if(A.kind==='saw')sawHit(A,B);else if(B.kind==='saw')sawHit(B,A);if(A.kind==='bone'&&A.owner&&!A.snack)provoke(B,A.owner);else if(B.kind==='bone'&&B.owner&&!B.snack)provoke(A,B.owner);}
-function pairCollide(A,B){
-  for(const p of A.pts){
+function pairCollide(A,B){const rr=A.kind==='ragdoll'&&B.kind==='ragdoll',AP=A.pts,BS=B.sticks;   /* rr: two dummies. Their arms pass over each other: arms that collided hooked round each other in a fight and stayed locked, which looked like grabbing (the user asked) */
+  for(let ip=0;ip<AP.length;ip++){const p=AP[ip],pa=rr&&ip>=EL&&ip<=HR;
     if(p.x+p.r<B.minx||p.x-p.r>B.maxx||p.y+p.r<B.miny||p.y-p.r>B.maxy)continue;
-    for(const s of B.sticks){if(s.cut||s.kind!=='bone')continue;
+    for(let is=0;is<BS.length;is++){const s=BS[is];if(s.cut||s.kind!=='bone'||(pa&&is>=UAL&&is<=FAR))continue;
       const a=s.p,c=s.q,ex=c.x-a.x,ey=c.y-a.y,l2=ex*ex+ey*ey||1e-6;
       let t=((p.x-a.x)*ex+(p.y-a.y)*ey)/l2;t=t<0?0:t>1?1:t;
       let dx=p.x-(a.x+ex*t),dy=p.y-(a.y+ey*t);const R=p.r+s.w*.5,d2=dx*dx+dy*dy;if(d2>=R*R)continue;
@@ -1367,10 +1367,11 @@ function pairCollide(A,B){
       p.bump=a.bump=c.bump=true;if(!softBump(A,B))p.hb=a.hb=c.hb=true;touch(A,B);}
   }
 }
-function pointCollide(A,B){
-  for(const p of A.pts){
+function pointCollide(A,B){const rr=A.kind==='ragdoll'&&B.kind==='ragdoll';
+  for(let ip=0;ip<A.pts.length;ip++){const p=A.pts[ip],pa=rr&&ip>=EL&&ip<=HR;
     if(p.x+p.r<B.minx||p.x-p.r>B.maxx||p.y+p.r<B.miny||p.y-p.r>B.maxy)continue;
-    for(const q of B.pts){let dx=p.x-q.x,dy=p.y-q.y;const R=p.r+q.r,d2=dx*dx+dy*dy;if(d2>=R*R)continue;
+    for(let iq=0;iq<B.pts.length;iq++){const q=B.pts[iq];if(pa&&iq>=EL&&iq<=HR)continue;   // (an elbow or hand against an elbow or hand: passes over too)
+let dx=p.x-q.x,dy=p.y-q.y;const R=p.r+q.r,d2=dx*dx+dy*dy;if(d2>=R*R)continue;
       let d=Math.sqrt(d2);if(d<1e-4){dx=0;dy=-1;d=0;}else{dx/=d;dy/=d;}
       const wp=p.pin?0:p.im,wq=q.pin?0:q.im,ws=wp+wq;if(!ws)continue;const lam=(R-d)/ws;
       p.x+=dx*lam*wp;p.y+=dy*lam*wp;q.x-=dx*lam*wq;q.y-=dy*lam*wq;p.bump=q.bump=true;if(!softBump(A,B))p.hb=q.hb=true;touch(A,B);}
