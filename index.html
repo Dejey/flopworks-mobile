@@ -5527,7 +5527,7 @@ function step(){
 // and the tidy-up after erasing or cutting. Click tools (rope, weld, pin, blade, walls, props, spawn...) never needed time to pass.
 let pauseT=0;   /* frames spent paused. The hanging chains (spine, nerves, cloth) count frame+pauseT, so they still move while the game is paused */
 function pausedStep(){
-  pauseT++;if(powerCd>0)powerCd--;
+  pauseT++;if(powerCd>0)powerCd--;if(fx.some(e=>e.type==='slash'||e.type==='cres'))fx=fx.filter(e=>(e.type!=='slash'&&e.type!=='cres')||--e.life>0);   /* the blade's flashes fade with time stopped too (they only aged in the running game, so a paused swipe left its white lines on screen) */
   if(cur===TOOLS.brute&&grab&&grab===cur.p&&!cur.done&&hyp(mouse.x-cur.sx,mouse.y-cur.sy)>BRUTEPULL){cur.done=true;if(bruteRip(grab,mouse.x-cur.sx,mouse.y-cur.sy)&&!onBody(grab))grab.b.held=false;}   /* Brute Force works with time stopped too: its pull was only looked at in the running game, so paused it just dragged the dummy about */
   const drag=grab?grab.b:tele?tele.b:null;
   if(drag&&drag.remove){if(grab){grab.b.held=false;grab=null;}if(tele){tele.b.held=false;tele=null;}}
