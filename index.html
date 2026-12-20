@@ -344,6 +344,9 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
     <label class="srow"><span class="si">🫠</span><span class="st"><b>Full destruction</b><small>Every body part can be smashed, until the dummy is paste</small></span><input type="checkbox" id="setPaste"><i class="sw"></i></label>
   </div>
+  <div class="sgroup">
+    <div class="srow" style="cursor:default"><span class="si">👥</span><span class="st"><b>Spawn all dummies</b><small>Drops one of every character into the scene, your own ones too. It happens only when you press the button</small></span><button class="tb" id="setSpawnAll" tabindex="-1">Spawn all</button></div>
+  </div>
   <div class="sfoot"><span>Saved automatically</span><button class="tb" id="setReset" tabindex="-1">Restore defaults</button></div>
 </div>
 <div id="bottom">
@@ -5540,6 +5543,8 @@ function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;if(MIDLIQ[id])m
   if(cur.up)cur.up();ropeA=null;wallA=null;aim=null;fanA=null;gun=null;cur=t;curId=id;
   document.querySelectorAll('.ib').forEach(e=>e.classList.toggle('on',e.dataset.id===id));setInfo('<b>'+icoInl(t.icon)+' '+t.name+'</b> — '+t.desc);}
 function setInfo(h){$('info').innerHTML=h;}
+function spawnAll(){const ids=Object.keys(CHARS).filter(k=>!CHARS[k].hidden&&k!=='__mk'),n=ids.length,W=XR-XL-80,cols=Math.max(1,Math.min(n,Math.floor(W/44))),cw=W/cols;   /* one of every character, side by side across the map, in rows above each other when they do not all fit (the user asked: a button, not something that happens by itself) */
+  ids.forEach((id,i)=>{const c=i%cols,r=(i/cols)|0;spawnChar(id,XL+40+(c+.5)*cw,FLOOR-110-r*95);});select(null);showSettings(false);setInfo('Dropped in <b>'+n+'</b> dummies, one of every character.');}
 function spawnChar(id,x,y,mode){x=clamp(x??camX+rnd(-.36,.36)*(VR-VL)/zoom,XL+40,XR-40);y=clamp(y??Math.max(CEIL+110,FLOOR-250),CEIL+100,FLOOR-70);const b=makeRagdoll(id,x,y,mode||curMode==='possess'?(mode||'stand'):curMode);b.team=curTeam;smoke(x,y,6);sfx('pop',.5);{const cl=reactOn&&customLine(b,'arrive');if(cl){bubble(b,cl,100);b.reactCd=90;}}if(id==='zed'||b.C.zombieStart)witness(x,y,'seeZombie',b,null,b.C.name,'gasp');return b;}
 function select(b){selected=b;syncModeUI();syncTeamUI();}
 function syncModeUI(){const m=selected?selected.mode:curMode;document.querySelectorAll('.mc').forEach(e=>e.classList.toggle('on',e.dataset.id===m));$('tgt').textContent=selected?selected.C.name+' ✕':'everyone';}
@@ -6604,7 +6609,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('setReset').onclick=()=>{setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('setSpawnAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')!=='1')showVit=false;}catch(e){}
@@ -7104,6 +7109,7 @@ const ICO=(()=>{
     custom:U.gear
   };
   const SI={
+    setSpawnAll:c(6,6.4,2.5,YE)+r(4.4,9.8,3.2,8.6,YE,1.4)+c(12,5.2,2.7,RD)+r(10.3,8.8,3.4,9.8,RD,1.4)+c(18,6.4,2.5,GR)+r(16.4,9.8,3.2,8.6,GR,1.4),   /* three dummies */
     setTrauma:c(12,12,8.4,'#c9d2e3')+c(9.2,10.6,1.2,'#1b2238')+c(14.8,10.6,1.2,'#1b2238')+s('M8.8 16.6 Q12 13.8 15.2 16.6','#1b2238',1.4)+e(8.6,14,1,1.8,'#5ad1ff'),
     setVit:r(3.8,12,3.8,8.4,GR,1)+r(10.1,7,3.8,13.4,BL,1)+r(16.4,3.4,3.8,17,RD,1),
     setFig:M.stand,setGore:drop(RD,'#ff9a9d'),
