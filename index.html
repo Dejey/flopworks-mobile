@@ -5198,8 +5198,32 @@ const MELEE={
   axe:{name:'Axe',melee:1,reach:27,pow:2.3,cut:.4,quick:1.35,label:'CHOP!',rects:[[-4,-1.7,30,3.4,1.5,'#6b4a32'],[19,-10,9,11.5,2,'#aeb6c8']]},
   pan:{name:'Frying pan',melee:1,reach:21,pow:1.7,daze:30,label:'CLANG!',rects:[[-4,-1.5,13,3,1.5,'#22262e'],[9,-7.5,15,15,7.5,'#3a3f4b'],[11,-5.5,11,11,5.5,'#4b5160']]},
   sledge:{name:'Sledgehammer',melee:1,reach:30,pow:2.8,quick:1.7,daze:20,label:'WHAM!',rects:[[-4,-1.9,31,3.8,1.6,'#6b4a32'],[23,-7.5,10,15,2.5,'#59606e']]},
+  katana:{name:'Katana',melee:1,reach:40,pow:1.6,cut:.85,quick:.8,label:'SLICE!',rects:[[-6,-1.6,10,3.2,1.5,'#22262e'],[3.4,-4,2.4,8,1,'#c9a23a'],[5.5,-1.6,34,3.2,1.6,'#e1e6f0'],[38,-1,4,2,1,'#f4f7fc']]},
+  machete:{name:'Machete',melee:1,reach:26,pow:1.6,cut:.55,label:'HACK!',rects:[[-4,-1.7,9,3.4,1.5,'#3a2a1c'],[5,-2.6,22,5.2,2.2,'#c9ced8']]},
+  golf:{name:'Golf club',short:'Golf club',melee:1,reach:38,pow:1.6,quick:.9,label:'FORE!',rects:[[-4,-1.4,8,2.8,1.3,'#22262e'],[4,-1,30,2,1,'#c8ccd6'],[32,-1.5,6,6.5,2,'#9aa3b4']]},
+  hockey:{name:'Hockey stick',short:'Hockey',melee:1,reach:38,pow:1.6,label:'SLAP SHOT!',rects:[[-4,-1.6,30,3.2,1.5,'#8a6a46'],[24,-1.6,4,3.2,1,'#22262e'],[26,-1.6,12,5.5,2.4,'#8a6a46']]},
+  crowbar:{name:'Crowbar',melee:1,reach:28,pow:1.9,daze:15,label:'CLONK!',rects:[[-4,-1.5,30,3,1.5,'#c0392b'],[24,-1.5,3,3,1,'#59606e'],[25,-5,3,5,1.4,'#59606e']]},
 };
 for(const k in MELEE)MELEE[k].len=MELEE[k].reach;Object.assign(GUNS,MELEE);
+/* ---- holding a melee weapon yourself (MW: the weapon at the cursor: x,y, ang, the speed of the swing, and who it hit lately) ---- */
+let MW=null;
+function meleeTool(id){const G=MELEE[id];G.icon=gunIcon(G);G.short=G.short||G.name;
+  return {name:G.name,short:G.short,icon:G.icon,desc:'Hold the '+G.name.toLowerCase()+' and swing it through a dummy to hit it: the faster the swing, the harder the blow'+(G.cut>=.5?' (it cuts, too)':G.daze?' (it dazes)':'')+'. Backspace hands it to the dummy under the cursor (or the selected one), who then fights with it; Backspace on a dummy already holding a weapon makes it drop it.',
+    down(){meleeHold(id);MW.swing=true;},up(){if(MW)MW.swing=false;},step(){meleeStep(id);}};}
+function meleeHold(id){if(!MW||MW.id!==id)MW={id,x:mouse.x,y:mouse.y,ang:-1.1,sp:0,hit:new Map(),swing:false};}
+function meleeStep(id){meleeHold(id);const G=MELEE[id],W=MW,dx=mouse.x-W.x,dy=mouse.y-W.y,sp=hyp(dx,dy);W.x=mouse.x;W.y=mouse.y;W.sp=W.sp*.5+sp*.5;
+  const want=W.swing&&sp>1.5?Math.atan2(dy,dx)-Math.sign(dx||1)*1.1:-1.1;let da=want-W.ang;while(da>PI)da-=2*PI;while(da<-PI)da+=2*PI;W.ang+=da*(W.swing?.35:.15);   // it trails the swing, and rests pointing up
+  if(!W.swing||W.sp<3)return;const L=G.reach*1.25,co=Math.cos(W.ang),si=Math.sin(W.ang),tx=W.x+co*L,ty=W.y+si*L,ux=dx/(sp||1),uy=dy/(sp||1);
+  for(const b of bodies){if(b.kind!=='ragdoll'||b.remove||b.held||(W.hit.get(b)||0)>frame)continue;let best=null,bd=1e9;for(const p of b.pts){if(!p.att||p.gone)continue;const d=distSeg(p.x,p.y,W.x,W.y,tx,ty)-p.r;if(d<bd){bd=d;best=p;}}
+    if(!best||bd>3)continue;W.hit.set(b,frame+14);const pw=Math.min(1.6,W.sp/14)*G.pow,imp=Math.min(15,W.sp*.42*G.pow);   // a blow: harder the faster it was swung
+    for(const p of b.pts){if(p.pin||!p.att)continue;const k=p===best?1:.35;p.px-=ux*imp*k;p.py-=uy*imp*k+(p===best?1.5:0);}
+    if(!b.dead){damage(b,Math.min(32,(3+W.sp*.6)*G.pow*(b.C.res.impact||1)));b.stun=Math.max(b.stun,8+W.sp*.6+(G.daze||0));b.balance*=Math.max(0,1-pw*.5);if(G.daze&&W.sp>9)b.dizzy=Math.max(b.dizzy||0,G.daze*3);hurtPart(best,Math.min(1,pw*.6),G.cut>=.5?.3:0);}
+    if(G.cut>=.5&&W.sp>9){swipeN++;slash(W.x,W.y,tx,ty,ux,uy,null);}   // a blade swung hard enough cuts where it passes
+    say(best.x,best.y-24,G.label,'#ffd24a',14);sfx(G.cut>=.5?'snip':G.daze?'hit':'thud',.7);shake=Math.max(shake,Math.min(5,W.sp*.15));}}
+function drawMelee(g){const t=cur&&TOOLS[MW&&MW.id];if(!MW||cur!==t||!mouse.inside&&!MW.swing)return;const G=MELEE[MW.id],L=G.reach*1.25;
+  g.save();g.translate(MW.x,MW.y);if(MW.swing&&MW.sp>6){g.strokeStyle='rgba(255,255,255,'+Math.min(.35,MW.sp*.012)+')';g.lineWidth=L*.5;g.lineCap='round';g.beginPath();g.arc(0,0,L*.62,MW.ang-.5,MW.ang+.1);g.stroke();}   // a whoosh behind a fast swing
+  g.rotate(MW.ang);if(Math.cos(MW.ang)<0)g.scale(1,-1);g.scale(1.25,1.25);gunDraw(g,G,0);g.restore();}
+for(const k in MELEE)TOOLS[k]=meleeTool(k);
 /* ---- run through with a sword ----
    impaleStart: the thrust landed. The part pierced is the chest or the belly (whichever the blow was nearer). impaleStep, each frame for the attacker:
    its sword arm is held straight out, and the pierced part of the victim is drawn onto the blade, a little past half way along it, and kept there
@@ -5424,7 +5448,7 @@ function bowlHit(o,v){const p=o.pts[0],now=hyp(p.x-p.px,p.y-p.py),was=hyp(p.vx0,
   const c=v.pts[HIP];sfx('thud',1);if(sp>9){say(c.x,c.y-50,'STRIKE!','#ffe066',16);shake=Math.max(shake,3);}}
 function makeBowl(x,y,r,m){const b=makeBall(x,y),p=b.pts[0];b.bowl=true;b.ms=m*.7;b.bounce=.16;b.fric=.012;p.r=r;p.m=m;p.im=1/m;return b;}   // a ball with real weight: a bowling ball, or the ball of a wrecking ball
 const SECTIONS={
-  toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
+  toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Melee',['sword','katana','machete','knife','axe','bat','golf','hockey','crowbar','pan','sledge']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
   powerGrid:[['Forces',['blast','hole','tele','lift','twister','quake','gust','swap','launch','pillar','warp','stun','disarm','anvil','slam']],['Elements',['bolt','fire','ice','rain','meteor','skylaser','geyser','wave','erupt','shower','acidrain','evap','blizzard','storm','honeyrain']],['Bodies',['size','heal','sleep','rage','clone','party','shield','rubber','dizzy','feather','floaty','heavy','haste','bomb','cupid','feud','zombie','scare','peace']],['Potions',['potRegen','potImmortal','potStrong','potSwift','potInvis','potFire','potGiant','potPoison','potSkel','potTiny','potFury','potJump','potDoze','potCure']],['Time',['slow','fast']]]};
 let cur=TOOLS.grab,curId='grab';
 /* ---- the middle mouse button: MID.on while it is held; midLast: which flow it repeats ('bolt', or a liquid tool's id) ---- */
@@ -6161,7 +6185,7 @@ function render(a){
   g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const t of texts){const k=t.life/t.max;g.globalAlpha=Math.min(1,k*2.5);if(typeof t.t==='string'&&t.t[0]==='<'){icoDraw(g,t.t,t.x,t.y,t.size*1.5);continue;}   /* (a drawn icon floating up, not words) */g.font='900 '+t.size+'px system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(t.t,t.x,t.y);g.fillStyle=t.col;g.fillText(t.t,t.x,t.y);}
   g.globalAlpha=1;
-  drawExt(g);   /* the extinguisher is drawn whether or not the cursor is over the arena: it vanished whenever the cursor strayed over a panel mid-spray (the user found that) */
+  drawExt(g);drawMelee(g);   /* the extinguisher is drawn whether or not the cursor is over the arena: it vanished whenever the cursor strayed over a panel mid-spray (the user found that) */
   // tool previews
   if(mouse.inside){
     g.lineCap='round';
