@@ -5632,7 +5632,7 @@ function drawFace0(g,b,C,r,u,f,ex,ey){
     if(m==='angry'||m==='grumpy')seg([L-3*u,ey-5*u,L+2.5*u,ey-3*u,Rr+3*u,ey-5*u,Rr-2.5*u,ey-3*u]);
     else if(m==='sad'||m==='sick')seg([L-3*u,ey-3.2*u,L+2.2*u,ey-5.2*u,Rr+3*u,ey-3.2*u,Rr-2.2*u,ey-5.2*u]);
     else if(m==='scared'||m==='frozen'){g.beginPath();g.arc(L,ey-3.6*u,2.8*u,1.2*PI,1.8*PI);g.stroke();g.beginPath();g.arc(Rr,ey-3.6*u,2.8*u,1.2*PI,1.8*PI);g.stroke();}
-    else if(m==='focus')seg([L-2.6*u,ey-3.6*u,L+2.6*u,ey-3.2*u,Rr-2.6*u,ey-3.2*u,Rr+2.6*u,ey-3.6*u]);
+    else if(m==='focus'&&!(m0==='possessed'&&!b.C.mean&&face!=='angry'))seg([L-2.6*u,ey-3.6*u,L+2.6*u,ey-3.2*u,Rr-2.6*u,ey-3.2*u,Rr+2.6*u,ey-3.6*u]);   /* (possessed: no brows on the nicer ones, only the mean and angry-faced keep a scowl; the user asked) */
     if(face!=='ninja'){g.lineWidth=1.5*u;g.beginPath();                                             // mouth
       if(mm==='talk'&&m!=='talk'){g.fillStyle='#3a1418';g.ellipse(ex,6.2*u,2.4*u,(.6+wob*2.4)*u,0,0,6.3);g.fill();}
       else if(m==='dead'){g.moveTo(ex-3*u,6.5*u);g.lineTo(ex+3*u,6.5*u);g.stroke();}
