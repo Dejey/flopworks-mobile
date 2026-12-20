@@ -5170,8 +5170,9 @@ function clothAnchor(b){const P=b.pts,f=b.facing<0?-1:1,s=b.sc*b.C.scale;switch(
     default:return[P[NECK].rx-f*3*s,P[NECK].ry-1*s];}}
 function drawCloth(g,b){const C=b.C;if(C.clothOf!==C.paintC){C.clothOf=C.paintC;try{C.clothBox=clothBox(C.paintC);}catch(e){C.clothBox=null;}}const B=C.clothBox;if(!B)return;const a=clothAnchor(b);if(!a)return;
   const s=b.sc*C.scale*.5,len=B[3]*s,w=B[2]*s,k=clamp(Math.round(len/8),2,9),l=len/k,f=b.facing<0?-1:1;let K=b.cl;
-  if(!K||K.nd.length!==k+1){const nd=[];for(let i=0;i<=k;i++)nd.push({x:a[0],y:a[1]+l*i,px:a[0],py:a[1]+l*i});K=b.cl={nd,f:frame+pauseT};}
-  const cT=frame+pauseT;if(K.f!==cT){const steps=Math.min(3,Math.max(1,cT-K.f)),nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;K.f=cT;if(jx*jx+jy*jy>8100)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}   /* moved in one go (a portal, a blink): the cloth goes with it */
+  if(!K||K.nd.length!==k+1){const nd=[];for(let i=0;i<=k;i++)nd.push({x:a[0],y:a[1]+l*i,px:a[0],py:a[1]+l*i});K=b.cl={nd,f:frame};}
+  const cT=frame;if(K.f===cT){const nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;if(jx||jy)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}}   /* game time: the cloth holds still while paused (the user asked), carried along as it is if the dummy is dragged */
+  else{const steps=Math.min(3,Math.max(1,cT-K.f)),nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;K.f=cT;if(jx*jx+jy*jy>8100)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}   /* moved in one go (a portal, a blink): the cloth goes with it */
     for(let st=0;st<steps;st++){nd[0].x=a[0];nd[0].y=a[1];for(let i=1;i<=k;i++){const q=nd[i],vx=(q.x-q.px)*.9,vy=(q.y-q.py)*.9;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+gravity*.6;}
       for(let it=0;it<6;it++)for(let i=1;i<=k;i++){const p=nd[i-1],q=nd[i],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,e=(d-l)/d;if(i===1){q.x-=dx*e;q.y-=dy*e;}else{p.x+=dx*e*.5;p.y+=dy*e*.5;q.x-=dx*e*.5;q.y-=dy*e*.5;}}   /* each link back to its length, shared between its two ends (the pinned end does not move) */
       for(let i=1;i<=k;i++){const q=nd[i];if(q.y>FLOOR-1){q.y=FLOOR-1;q.px=q.x-(q.x-q.px)*.5;}}}}
@@ -5525,7 +5526,7 @@ function step(){
 
 // What still runs while paused: dragging (Grab and Telekinesis move things and pose ragdolls in place), cooldowns,
 // and the tidy-up after erasing or cutting. Click tools (rope, weld, pin, blade, walls, props, spawn...) never needed time to pass.
-let pauseT=0;   /* frames spent paused. The hanging spine and cloth count frame+pauseT, so they still move while the game is paused (the nerves do not: they pause) */
+let pauseT=0;   /* frames spent paused. (The hanging spine, nerves and cloth used to count frame+pauseT and sway in pause; now they keep to game time and hold still, as the user asked) */
 function pausedStep(){
   pauseT++;if(powerCd>0)powerCd--;if(fx.some(e=>e.type==='slash'||e.type==='cres'))fx=fx.filter(e=>(e.type!=='slash'&&e.type!=='cres')||--e.life>0);   /* the blade's flashes fade with time stopped too (they only aged in the running game, so a paused swipe left its white lines on screen) */
   if(cur===TOOLS.brute&&grab&&grab===cur.p&&!cur.done&&hyp(mouse.x-cur.sx,mouse.y-cur.sy)>BRUTEPULL){cur.done=true;if(bruteRip(grab,mouse.x-cur.sx,mouse.y-cur.sy)&&!onBody(grab))grab.b.held=false;}   /* Brute Force works with time stopped too: its pull was only looked at in the running game, so paused it just dragged the dummy about */
@@ -5856,8 +5857,9 @@ const WSN=4;   // links in a hanging nerve
 /* Real bones. spineChain: a length of spine hanging from a wound, a chain like the nerves (wsc on the point). drawVerts: vertebrae along a line of points.
    kind says what bone a wound shows: 'spineUp' vertebrae standing out of it, 'spineHang' a hanging length of spine, 'ball' a limb bone ending in its ball
    joint, 'hole' the empty socket a bone was pulled out of; none: a splintered end, or (end-on) the bone in the middle of the socket. kw: how wide a vertebra is. */
-function spineChain(e,x,y,ux,uy,n,l){let c=e.wsc;if(!c||c.nd.length!==n+1){const nd=[];for(let i=0;i<=n;i++)nd.push({x:x+ux*l*i,y:y+uy*l*i,px:x+ux*l*i,py:y+uy*l*i});c=e.wsc={nd,l};e.wcf=frame+pauseT;}
-  const T=frame+pauseT;if(e.wcf!==T){const steps=Math.min(3,Math.max(1,T-e.wcf)),gv=gravity*.9,nd=c.nd,jx=x-nd[0].x,jy=y-nd[0].y;e.wcf=T;if(jx*jx+jy*jy>6400)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}
+function spineChain(e,x,y,ux,uy,n,l){let c=e.wsc;if(!c||c.nd.length!==n+1){const nd=[];for(let i=0;i<=n;i++)nd.push({x:x+ux*l*i,y:y+uy*l*i,px:x+ux*l*i,py:y+uy*l*i});c=e.wsc={nd,l};e.wcf=frame;}
+  const T=frame;if(e.wcf===T){const nd=c.nd,jx=x-nd[0].x,jy=y-nd[0].y;if(jx||jy)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}}   /* game time: the hanging spine holds still while paused (the user asked), carried along as it is if the dummy is dragged */
+  else{const steps=Math.min(3,Math.max(1,T-e.wcf)),gv=gravity*.9,nd=c.nd,jx=x-nd[0].x,jy=y-nd[0].y;e.wcf=T;if(jx*jx+jy*jy>6400)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}
     for(let s=0;s<steps;s++){nd[0].x=x;nd[0].y=y;for(let i=1;i<=n;i++){const q=nd[i],vx=(q.x-q.px)*.95,vy=(q.y-q.py)*.95;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+gv;}
       for(let it=0;it<3;it++)for(let i=1;i<=n;i++){const a=nd[i-1],q=nd[i],dx=q.x-a.x,dy=q.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,k=l/d;q.x=a.x+dx*k;q.y=a.y+dy*k;if(q.y>FLOOR-1.5){q.y=FLOOR-1.5;q.px=q.x-(q.x-q.px)*.5;}}}}
   return c.nd;}
