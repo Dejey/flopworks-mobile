@@ -5552,7 +5552,7 @@ function moodOf(b){
   if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
   if(b.mode==='fight'||b.grudge||b.rage>0||b.atk)return 'angry';if(b.smellT>frame&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return 'disgust';
-  const sore=b.pain>45?'pain':(b.pain>12||b.hurtShow>0||bruiseLevel(b)>.2||b.hp<b.maxHp*.6||(b.bleed||0)>.006||(b.trauma||0)>.3)?'sad':null;   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
+  const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':null;   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
   if(sore&&!b.bubble&&!b.aid&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return sore;
   if(b.xl>=frame-4&&!sore)return 'laugh';if(b.broc&&!b.broc.o)return 'eat';
   if(b.aid||b.cpr||(b.medic&&b.medic.state==='work')||b.filmShow>=frame-2||b.callT>0)return 'focus';if(b.bubble)return b.C.custom?sayMood(b):'talk';/* a custom character's face goes with what it is saying; with nothing telling in the words, its temperament shows */
