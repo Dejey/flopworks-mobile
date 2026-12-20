@@ -1052,6 +1052,7 @@ function traumaThink(b,I){
 function traumaTalk(cv,sp,li){const ts=sp.trauma||0,tl=li.trauma||0;   /* in a chat: the shaken one talks about it, or the other asks if they are alright */
   if(ts>=tl){bubble(sp,traumaLine(sp,TRTALK,sp.traumaOf),105);cv.pend={r:(s2,l2)=>(s2.trauma||0)>.3?['I know. I cannot either.','Me neither.','I keep seeing it too.']:TRTALKR.map(l=>l.split('{x}').join(l2.traumaOf||'them'))};sp.trauma=Math.max(0,ts-.06);}
   else{bubble(sp,pick(TRASK),100);cv.pend={r:TRASKR};li.trauma=Math.max(0,tl-.08);}}   // (talking about it helps a little)
+function isUndead(o){const C=o.C,bs=C.base;return !!o.zombie||o.cid==='zed'||undeadKin(o)||bs==='bones'||bs==='boo'||bs==='zed'||!!C.zombieStart||C.face==='skull'||C.face==='ghost'||isSkel(o);}   /* the undead, built in or made in the creator (a skeleton, a ghost, a zombie, a Zed or a skull or ghost face): none of them is afraid of Zed (the user asked) */
 function undeadKin(o){return o.cid==='bones'||o.cid==='boo'||potOn(o,'skel');}   /* (and anyone on the Skeleton potion) */                       // the skeleton and the ghost: zombies treat both as their own
 function isZombie(o){return !!o.zombie||o.mode==='zombie';}
 /* strong enough to take a zombie on instead of running: a heavy hitter (Brick, Bolt, and customs built on them), anyone on a Strength or Giant potion or in a rage, anyone with Infinity, and customs with a fighting special (the anime ones, Ultra Instinct) */
@@ -3087,7 +3088,7 @@ function ragThink(b){
       if(b.fearZ){b.fearOf=null;b.fearZ=false;}if(b.soc.partner)endChat(b);b.grudge=z;b.grudgeT=700;b.calmMode=b.mode;b.mode='fight';b.atk=null;b.ai.stuck=0;if(selected===b)syncModeUI();
       if(reactOn&&b.reactCd<=0){bubble(b,pick(zg?['Zombie! Open fire!','Stay back, {v}!','Eat this, {v}!','I have got this one.','Not one step closer, {v}!']:['A zombie? Come here, {v}.','I will handle {v}.','Stay behind me.','{v} picked the wrong one.','Finally, a real fight.']).split('{v}').join(z.C.name),95);b.reactCd=120;}}
     else if(z){if(b.fearOf!==z&&reactOn)react(b,'seeZombie',z.C.name);b.fearOf=z;b.fearT=260;b.fearZ=true;}}
-  if(b.t%12===0){const hp=P[HIP];b.zedNear=!b.zombie&&!undeadKin(b)&&!!nearestRag(b,o=>o.cid==='zed'&&!o.dead&&!o.remove&&!potOn(o,'invis')&&Math.abs(o.pts[HIP].x-hp.x)<180&&Math.abs(o.pts[HIP].y-hp.y)<140);}   /* Zed is harmless: nobody runs from him or goes for him (the user asked), but anyone near him looks scared (moodOf) */
+  if(b.t%12===0){const hp=P[HIP];b.zedNear=!isUndead(b)&&!!nearestRag(b,o=>o.cid==='zed'&&!o.dead&&!o.remove&&!potOn(o,'invis')&&Math.abs(o.pts[HIP].x-hp.x)<180&&Math.abs(o.pts[HIP].y-hp.y)<140);}   /* Zed is harmless: nobody runs from him or goes for him (the user asked), but anyone near him looks scared (moodOf) */
   if(b.fearOf){const fo=b.fearOf;if(b.fearZ&&!isZombie(fo)){b.fearT=0;}   // (cured: nothing to be afraid of)
     if(--b.fearT<=0||fo.remove||fo.dead){if(fo.dead&&!fo.remove&&reactOn&&!b.dead)b.sayLater={t:75,line:customLine(b,'relief',fo.C.name)||pick(REACT.fearOver).split('{v}').join(fo.C.name),force:true};b.fearOf=null;b.fearZ=false;b.cornered=0;}
     else if(b.mode==='stand'||isWalk(b)||b.mode==='dance'||b.mode==='flee'){const hx=P[HIP].x,dx=hx-fo.pts[HIP].x,d=Math.abs(dx),away=dx>=0?1:-1;
