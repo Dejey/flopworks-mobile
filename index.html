@@ -6629,6 +6629,7 @@ let defMap=null;                                      /* the map the player star
 let customSize=[3000,1200];try{const s=(localStorage.getItem('flopworksM.custom')||'').split(',').map(Number);if(s.length===2&&s[0]>0&&s[1]>0)customSize=[clamp(s[0],500,6000),clamp(s[1],400,3000)];}catch(e){}
 const MAPS={
   lab:{name:'🧪 Lab',desc:'An empty test chamber.',open:true,build(m){makeRagdoll(startChar(),m.X(.5),m.Y(70),'stand');}},
+  empty:{name:'🫙 Empty Lab',desc:'The Lab with nobody in it. No dummy is dropped in for you: add every one yourself from the Characters bar.',open:true,build(){}},   /* (the user asked for a map where no dummy spawns) */
   og:{name:'🕹️ OG Map',desc:'The very first scene: Bob standing, Noodle dancing, Brick and Puff walking, two stacked crates and a ball.',open:true,
     build(m){const {X}=m;makeRagdoll('bob',X(.2),FLOOR-70,'stand');makeRagdoll('noodle',X(.4),FLOOR-80,'dance');makeRagdoll('brick',X(.62),FLOOR-80,'walk');makeRagdoll('puff',X(.8),FLOOR-70,'walk');
       makeCrate(X(.7),FLOOR-30);makeCrate(X(.7)+4,FLOOR-80);makeBall(X(.3),FLOOR-120);}},
@@ -7017,6 +7018,7 @@ const ICO=(()=>{
   /* maps (by id), settings rows (by the id of the row's switch), foods (by number), and the pencil, bin and tick */
   const MAPI={
     lab:r(8.8,2.2,6.4,1.9,ST,.9)+p('M9.6 3.6 H14.4 V9 L19 19 Q19.6 21 17.4 21 H6.6 Q4.4 21 5 19 L9.6 9Z','#e3eaff')+p('M7.7 15 H16.3 L18 19 Q18.4 20 17.2 20 H6.8 Q5.6 20 6 19Z',GR)+c(10.4,17.6,.9,WH)+c(13.6,16.4,.7,WH),
+    empty:r(8.8,2.2,6.4,1.9,ST,.9)+p('M9.6 3.6 H14.4 V9 L19 19 Q19.6 21 17.4 21 H6.6 Q4.4 21 5 19 L9.6 9Z','#e3eaff')+p('M10.9 5 H13.1 V9.4 L17.3 18.6 Q17.6 19.6 16.6 19.6 H7.4 Q6.4 19.6 6.7 18.6 L10.9 9.4Z','#2a3350'),   /* the Lab's flask, empty */
     og:r(3.6,15.6,16.8,5.8,DK,2.2)+s('M12 15.6 V8',GY,2.6)+c(12,6.2,3.6,RD)+c(10.8,5,1,'#ff9a9d')+c(17,18.4,1.4,YE),
     party:P.party,
     prison:r(3.4,3.8,17.2,16.4,DK,2)+s('M7.6 4.4 V19.6 M12 4.4 V19.6 M16.4 4.4 V19.6',ST,2.2),
