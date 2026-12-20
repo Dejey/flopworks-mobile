@@ -76,7 +76,7 @@ select.tb option{background:#18213a;color:#dfe7ff}
 #chars{display:flex;gap:4px}
 .cc{width:38px;height:78px;background:#151d33;border:1px solid #27335a;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:0;color:#dfe7ff;font:inherit;overflow:hidden}
 .cc canvas{width:36px;height:38px;display:block;margin-top:7px}
-.cc span{font-size:9.5px;font-weight:700;margin-top:3px}
+.cc span{font-size:9.5px;font-weight:700;margin-top:3px}.cc span.lg{font-size:8px;letter-spacing:-.2px}.cc span.xl{font-size:6.8px;letter-spacing:-.3px}
 .cc:hover{background:#1f2a4b}
 .cc.on{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a inset}
 #modes{display:grid;grid-template-columns:repeat(5,84px);gap:4px}
@@ -6511,7 +6511,7 @@ addEventListener('pointerup',ev=>{const D=ccDrag;ccDrag=null;if(!D||!D.on)return
 addEventListener('pointercancel',()=>{if(ccDrag&&ccDrag.gh)ccDrag.gh.remove();ccDrag=null;});
 function charCard(id){const C=CHARS[id],e=document.createElement('button');e.className='cc';e.dataset.id=id;e.tabIndex=-1;
   const c=document.createElement('canvas');c.width=112;c.height=116;portraits.push([c,id]);drawPortrait(c,id);e.appendChild(c);const s=document.createElement('span');e.appendChild(s);
-  e._label=()=>{s.textContent=C.name;e.title=C.name+' the '+C.tag+' — '+C.desc+' Special: '+C.spName+'.'+(C.custom?' Hover for the edit button and the bin.':'');};e._label();
+  e._label=()=>{s.textContent=C.name;{const L=Math.max(...String(C.name).split(/\s+/).map(w=>w.length));s.className=L>=10?'xl':L>=8?'lg':'';}   /* a long word (Mechanic, or a custom name) gets smaller, tighter letters so it stays on its card */e.title=C.name+' the '+C.tag+' — '+C.desc+' Special: '+C.spName+'.'+(C.custom?' Hover for the edit button and the bin.':'');};e._label();
   e.addEventListener('pointerdown',ev=>ccDragStart(ev,id,e,c));e.ondragstart=ev=>ev.preventDefault();
   e.onclick=()=>{if(e._drag)return;audioKick();curChar=id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===id));spawnChar(id);setInfo('<b>'+C.name+'</b> the '+C.tag+' — '+C.desc+' Special: <b>'+C.spName+'</b>.'+(C.custom?' Hover its card for the edit button and the bin.':''));e.blur();};
   if(C.custom){e.oncontextmenu=ev=>{ev.preventDefault();makerOpen(id);};                       // your own characters: hovering shows an edit button and a bin
