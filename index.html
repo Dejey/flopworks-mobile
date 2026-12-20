@@ -404,7 +404,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <li><b>Characters</b> (bottom): 9 ragdolls with different bodies, stats and a signature special (the last one, Zed, is a zombie) move.</li>
     <li><b>Teams</b> (bottom right): put ragdolls on Red, Blue, Green or Yellow (the selected one, or everyone if none is selected). Teammates never attack or hurt each other and rush to defend a teammate who gets hit. Opposing teams talk trash: taunts in a fight, insults when they meet.</li>
     <li><b>Maps</b> (top bar): Lab, OG Map (the original starting scene), Playground, Volcano, Water Park, Sky Towers, Moon Base, Gauntlet. Reset rebuilds the current map.</li>
-    <li><b>Modes</b>: Limp, Stand, Walk, Fight, Zombie, Dance, Flee, Possess. Grab a ragdoll to select it — modes apply to the selected one, or to everyone if none is selected.</li>
+    <li><b>Modes</b>: Limp, Stand, Walk, Run, Fight, Dance, Flee, Possess. Grab a ragdoll to select it — modes apply to the selected one, or to everyone if none is selected.</li>
     <li><b>Possess</b>: <kbd>A</kbd>/<kbd>D</kbd> move · <kbd>W</kbd>/<kbd>Space</kbd> jump · <kbd>S</kbd> crouch · <kbd>F</kbd> punch · <kbd>C</kbd> grab / let go (then <kbd>F</kbd> throws) · <kbd>G</kbd> kick · <kbd>E</kbd> special · <kbd>B</kbd> the Chef throws chili · <kbd>Q</kbd> go limp</li>
     <li><kbd>H</kbd> heal the dummy under the cursor · <kbd>M</kbd> pause (tools still work while paused, so you can set things up) · <kbd>T</kbd> slow-mo · <kbd>R</kbd> reset · <kbd>N</kbd> mute · The view starts at 1.2× zoom: <kbd>Z</kbd> zooms in · <kbd>J</kbd> zooms out · double-tap <kbd>Z</kbd> goes back to 1.2× · push the cursor to an edge to pan · right-click = alt action (shrink / cancel) · hold the middle mouse button to keep the last flow going at the cursor: Zap's electricity, or the last liquid you poured · and <kbd>Alt</kbd> switches alt on or off so plain clicks do the same · the <span id="helpGear"><b>gear</b></span> button opens settings: vitals panel, NPCs socializing, NPCs reacting (to each other and to disasters), realistic falling, blood and bruises, full destruction (smash any body part into paste)</li>
   </ul>
@@ -1250,7 +1250,7 @@ function strike(b,o,q,A){
   if(o.kind==='ragdoll'&&infOn(o)){infRipple(o,q.x,q.y);return;}                                    /* Infinity: the blow never arrives */
   if(uiOn(o)){uiDodge(o,q.x,q.y,A.dx||b.facing,A.dy||0,b);return;}                                  /* Ultra Instinct: it is not there any more */                    // the blow never lands
   const C=b.C,f=b.facing;let dx=A.dx,dy=A.dy-.18;if(A.upper){dx=f*.3;dy=-1;}const d=hyp(dx,dy)||1;dx/=d;dy/=d;
-  const pow=(1/(1+.14*(b.fat||0)))*C.str*(A.type==='kick'?1.3:1)*(A.pow||1)*Math.sqrt(b.sc)*(b.rage>0?1.5:1)*(potOn(b,'strong')?2:1),imp=8.5*pow/Math.sqrt(Math.max(.3,o.ms));
+  const pow=(1/(1+.14*(b.fat||0)))*C.str*(A.type==='kick'?1.3:1)*(A.pow||1)*Math.sqrt(b.sc)*(b.rage>0?1.5:1)*(potOn(b,'strong')?2:1)*(potOn(b,'adren')?1.4:1)*(potOn(b,'xarms')?1.3:1),imp=8.5*pow/Math.sqrt(Math.max(.3,o.ms));
   for(const p of o.pts){if(p.pin)continue;const w=p===q?1:(o.kind==='ragdoll'?(p.att===q.att?.45:0):.6);p.px-=dx*imp*w;p.py-=dy*imp*w;}
   if(o.kind==='ragdoll'){if(b===possessed&&reactOn&&!b.dead&&Math.random()<.45){bubble(b,customLine(b,'sorry',o.C.name)||pick(POSSHIT),100);b.panicT=rnd(190,330);}charTouch(b,o,q,A);partHit(o,q,7*pow);hurtPart(q,.3*pow,pow>1.2||Math.random()<.45?.22*pow:0);bleedFx(o,q.x,q.y,(1+pow*2.5)|0,dx,dy,5);if(Math.random()<.5)react(o,'hit');if(Math.random()<.4)witness(q.x,q.y,'seeHit',b,o,o.C.name,'look',300);provoke(o,b);damage(o,6.5*pow*hitK(o.C));o.stun=Math.max(o.stun,(3+5*pow)/o.C.poise);o.balance=Math.max(0,o.balance-.22*pow/o.C.poise);if(o.frozen>0&&pow>1.5)thaw(o,true);trashHit(b,o);beatUp(b,o,6.5*pow);}
   else if(o.kind==='balloon'){popBalloon(o);}
@@ -2806,7 +2806,7 @@ function vitals(b){
 }
 const PARTS=[[SN,'Head'],[SP,'Torso'],[UAL,'L upper arm'],[UAR,'R upper arm'],[FAL,'L forearm'],[FAR,'R forearm'],[THL,'L thigh'],[THR,'R thigh'],[SHL,'L shin'],[SHR,'R shin']];
 function effectsOf(b){
-  const e=[],P=b.pts;if(b.pot)for(const k in b.pot)if(b.pot[k]>frame)e.push([POTIONS[k].name+' potion'+(isFinite(b.pot[k])?' · '+Math.ceil((b.pot[k]-frame)/60)+'s':''),POTIONS[k].col]);
+  const e=[],P=b.pts;if(b.pot)for(const k in b.pot)if(b.pot[k]>frame)e.push([POTIONS[k].name+(POTIONS[k].syr?'':' potion')+(isFinite(b.pot[k])?' · '+Math.ceil((b.pot[k]-frame)/60)+'s':''),POTIONS[k].col]);
   if(b.dead)e.push(['K.O.','#ff6a6a']);if(b.zombie)e.push(['Zombie','#9be56a']);if(b===possessed)e.push(['Possessed','#7df0ff']);
   if(b.sleep>0)e.push(['Asleep','#c9a0ff']);if(!b.dead&&(b.trauma||0)>.2)e.push(b.trauma>.55?['Traumatized','#b08cff']:['Shaken','#c9b8ff']);if(b.jam>0)e.push(['Dancing along','#ffd24a']);if(b.rage>0)e.push(['Raging','#ff5a5a']);if(b.soc.partner){const lv=bruiseLevel(b.soc.partner);e.push(rivals(b,b.soc.partner)?['Trash-talking '+b.soc.partner.C.name,'#ff9a7a']:lv>.12?[['Concerned for ','Worried about ','Alarmed about '][worryTier(lv)]+b.soc.partner.C.name,['#ffe9a8','#ffb37a','#ff7a7a'][worryTier(lv)]]:['Chatting','#ffe9a8']);}
   if(b.chokeT>=frame-3&&!b.dead)e.push(needsAir(b)&&b.air>0?['Being choked: holding breath '+Math.round(b.air)+'%','#c08bff']:['Being choked','#ff6a6a']);
@@ -3017,14 +3017,14 @@ function emberFlame(b){const hd=b.pts[HEAD],was=b.flame===undefined?1:b.flame,up
   b.flame=f;
   if(f>.6&&!b.dead&&frame%5===0&&!hd.in&&!hd.gone&&hd.att)addFlame(hd.x+rnd(-5,5)*b.sc,hd.y-hd.r*.8,rnd(-.3,.3),-rnd(.6,1.4)*up,rnd(6,10)*b.sc,rnd(10,18));}
 function ragThink(b){
-  if(b.demote){demote(b);if(b.remove)return;}if(b.pot)potionStep(b);if(b.pot||b.pois>0)poisonTint(b);
+  if(b.demote){demote(b);if(b.remove)return;}if(b.pot)potionStep(b);if(b.xarm||potOn(b,'xarms'))xarmStep(b);if(b.regrowing)regrowStep(b);if(b.pot||b.pois>0)poisonTint(b);
   b.fs=b.fs===undefined?b.facing:Math.abs(b.facing-b.fs)<.03?b.facing:b.fs+(b.facing-b.fs)*.2;                            // which way it is facing, eased: -1 to 1 through 0 as it turns (used when Smooth turning is on)
   const P=b.pts,C=b.C;b.t++;vitals(b);b.balloons=b.balloonN||0;b.balloonN=0;if(b.balloons>=5){if(!b.floatSaid&&!b.dead){b.floatSaid=true;react(b,'floating',null,true);}}else b.floatSaid=false;if(b.grip)gripCheck(b);if(b.reactCd>0)b.reactCd--;if(b.sayLater&&--b.sayLater.t<=0){if(!b.dead&&(b.balance>.5||b.sayLater.force)&&b!==possessed&&b.frozen<=0&&!(b.sleep>0)){bubble(b,b.sayLater.line,100);b.reactCd=Math.max(b.reactCd,60);}b.sayLater=null;}if(b.hitGuard>0)b.hitGuard--;if(b.bubble&&--b.bubble.life<=0)b.bubble=null;
   if(b.fat>0)bellyStep(b);if(b.fat>0&&b.burn>0)fatBurn(b);
   if(b.shield>0)b.shield--;if(b.rubberT>0&&--b.rubberT<=0)b.bounce=b.C.bounce;
   if(b.hurt>0)b.hurt--;if(b.hurtShow>0)b.hurtShow--;if(b.jumpCd>0)b.jumpCd--;if(b.atkCd>0)b.atkCd--;if(b.spCd>0)b.spCd--;if(b.calm>0)b.calm--;
   const A0=b.atk,st=(A0&&A0.whip&&A0.t>A0.dur*.25&&A0.t<A0.dur*.78)?2.1:1;
-  for(let i=UAL;i<=FAR;i++)b.sticks[i].len=b.sticks[i].len0*st;
+  for(let i=UAL;i<=FAR;i++)if(!b.sticks[i].grow)b.sticks[i].len=b.sticks[i].len0*st;   /* (an arm growing back keeps its own length until it is full size) */
   if(b.jetT>0){b.jetT--;const h=P[HIP],u=upDir()||1;for(const p of P)if(!p.pin&&p.att)p.py+=.4*u;for(let k=0;k<2;k++)addFlame(h.x-b.facing*9*b.sc+rnd(-3,3),h.y-6*b.sc,-b.facing*rnd(.4,1.4),rnd(2,4)*u,rnd(8,13),rnd(9,15));}
   if(b.cid==='astro'&&!b.dead&&!b.held&&b.frozen<=0&&gravity>0&&!(b.jetT>0)){const h=P[HIP],vy=h.y-h.py;                 /* the jetpack fires by itself to soften a fall */
     if(vy>6.5&&!h.in&&groundBelow(h.x,h.y)-h.y<230){const k=Math.min(1.3,(vy-5)*.5);for(const p of P)if(!p.pin&&p.att)p.py+=k;if(frame%2===0)addFlame(h.x-b.facing*9*b.sc,h.y+4,rnd(-.6,.6),rnd(3,5),rnd(8,12),rnd(8,13));if(frame%10===0)sfx('jet',.2);}}
@@ -3110,7 +3110,7 @@ function ragThink(b){
   else if(b.balance>.85){if(b.downT>45&&reactOn&&b.burn<=0){bubble(b,customLine(b,'ok')||"I'm ok!",95);b.reactCd=90;}b.downT=0;}
   if(b.pounce>0){b.pounce--;const hip=P[HIP];for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.remove||allies(b,o))continue;const q=o.pts[NECK];if(hyp(q.x-hip.x,q.y-hip.y)<34*b.sc+20*o.sc){const vx=hip.x-hip.px;strike(b,o,q,{dx:Math.sign(vx)||b.facing,dy:.2,type:'kick',pow:1.5,label:'SPLAT!'});b.pounce=0;break;}}}
   /* they look where they are going: whatever made them want to move (strolling, chasing, backing off, running scared), they will not step or hop into a trap. Zombies, and anyone on fire, still do. */
-  if(b.haste)I.speedMul*=1.9;if(potOn(b,'swift'))I.speedMul*=1.8;                                                                        // the Speed power
+  if(b.haste)I.speedMul*=1.9;if(potOn(b,'swift'))I.speedMul*=1.8;if(potOn(b,'adren'))I.speedMul*=1.5;                                                                        // the Speed power
   if(b.glueT>=frame-3&&!b.held&&b.mode!=='limp'){I.mv*=.05;I.jump=false;}   /* in glue: going nowhere */
   else if(b.honeyT>=frame-3&&!b.held&&b.mode!=='limp'){I.mv*=.4;if(I.jump&&Math.random()<.7)I.jump=false;}else if(b.stuckN>=14&&!b.held&&b.mode!=='limp')I.mv*=.75;   /* wading through honey: slow, and mostly too sticky to jump out of */
   if(b.gluedT>=frame-2&&!b.held&&b!==possessed&&b.mode!=='limp'){I.mv=0;I.jump=false;if(!(frame-b.glueSaid<520)){b.glueSaid=frame;if(b.reactCd<=0){bubble(b,customLine(b,'stuck')||pick(['I am stuck!','My feet!','Ugh. Glue.','Little help?']),95);b.reactCd=100;}}}
@@ -5387,30 +5387,66 @@ Object.assign(POWERS,{
 const POTIONS={
   regen:{name:'Regen',col:'#ff6b9a',dur:Infinity},immortal:{name:'Immortal',col:'#ffd24a',dur:Infinity},strong:{name:'Strength',col:'#ff8a3c',dur:Infinity},swift:{name:'Speed',col:'#5ad1ff',dur:Infinity},
   invis:{name:'Invisible',col:'#c9d4ff',dur:Infinity},fire:{name:'Fireproof',col:'#ff5a3c',dur:Infinity},giant:{name:'Giant',col:'#7dff9a',dur:Infinity},poison:{name:'Poison',col:'#b06bff',dur:Infinity},skel:{name:'Skeleton',col:'#e8e2cf',dur:Infinity},
-  tiny:{name:'Shrink',col:'#ffb3e6',dur:Infinity},fury:{name:'Fury',col:'#ff3b30',dur:Infinity},jump:{name:'Spring',col:'#b6ff5a',dur:Infinity},doze:{name:'Sleep',col:'#9a8cff',dur:150},cure:{name:'Antidote',col:'#7dffea',dur:150}};   // (Sleep and Antidote act at once, and the bottle's glow fades)
+  tiny:{name:'Shrink',col:'#ffb3e6',dur:Infinity},fury:{name:'Fury',col:'#ff3b30',dur:Infinity},jump:{name:'Spring',col:'#b6ff5a',dur:Infinity},doze:{name:'Sleep',col:'#9a8cff',dur:150},cure:{name:'Antidote',col:'#7dffea',dur:150},
+  regrow:{name:'Regeneration',col:'#ff4f8b',dur:Infinity,syr:1},xarms:{name:'Extra Arms',col:'#c38bff',dur:Infinity,syr:1},adren:{name:'Adrenaline',col:'#ffe14a',dur:900,syr:1},virus:{name:'Zombie Virus',col:'#8fd65a',dur:Infinity,syr:1}};   /* (syr: given by syringe; the Effects list shows them without the word potion) */   // (Sleep and Antidote act at once, and the bottle's glow fades)
 /* the Skeleton potion: every part goes to bare bone (the same look acid leaves, st.skel; st.skelP marks the ones the potion did, so they can be put back) and the dummy carries on alive */
 function skelOn(b){if(b.cid==='jelly')return;for(const s of b.sticks)if(s.kind==='bone'&&!s.skel){s.skel=true;s.skelP=true;}}
 function skelOff(b){for(const s of b.sticks)if(s.skelP){s.skel=false;s.skelP=false;}}
+function syringeDown(k){const b=ragAt(44);if(!b){setInfo('Click a dummy to inject it.');return;}if(b.dead){const h=b.pts[HEAD];say(h.x,h.y-34,'Too late…','#93a4cf',13);return;}drink(b,k,false,true);}
+function limbsMissing(b){const S=b.sticks,P=b.pts;if(S.length>SOFT+1)return true;for(let i=0;i<=SHR;i++){const t=S[i];if(t.cut||t.gone||t.subs||t.cuts)return true;}for(let i=0;i<=FR;i++)if(P[i].gone)return true;return !!P[HEAD].cuts;}
+/* Regeneration: whatever came off (cut, torn, smashed) is put back. The old piece melts away, and the new part grows out from the joint over a second or so (its sticks start short and lengthen) */
+const RGPAR=[NECK,HIP,NECK,NECK,EL,NECK,ER,HIP,KL,HIP,KR];   // each point's parent: where a missing one grows from
+function regrowLimbs(b){const P=b.pts,S=b.sticks,was=S.slice(0,SOFT+1).map(t=>t.cut||t.gone||!!t.subs||!!t.cuts),placed=new Set();for(let i=0;i<=FR;i++)if(P[i].att&&!P[i].gone)placed.add(i);
+  for(let i=0;i<=FR;i++)if(!placed.has(i)&&!P[i].gone)for(let j=0;j<5;j++)part(P[i].x+rnd(-6,6),P[i].y+rnd(-6,6),rnd(-1,1),-rnd(.4,1.5),rnd(22,40),rnd(2,4),'#ff8fb0',{type:2,g:-.02});
+  for(let n=0;n<12&&placed.size<=FR;n++)for(let i=0;i<=FR;i++){if(placed.has(i)||!placed.has(RGPAR[i]))continue;const q=P[RGPAR[i]],p=P[i];p.x=p.px=q.x+rnd(-1.5,1.5);p.y=p.py=q.y+1.5;p.rx=p.x;p.ry=p.y;placed.add(i);}
+  if(S.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;S.length=SOFT+1;P.length=FR+1;}
+  b.sinew=null;for(const p of P){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;if(p.gone){p.gone=false;p.r=p.r0||p.r;}}P[HEAD].cuts=null;P[HEAD].cutA=0;
+  S.forEach((t,i)=>{if(was[i]&&i!==SOFT){t.len=t.len0*.2;t.grow=true;b.regrowing=true;}t.cut=false;t.gone=false;t.hp=undefined;t.subs=null;t.cuts=null;});refreshAttach(b);b.bleed=0;
+  const h=P[HEAD];say(h.x,h.y-40,'REGROWN!','#ff8fb0',15);sfx('heal',.6);ring(P[NECK].x,P[NECK].y,40,'#ff4f8b',14,3);}
+function regrowStep(b){let more=false;for(const t of b.sticks)if(t.grow){t.len+=(t.len0-t.len)*.12+.05;if(t.len>=t.len0-.05){t.len=t.len0;t.grow=false;}else more=true;}b.regrowing=more;}
+/* Extra Arms: a second pair, a little below the first, on a small chain of their own (they are not body parts: nothing can grab or cut them). They copy the first pair's pose, a little spread out, and flop when the dummy is out or limp */
+const XARM=[[UAL,FAL,EL,HL],[UAR,FAR,ER,HR]];   /* (ARM lives inside drawRag; the same for the extra arms) */
+function xarmAnchor(b){const P=b.pts,N=P[NECK],H=P[HIP];return b.sticks[SP].cut?[N.x,N.y+6*b.sc]:[lerp(N.x,H.x,.3),lerp(N.y,H.y,.3)];}
+function xarmStep(b){if(!potOn(b,'xarms')||b.remove){b.xarm=null;return;}const P=b.pts,S=b.sticks,N=P[NECK];if(N.gone)return;const [ax,ay]=xarmAnchor(b);
+  let X=b.xarm;if(!X||hyp(X[0].e.x-ax,X[0].e.y-ay)>200)X=b.xarm=[0,1].map(i=>{const a=XARM[i],l1=S[a[0]].len0,l2=S[a[1]].len0;return{l1,l2,e:{x:ax,y:ay+l1,px:ax,py:ay+l1},h:{x:ax,y:ay+l1+l2,px:ax,py:ay+l1+l2}};});   // (made, or moved there at once after a teleport)
+  const live=!b.dead&&!b.out&&!(b.sleep>0)&&b.mode!=='limp'&&!(b.frozen>0);
+  for(let i=0;i<2;i++){const A=X[i],a=XARM[i];A.l1=S[a[0]].len0;A.l2=S[a[1]].len0;
+    for(const q of [A.e,A.h]){const vx=(q.x-q.px)*.9,vy=(q.y-q.py)*.9;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+gravity*.5;}
+    if(live&&!S[a[0]].cut&&!S[a[1]].cut&&!P[a[2]].gone&&!P[a[3]].gone){const E=P[a[2]],Hd=P[a[3]],an=(i?1:-1)*.6,co=Math.cos(an),si=Math.sin(an),R=(dx,dy)=>[dx*co-dy*si,dx*si+dy*co],te=R(E.x-N.x,E.y-N.y),th=R(Hd.x-N.x,Hd.y-N.y);
+      A.e.x+=(ax+te[0]-A.e.x)*.35;A.e.y+=(ay+te[1]-A.e.y)*.35;A.h.x+=(ax+th[0]-A.h.x)*.35;A.h.y+=(ay+th[1]-A.h.y)*.35;}
+    for(let it=0;it<3;it++){let dx=A.e.x-ax,dy=A.e.y-ay,d=hyp(dx,dy)||1e-6;A.e.x=ax+dx/d*A.l1;A.e.y=ay+dy/d*A.l1;dx=A.h.x-A.e.x;dy=A.h.y-A.e.y;d=hyp(dx,dy)||1e-6;A.h.x=A.e.x+dx/d*A.l2;A.h.y=A.e.y+dy/d*A.l2;}
+    for(const q of [A.e,A.h])if(q.y>FLOOR-3){q.y=FLOOR-3;q.px=q.x-(q.x-q.px)*.5;}}}
+function drawXArms(g,b){const X=b.xarm;if(!X||!potOn(b,'xarms'))return;const P=b.pts,S=b.sticks,pal=b.pal,N=P[NECK];if(N.gone)return;const ox=N.rx-N.x,oy=N.ry-N.y,[ax0,ay0]=xarmAnchor(b),ax=ax0+ox,ay=ay0+oy,sk=isSkel(b);g.lineCap='round';
+  for(let i=0;i<2;i++){const A=X[i],a=XARM[i],ex=A.e.x+ox,ey=A.e.y+oy,hx=A.h.x+ox,hy=A.h.y+oy;
+    g.strokeStyle=sk?BONE:pal.shirtD;g.lineWidth=S[a[0]].w*(sk?.42:1);g.beginPath();g.moveTo(ax,ay);g.lineTo(ex,ey);g.stroke();
+    g.strokeStyle=sk?BONE:pal.skinD;g.lineWidth=S[a[1]].w*(sk?.42:1);g.beginPath();g.moveTo(ex,ey);g.lineTo(hx,hy);g.stroke();
+    g.fillStyle=sk?BONE:pal.skinD;g.beginPath();g.arc(hx,hy,P[a[3]].r*(sk?.68:1),0,6.3);g.fill();}}   // drawn behind the body, in the shade the far arm has
 function potOn(b,k){return !!(b.pot&&b.pot[k]>frame);}
-function drink(b,k,splash){if(b.kind!=='ragdoll'||b.dead||!POTIONS[k])return false;const P=POTIONS[k],T=b.pot||(b.pot={}),had=T[k]>frame,h=b.pts[HEAD];
-  T[k]=frame+P.dur;if(!splash){b.drinkT=frame+40;b.drinkCol=P.col;}                          // handed to it: it drinks from the bottle. Splashed: it is simply soaked in the stuff
+function drink(b,k,splash,inj){if(b.kind!=='ragdoll'||b.dead||!POTIONS[k])return false;const P=POTIONS[k],T=b.pot||(b.pot={}),had=T[k]>frame,h=b.pts[HEAD];
+  T[k]=frame+P.dur;if(inj){b.injT=frame+50;b.injCol=P.col;sfx('click',1.2);}else if(!splash){b.drinkT=frame+40;b.drinkCol=P.col;}                          // handed to it: it drinks from the bottle. Splashed: it is simply soaked in the stuff
   if(k==='giant'&&!had){const s0=b.sc;scaleBody(b,1.45);b.potGiant=b.sc/s0;}
   if(k==='tiny'&&!had){const s0=b.sc;scaleBody(b,.62);b.potTiny=b.sc/s0;}                                                        // shrinks to under two thirds its size
   if(k==='fury'&&!b.zombie&&b!==possessed){if(b.soc.partner)endChat(b);const keep=b.mode!=='fight'?b.mode:b.calmMode;b.mode='fight';b.calmMode=keep;b.rage=Infinity;b.sleep=0;b.grudge=nearestRag(b,o=>!o.dead&&!allies(b,o));b.grudgeT=900;b.atk=null;if(selected===b)syncModeUI();}   // the same rage the Rage power gives
   if(k==='doze'&&b!==possessed){b.sleep=Infinity;b.sleepAt=frame;b.atk=null;if(b.soc.partner)endChat(b);}                           // out like a light, until something wakes it
-  if(k==='cure'){if(T.poison)T.poison=0;b.infect=0;b.dizzy=0;for(const p of b.pts)p.tox=0;                                          // an antidote: poison, sickness, and a zombie is itself again (not Zed: he was never anything else)
+  if(k==='adren'){b.out=false;b.awake=100;b.stun=0;b.sleep=0;b.pain=0;b.dizzy=0;}   // a jolt: wide awake at once, even out cold
+  if(k==='virus'&&(b.zombie||potOn(b,'immortal')||!canRise(b))){T.virus=0;say(h.x,h.y-56,b.zombie?'ALREADY A ZOMBIE':'IMMUNE','#ffe066',13);}
+  if(k==='cure'){if(T.poison)T.poison=0;if(T.virus)T.virus=0;b.infect=0;b.dizzy=0;for(const p of b.pts)p.tox=0;                                          // an antidote: poison, sickness, and a zombie is itself again (not Zed: he was never anything else)
     if(b.zombie&&b.cid!=='zed'&&!b.C.zombieStart){b.zombie=false;b.zt=0;b.zGlow=0;b.fearZ=false;if(b.mode==='zombie'){b.mode=b.prevMode&&b.prevMode!=='zombie'?b.prevMode:'stand';if(selected===b)syncModeUI();}repal(b);say(h.x,h.y-56,'CURED!','#7dffea',17);}}if(k==='skel'){skelOn(b);if(!had){for(let i=0;i<22;i++){const p=pick(b.pts);if(!p.gone)part(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-1.2,1.2),-rnd(.3,1.6),rnd(26,46),rnd(3,6.5),pick(['#ffb3a8','#e8e2cf','#ff8f80']),{type:2,g:-.01});}sfx('hiss',.6);if(!b.zombie)b.infect=0;}}   /* the flesh comes off in a puff */ if(k==='immortal'&&!b.zombie)b.infect=0;   // and it clears an infection that has not taken hold yet
   ring(h.x,h.y,40,P.col,14,3);sfx('heal',.6);say(h.x,h.y-38,P.name.toUpperCase()+'!',P.col,15);
-  if(reactOn&&b!==possessed&&b.reactCd<=0){bubble(b,pick(splash?['Hey! Who threw that?','I am soaked!','What was in that bottle?','Watch where you throw things!']:k==='poison'?['Ugh! What was in that?!','That tasted wrong…','Oh no. My stomach.']:['Glug glug. Ahh!','Ooh, tingly!','I feel different.','What was in that bottle?']),90);b.reactCd=100;}
+  if(reactOn&&b!==possessed&&b.reactCd<=0){bubble(b,pick(inj?(k==='virus'?['Ow! What was THAT?','I do not feel so good…','That needle looked dirty…']:k==='adren'?['WHOA! I am UP!','My heart is racing!','LET\'S GO!']:['Ow! A needle?!','Ouch! What was in that?','Hey! I hate needles!','Yowch!']):splash?['Hey! Who threw that?','I am soaked!','What was in that bottle?','Watch where you throw things!']:k==='poison'?['Ugh! What was in that?!','That tasted wrong…','Oh no. My stomach.']:['Glug glug. Ahh!','Ooh, tingly!','I feel different.','What was in that bottle?']),90);b.reactCd=100;}
   return true;}
 function potionStep(b){const T=b.pot,P=b.pts;let any=false;
   for(const k in T){const until=T[k];if(!until)continue;
-    if(until<=frame){T[k]=0;if(k==='giant'&&b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(k==='tiny'&&b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(k==='fury'&&b.rage>0)b.rage=1;if(k==='doze'||k==='cure')continue;if(k==='skel')skelOff(b);                                   // it wears off
+    if(until<=frame){T[k]=0;if(k==='giant'&&b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(k==='tiny'&&b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(k==='fury'&&b.rage>0)b.rage=1;if(k==='doze'||k==='cure')continue;if(k==='skel')skelOff(b);if(k==='adren'&&!b.dead){b.dizzy=Math.max(b.dizzy||0,200);b.stun=Math.max(b.stun,40);}   /* the crash after the rush */                                   // it wears off
       if(k==='immortal'&&!b.dead&&((!P[HEAD].att&&!b.zombie)||b.sticks[SP].cut||b.sticks[SP].gone))kill(b);                                       /* whatever should have killed it catches up with it now */
       if(!b.remove){const h=P[HEAD];say(h.x,h.y-34,POTIONS[k].name+' wore off','#93a4cf',12);}continue;}
     any=true;if((b.t+k.length*7)%8===0){const p=pick(P);if(!p.gone)part(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-.3,.3),-rnd(.4,1.1),rnd(22,36),rnd(1.6,3),POTIONS[k].col,{type:1,g:-.02});}
     if(b.dead)continue;
     if(k==='regen'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0022);b.bleed*=.9;b.pain=Math.max(0,b.pain-.3);if(b.blood<100)b.blood=Math.min(100,b.blood+.05);if(b.t%6===0)for(const p of P)if(p.bruise>0)p.bruise=Math.max(0,p.bruise-.012);}
+    else if(k==='regrow'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0045);b.bleed*=.8;b.pain=Math.max(0,b.pain-.6);if(b.blood<100)b.blood=Math.min(100,b.blood+.12);if(b.t%4===0)for(const p of P)if(p.bruise>0)p.bruise=Math.max(0,p.bruise-.02);
+      if(limbsMissing(b)){if((b.regrowT=(b.regrowT||0)+1)>=150){b.regrowT=0;regrowLimbs(b);}}else b.regrowT=0;}   // and a lost part grows back after two and a half seconds
+    else if(k==='adren'){b.out=false;b.awake=Math.max(b.awake,100);b.pain=0;if(b.stun>10)b.stun=10;if(b.sleep>0)b.sleep=0;}
+    else if(k==='virus'){if(b.zombie||potOn(b,'immortal')){T.virus=0;continue;}b.infect=Math.min(1,(b.infect||0)+.0028);if(b.infect>=1){T.virus=0;zombify(b);}}   // the infection spreads over about six seconds, then it turns
     else if(k==='fire'){if(b.burn>0)extinguish(b);for(const p of P){p.heat=0;p.fire=0;}}
     else if(k==='poison')damage(b,.12);
     else if(k==='jump'){if(b.t%150===0&&b.sup&&b.balance>.7&&b!==possessed&&!b.atk&&!b.soc.partner&&(b.mode==='stand'||isWalk(b)||b.mode==='dance'))b.hopNow=frame;}   // it cannot help bouncing now and then
@@ -5458,6 +5494,12 @@ Object.assign(POWERS,{
   potJump:{name:'Spring potion',short:'Spring',icon:'🐸',desc:'Click a dummy to hand it the bottle, or click or drag on empty space to throw one that splashes everyone near where it bursts: its jumps go twice as high, and it cannot help bouncing now and then. Potions last until you use Heal on the dummy.',down(){potionDown('jump');},up(){potionUp();}},
   potDoze:{name:'Sleeping potion',short:'Sleep',icon:'💤',desc:'Click a dummy to hand it the bottle, or click or drag on empty space to throw one that splashes everyone near where it bursts: it falls asleep on the spot and sleeps until something gives it a good whack.',down(){potionDown('doze');},up(){potionUp();}},
   potCure:{name:'Antidote',short:'Antidote',icon:'💊',desc:'Click a dummy to hand it the bottle, or click or drag on empty space to throw one that splashes everyone near where it bursts: it cures poison and infection, and turns a zombie back into itself (not Zed, who was never anything else).',down(){potionDown('cure');},up(){potionUp();}},
+  syrRegen:{name:'Regeneration syringe',short:'Regen',icon:'💉',desc:'Click a dummy to inject it: from then on it heals fast, stops bleeding, and grows back any part it loses (even its head, if it lives through losing it). Syringes last until you use Heal on the dummy.',down(){syringeDown('regrow');}},
+  syrImmortal:{name:'Immortality syringe',short:'Immortal',icon:'💉',desc:'Click a dummy to inject it: nothing can kill it, and it cannot be turned into a zombie. Syringes last until you use Heal on the dummy.',down(){syringeDown('immortal');}},
+  syrArms:{name:'Extra Arms syringe',short:'Arms',icon:'💉',desc:'Click a dummy to inject it: it grows a second pair of arms that copy what the first pair do, and it hits harder. Syringes last until you use Heal on the dummy.',down(){syringeDown('xarms');}},
+  syrAdren:{name:'Adrenaline syringe',short:'Boost',icon:'💉',desc:'Click a dummy to inject it: it snaps wide awake, even from a knockout, feels no pain, and for 15 seconds is faster and stronger. Then it crashes and is dizzy for a moment.',down(){syringeDown('adren');}},
+  syrVirus:{name:'Zombie Virus syringe',short:'Virus',icon:'💉',desc:'Click a dummy to inject it: the infection spreads over about six seconds, then it turns into a zombie. The immortal are immune, and an Antidote cures it in time.',down(){syringeDown('virus');}},
+  syrSedate:{name:'Sedative syringe',short:'Sedative',icon:'💉',desc:'Click a dummy to inject it: it falls asleep on the spot and sleeps until something gives it a good whack.',down(){syringeDown('doze');}},
   anvil:{name:'Anvil',short:'Anvil',icon:'🏋️',desc:'Click: a heavy iron anvil drops out of the sky onto that spot.',
     down(){if(powerCd>0)return;powerCd=14;const b=makeShot(mouse.x,Math.max(CEIL+26,mouse.y-430),0,13),p=b.pts[0];b.anvil=true;b.ms=7;b.bounce=.08;b.life=520;p.r=15;p.m=16;p.im=1/16;sfx('whoosh',.8);ring(mouse.x,p.y,30,'#9aa6c8',12,3);}},
   scare:{name:'Scare',short:'Scare',icon:'👹',desc:'Click: everyone nearby who is not fighting gets the fright of their life and runs from that spot.',
@@ -5485,7 +5527,7 @@ function bowlHit(o,v){const p=o.pts[0],now=hyp(p.x-p.px,p.y-p.py),was=hyp(p.vx0,
 function makeBowl(x,y,r,m){const b=makeBall(x,y),p=b.pts[0];b.bowl=true;b.ms=m*.7;b.bounce=.16;b.fric=.012;p.r=r;p.m=m;p.im=1/m;return b;}   // a ball with real weight: a bowling ball, or the ball of a wrecking ball
 const SECTIONS={
   toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Melee',['sword','katana','machete','knife','axe','bat','golf','hockey','crowbar','pan','sledge']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
-  powerGrid:[['Forces',['blast','hole','tele','lift','twister','quake','gust','swap','launch','pillar','warp','stun','disarm','anvil','slam']],['Elements',['bolt','fire','ice','rain','meteor','skylaser','geyser','wave','erupt','shower','acidrain','evap','blizzard','storm','honeyrain']],['Bodies',['size','heal','sleep','rage','clone','party','shield','rubber','dizzy','feather','floaty','heavy','haste','bomb','cupid','feud','zombie','scare','peace']],['Potions',['potRegen','potImmortal','potStrong','potSwift','potInvis','potFire','potGiant','potPoison','potSkel','potTiny','potFury','potJump','potDoze','potCure']],['Time',['slow','fast']]]};
+  powerGrid:[['Forces',['blast','hole','tele','lift','twister','quake','gust','swap','launch','pillar','warp','stun','disarm','anvil','slam']],['Elements',['bolt','fire','ice','rain','meteor','skylaser','geyser','wave','erupt','shower','acidrain','evap','blizzard','storm','honeyrain']],['Bodies',['size','heal','sleep','rage','clone','party','shield','rubber','dizzy','feather','floaty','heavy','haste','bomb','cupid','feud','zombie','scare','peace']],['Potions',['potRegen','potImmortal','potStrong','potSwift','potInvis','potFire','potGiant','potPoison','potSkel','potTiny','potFury','potJump','potDoze','potCure']],['Syringes',['syrRegen','syrImmortal','syrArms','syrAdren','syrVirus','syrSedate']],['Time',['slow','fast']]]};
 let cur=TOOLS.grab,curId='grab';
 /* ---- the middle mouse button: MID.on while it is held; midLast: which flow it repeats ('bolt', or a liquid tool's id) ---- */
 const MIDLIQ={gluel:[HONEY,true],honey:[HONEY],water:[WATER],blood:[WATER,2],lava:[LAVA],acid:[ACID]};let midLast='bolt';const MID={on:false,self:{}};
@@ -5960,7 +6002,7 @@ function drawRag(g,b){
   const leg=(i,d)=>{const a=LEG[i];ln(a[0],d?pal.pantsD:pal.pants);ln(a[1],d?pal.pantsD:pal.pants);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);dot(P[a[3]],P[a[3]].r*(sk?.68:1.08),sk?BN:pal.shoe);if(C.paintB&&!sk&&!SKB&&!P[a[3]].gone&&!S[a[1]].cut)shoeTex(g,b,P[a[3]],P[a[2]],i);};
   const back=(turnOn&&b.fs!==undefined&&!b.gun?b.fs:b.facing)>0?0:1;   /* (holding a weapon: the arms change places at once, with the gun. It is always in the leading hand, and following the eased turn left it behind the body for half the turn) */
   arm(back,true);if(b.gun)drawHeldGun(g,b,back,S[ARM[back][1]].skel?BN:pal.skinD);/* a weapon in the far hand goes behind the body, like the arm that holds it */leg(back,true);
-  if(C.fly&&!C.noWings&&!S[SP].cut)drawWings(g,b);                                                              // wings, behind the body
+  drawXArms(g,b);if(C.fly&&!C.noWings&&!S[SP].cut)drawWings(g,b);                                                              // wings, behind the body
   const nkOn=hasCollar(b);if(nkOn)ln(SN,pal.skin);   /* a dummy with a collar: the neck goes on first, and the shirt covers its base */
   ln(SP,pal.shirt);
   if(!S[SP].cut){const tc=S[SP].cuts?stickClip(g,S[SP]):false,n=P[NECK],h=P[HIP],a=Math.atan2(n.ry-h.ry,n.rx-h.rx),w=S[SP].w,L=S[SP].len0;g.save();g.translate(h.rx,h.ry);g.rotate(a);
@@ -6042,6 +6084,11 @@ function drawRagOverlay(g,b){
     g.fillStyle='rgba(200,255,140,'+(.95*k).toFixed(3)+')';for(const o of [-4.2,4.2]){g.beginPath();g.arc(ex+o*u,ey,(2.3+Math.sin(frame*.4)*.5)*u,0,6.3);g.fill();}}
   if(potOn(b,'immortal')&&!b.pts[HEAD].gone){const hd=b.pts[HEAD],s=b.sc*b.C.scale,hx=hd.rx,hy=hd.ry-hd.r-8*s+Math.sin(frame*.07+b.id)*1.3*s,rx=hd.r*.82,ry=hd.r*.27;   // immortal: a golden halo floating over its head
     g.strokeStyle='rgba(255,224,102,.3)';g.lineWidth=6.5*s;g.beginPath();g.ellipse(hx,hy,rx,ry,0,0,6.3);g.stroke();g.strokeStyle='#ffe066';g.lineWidth=2.4*s;g.beginPath();g.ellipse(hx,hy,rx,ry,0,0,6.3);g.stroke();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1*s;g.beginPath();g.ellipse(hx,hy,rx,ry,0,3.5,5.3);g.stroke();}
+  if(b.injT>frame&&!b.dead){const fr=Math.min(1,1-(b.injT-frame-8)/34),a=XARM[b.facing>0?1:0],p=b.pts[a[2]],n=b.pts[NECK],u=b.sc*b.C.scale*.9,vx=p.rx-n.rx,vy=p.ry-n.ry,L=hyp(vx,vy)||1;let nx=-vy/L,ny=vx/L;if(nx*b.facing<0){nx=-nx;ny=-ny;}   /* a syringe stuck in the near upper arm, the plunger going down */
+    g.save();g.translate(lerp(n.rx,p.rx,.55),lerp(n.ry,p.ry,.55));g.rotate(Math.atan2(ny,nx)+PI);const k=Math.max(0,fr),lw=9*(1-k),rx=-7.6-lw;
+    g.strokeStyle='#cfd6e6';g.lineWidth=.9*u;g.beginPath();g.moveTo(2*u,0);g.lineTo(-5*u,0);g.stroke();g.fillStyle='#8f9aae';g.fillRect(-6.6*u,-1.4*u,1.8*u,2.8*u);
+    g.fillStyle='rgba(227,234,255,.92)';g.fillRect(-17*u,-2.6*u,10.4*u,5.2*u);g.fillStyle=b.injCol;g.fillRect(-7*u-lw*u,-1.9*u,lw*u,3.8*u);
+    g.fillStyle='#39414f';g.fillRect(rx*u,-2.2*u,1*u,4.4*u);g.fillStyle='#8f9aae';g.fillRect((rx-10)*u,-.7*u,10*u,1.4*u);g.fillRect((rx-11.2)*u,-2.6*u,1.4*u,5.2*u);g.fillRect(-17.8*u,-3.8*u,1*u,7.6*u);g.restore();}
   if(b.drinkT>frame&&!b.dead){const q=b.pts[b.facing>0?HR:HL],s=b.sc*b.C.scale;g.save();g.translate(q.rx,q.ry-2*s);g.rotate(-b.facing*.9);                 // the potion bottle in its hand, tipped up
     g.fillStyle='rgba(225,240,255,.85)';g.fillRect(-1.8*s,-12*s,3.6*s,6*s);g.fillStyle='#8a6a48';g.fillRect(-2.2*s,-13.5*s,4.4*s,2.2*s);g.fillStyle=b.drinkCol;g.beginPath();g.arc(0,-3*s,5*s,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.arc(-1.6*s,-4.6*s,1.5*s,0,6.3);g.fill();g.restore();}
   if(b.flowerT>frame&&!b.dead){const q=b.pts[b.facing>0?HR:HL],s=b.sc*b.C.scale,f=b.facing,bx=q.rx+f*4*s,by=q.ry-17*s;                                // the flower in its hand: stem, a leaf, five petals
@@ -6536,7 +6583,8 @@ function buildUI(){
   {let f=4;try{f=+localStorage.getItem('flopworksM.flow')||4;}catch(e){}setFlow(f);}
   for(const id in CHARS)if(!CHARS[id].hidden)charCard(id);
   {const e=document.createElement('button');e.className='cc new';e.id='ccNew';e.tabIndex=-1;e.title='Make your own character: pick a head, choose its colours and paint on it.';e.innerHTML='＋<span>Create</span>';e.onclick=()=>{audioKick();makerOpen(null);e.blur();};$('chars').appendChild(e);}
-  for(const id in MODES){const M=MODES[id],e=document.createElement('button');e.className='mc';e.dataset.id=id;e.tabIndex=-1;e.title=M.desc;e.innerHTML='<i>'+M.icon+'</i>'+M.name;if(M.name.length>8){e.style.fontSize='10.5px';e.style.padding='0 5px';e.style.gap='3px';}e.onclick=()=>{audioKick();applyMode(id);sfx('click');e.blur();};$('modes').appendChild(e);}
+  for(const id in MODES){if(id==='zombie')continue;   /* no Zombie button in the modes bar (the user asked): dummies still turn by a bite, the Zombify power or the virus */
+    const M=MODES[id],e=document.createElement('button');e.className='mc';e.dataset.id=id;e.tabIndex=-1;e.title=M.desc;e.innerHTML='<i>'+M.icon+'</i>'+M.name;if(M.name.length>8){e.style.fontSize='10.5px';e.style.padding='0 5px';e.style.gap='3px';}e.onclick=()=>{audioKick();applyMode(id);sfx('click');e.blur();};$('modes').appendChild(e);}
   document.querySelector('.cc[data-id="bob"]').classList.add('on');
   TEAMS.forEach((T,i)=>{const e=document.createElement('button');e.className='tc';e.dataset.t=i;e.tabIndex=-1;e.title=i?'Team '+T.name:'No team';e.innerHTML=i?'<i style="background:'+T.col+'"></i>':'<i style="border:2px dashed '+T.col+'"></i>';e.onclick=()=>{audioKick();setTeam(i);sfx('click');e.blur();};$('teams').appendChild(e);});
   $('ttgt').onclick=()=>select(null);$('bSplit').onclick=()=>{audioKick();splitTeams();sfx('click');};syncTeamUI();
@@ -6851,7 +6899,8 @@ const ICO=(()=>{
     cloud=(f)=>c(8,10,4,f)+c(13,8,5,f)+c(17.3,10.6,3.6,f)+r(5,9.6,15,5,f,2.5),
     face=(f)=>c(12,12,9,f),
     /* a potion: a flask of coloured liquid with a small sign on it */
-    pot=(col,sign)=>r(9.4,1.8,5.2,2.4,BR,1)+r(10,3.6,4,4,ST,.8)+p('M10 7 L6 15 Q5 20.6 12 20.6 Q19 20.6 18 15 L14 7Z','#e3eaff')+p('M7.3 13.4 H16.7 L17.5 15.4 Q18 19.6 12 19.6 Q6 19.6 6.5 15.4Z',col)+(sign||''),
+    syr=(col,sign)=>'<g transform="rotate(-45 12 12)">'+r(2.2,8.6,1.6,6.8,ST,.6)+r(3.8,11.2,3.4,1.6,GY)+r(6.8,7.4,1.2,9.2,ST,.5)+r(8,8.6,9.4,6.8,'#e3eaff',1.2)+r(10.4,9.8,6.6,4.4,col,.6)+r(17.4,10.6,1.6,2.8,ST,.4)+s('M19 12 H22.8',WH,1)+'</g>'+(sign||''),
+  pot=(col,sign)=>r(9.4,1.8,5.2,2.4,BR,1)+r(10,3.6,4,4,ST,.8)+p('M10 7 L6 15 Q5 20.6 12 20.6 Q19 20.6 18 15 L14 7Z','#e3eaff')+p('M7.3 13.4 H16.7 L17.5 15.4 Q18 19.6 12 19.6 Q6 19.6 6.5 15.4Z',col)+(sign||''),
     /* a little person: head, body, and whatever its arms and legs are doing */
     man=(x,y,limbs,shirt)=>c(x,y,2.7,SK)+r(x-2.4,y+3.2,4.8,7,shirt||BL,2)+s(limbs,DK,2);
 
@@ -6997,6 +7046,8 @@ const ICO=(()=>{
     potJump:pot('#b6e33c',s('M9.4 16 L12 13.6 L14.6 16 M9.4 19 L12 16.6 L14.6 19',WH,1.4)),
     potDoze:pot('#5a63c8',s('M10 14 H14 L10 18.6 H14',WH,1.4)),
     potCure:pot(WH,r(11,13.6,2,5.6,GR,.4)+r(9.2,15.4,5.6,2,GR,.4)),
+    syrRegen:syr(PK,p('M6 9.4 L3.4 6.8 A1.6 1.6 0 0 1 6 5 A1.6 1.6 0 0 1 8.6 6.8Z',PK)),syrImmortal:syr(YE,p(star(6,6,3.4,1.5,5),YE)),syrArms:syr('#c38bff',s('M6 2.8 V9.6 M2.8 4.8 L9.2 4.8 M3.2 7.8 L8.8 7.8','#c38bff',1.3)),
+    syrAdren:syr(YE,p('M7 2.2 L3.6 6.8 H6 L4.8 10 L8.6 5.2 H6.2Z',YE)),syrVirus:syr(GR,c(6,6,2.3,GR)+s('M6 2.4 V3.6 M6 8.4 V9.6 M2.4 6 H3.6 M8.4 6 H9.6',GR,1.1)),syrSedate:syr('#9a8cff',s('M3.6 3.6 H8.2 L3.6 8.6 H8.2','#9a8cff',1.3)),
     slow:r(10.4,1.8,3.2,3.4,GY,1)+s('M17.4 6 L19 4.4',GY,2)+c(12,13.6,8,ST)+c(12,13.6,6,WH)+s('M12 13.6 V9.4 M12 13.6 L15.2 15.4',DK,1.7),
     fast:p('M3.2 5.6 L11.2 12 L3.2 18.4Z',GR)+p('M12.4 5.6 L20.4 12 L12.4 18.4Z',GR)
   };
