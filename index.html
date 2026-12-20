@@ -5588,7 +5588,8 @@ const SAYMOOD=[
 ];
 function speechMood(t){t=String(t||'').toLowerCase();for(const q of SAYMOOD)if(q[1].test(t))return q[0];return t.slice(-1)==='?'?'focus':null;}
 function sayMood(b){const B=b.bubble;if(B.md===undefined)B.md=speechMood(B.t);return B.md||(b.C.temper?temperMood(b):'talk');}   // worked out once for each speech bubble
-function eyeSore(b){const hd=b.pts[HEAD];if(!goreOn||!hd||hd.gone||b.sticks[SN].skel||isSkel(b))return null;return hd.bruise>.72?'pain':hd.bruise>.5?'sad':null;}   /* only a really bruised eye (the user asked): from .5, where the swollen cheek shows, sad; worse than .72, pained. A lighter black eye shows (from .05) but leaves the face alone */
+function eyeSore(b){const hd=b.pts[HEAD];if(!goreOn||!hd||hd.gone||b.sticks[SN].skel||isSkel(b))return null;const v=hd.bruise||0;if(v>(b.eyeB||0)+.01)b.eyeHit=frame;b.eyeB=v;   /* eyeHit: when the eye last got worse (the bruise only fades between hits) */
+  if(v<=.5||!(frame-b.eyeHit<240))return null;return v>.72&&frame-b.eyeHit<70?'pain':'sad';}   /* only a really bruised eye (from .5, where the swollen cheek shows), and only for a few seconds after the hit (the user asked for it not to last): pained for about a second if it is very bad, then a frown until about 4 s; the black eye itself stays until it heals */
 function moodOf(b){
   if(b.dead)return 'dead';if(b.frozen>0)return 'frozen';if(b.sleep>0)return 'sleep';
   if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b===possessed)return 'possessed';   /* possessed: its own face, glowing eyes (the user asked) */if(b.out||b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';
