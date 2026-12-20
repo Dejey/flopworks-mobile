@@ -1066,7 +1066,9 @@ function setTeam(t){curTeam=t;const T=TEAMS[t];
     setInfo(t?'Everyone is now on <b style="color:'+T.col+'">Team '+T.name+'</b>, and new ragdolls will join it. Grab one ragdoll to put just that one on another team.':'Nobody is on a team now. Grab one ragdoll to give just that one a team.');}
   syncTeamUI();}
 function syncTeamUI(){const t=selected?selected.team:curTeam;document.querySelectorAll('.tc').forEach(e=>e.classList.toggle('on',+e.dataset.t===t));$('ttgt').textContent=selected?selected.C.name+' ✕':'everyone';}
-function splitTeams(){const rs=bodies.filter(b=>b.kind==='ragdoll'&&!b.dead).sort((a,b)=>a.pts[HIP].x-b.pts[HIP].x);rs.forEach((b,i)=>{b.team=i<Math.ceil(rs.length/2)?1:2;});teamPeace();syncTeamUI();
+function splitTeams(){const rs=bodies.filter(b=>b.kind==='ragdoll'&&!b.dead).sort((a,b)=>a.pts[HIP].x-b.pts[HIP].x);rs.forEach((b,i)=>{b.team=i<Math.ceil(rs.length/2)?1:2;});
+  if(rs.length>=2){const nr=Math.ceil(rs.length/2),mid=(rs[nr-1].pts[HIP].x+rs[Math.min(nr,rs.length-1)].pts[HIP].x)/2;for(const b of bodies)if(b.kind==='ragdoll'&&b.dead)b.team=b.pts[HIP].x<mid?1:2;}   /* the knocked out go to the side they lie on, so one revived later is not left on no team (or an old one) */
+  teamPeace();syncTeamUI();
   setInfo(rs.length<2?'Drop in at least two ragdolls to split them into teams.':'Left half is <b style="color:#ff5a5a">Team Red</b>, right half is <b style="color:#4ab8ff">Team Blue</b>. Set them to <b>Fight</b> to start the battle.');}
 function blame(o,by){if(by&&o&&by!==o&&by.kind==='ragdoll'&&o.kind==='ragdoll'){(o.hurtBy||(o.hurtBy=new Set())).add(by.id);if(by.C.role==='police'&&o.C.role==='police'&&!by.dead&&!(by.atk&&by.atk.target&&by.atk.target!==o))by.demote=true;if(!o.zombie&&by.C.role!=='police'&&!(by.hurtBy&&by.hurtBy.has(o.id))&&!(by.atk&&by.atk.target&&by.atk.target!==o))by.crimeT=frame;}}   /* hitting back is not a crime, nor is catching a bystander with a blow meant for someone else; starting it is */
 function hurtThem(b,o){return !!(o.hurtBy&&o.hurtBy.has(b.id));}                    // whoever hurt or killed someone does not get to patch them up afterwards
@@ -1159,13 +1161,27 @@ function fireballHit(F,o){if(F.remove||o===F.owner||o.kind==='anchor'||o.fireb)r
 /* ---- the Chef's boiling chili soup: a bowl thrown at whoever he is fighting ---- */
 function chiliThrow(b,t){const P=b.pts,f=b.facing,h=P[f>0?HR:HL];let vx=f*11,vy=-6;if(t){const q=t.pts[NECK],dx=q.x-h.x,dy=q.y-h.y,d=hyp(dx,dy)||1;vx=dx/d*12;vy=dy/d*12-d*.022;}   // lobbed, so it arcs onto them
   const C=makeBone(h.x,h.y-6,vx,vy,b);C.chili=true;C.life=220;C.ms=1.3;C.pts[0].r=7;sfx('whoosh',.7);}
+/* teammates look after each other: one throws a broccoli (healthy, so it heals without fattening, as the Chef's food does) to a hurt teammate, who eats it when it lands on them (the user asked) */
+function snackThrow(b,t){const P=b.pts,f=b.facing,h=P[f>0?HR:HL];let vx=f*9,vy=-6;if(t){const q=t.pts[NECK],dx=q.x-h.x,dy=q.y-h.y,d=hyp(dx,dy)||1;vx=dx/d*10.5;vy=dy/d*10.5-d*.026;}   // lobbed, so it arcs onto them
+  const C=makeBone(h.x,h.y-6,vx,vy,b);C.snack=true;C.life=360;C.ms=.7;C.bounce=.25;C.pts[0].r=6;sfx('whoosh',.5);}
+function snackHit(C,o){if(C.remove||o.kind!=='ragdoll'||o===C.owner||o.dead||o.zombie||noFood(o)||!C.owner||!allies(o,C.owner)||o.hp>=o.maxHp)return;   /* anyone else: it just bounces off */
+  const gain=Math.min(o.maxHp-o.hp,o.maxHp*.25);o.hp+=gain;o.pain=Math.max(0,o.pain-20);o.fedT=frame;o.cheerT=frame+180;o.brocShow=frame+40;removeBody(C);sfx('bite',.5);
+  const hd=o.pts[HEAD];say(hd.x,hd.y-34,'+'+Math.round(gain)+' HP','#7be08a',14);for(let i=0;i<6;i++)part(hd.x+rnd(-8,8),hd.y+rnd(-4,6),rnd(-1,1),-rnd(.5,1.6),rnd(18,30),rnd(1.5,2.5),'#9be56a',{type:2,g:-.02});
+  if(reactOn&&o!==possessed&&o.reactCd<=0&&!o.bubble){bubble(o,pick(['Thanks, '+C.owner.C.name+'!','Just what I needed!','Crunchy. Thanks, '+C.owner.C.name+'!','*munch* Better.']),80);o.reactCd=100;}}
+function teamHealThink(b,I){if(!(b.team>0)||b===possessed||(b.t+b.id*7)%10||b.healCd>frame)return;
+  if(b.dead||b.out||b.stun>12||b.held||b.sleep>0||b.frozen>0||b.cuffT>frame||b.tasedT>frame||b.balance<.35||b.burn>0||b.liqType||b.grip||b.tumble||b.zombie)return;
+  const hip=b.pts[HIP];let best=null,bs=1e9;
+  for(const o of bodies){if(o===b||o.kind!=='ragdoll'||!sameTeam(o,b)||o.dead||o.remove||o.zombie||noFood(o)||o.hp>=o.maxHp*.55||o.snackInc>frame||o.frozen>0)continue;   /* a teammate below about half health, that can eat, with no broccoli already on its way */
+    const c=o.pts[HIP],dx=c.x-hip.x,dy=c.y-hip.y,d=Math.abs(dx);if(d>420||Math.abs(dy)>160)continue;   /* (right beside them it is as good as handed over) */const sc=o.hp/o.maxHp*400+d;if(sc<bs){bs=sc;best=o;}}   // the most hurt first, then the nearest
+  if(!best)return;b.facing=best.pts[HIP].x>=hip.x?1:-1;snackThrow(b,best);b.healCd=frame+rnd(300,480);best.snackInc=frame+120;b.brocShow=frame+12;
+  if(reactOn&&b.reactCd<=0&&!b.bubble){bubble(b,pick(['Catch, '+best.C.name+'!','Eat this, '+best.C.name+'!','Heads up, '+best.C.name+'!','Here, '+best.C.name+'!']),80);b.reactCd=100;}}
 function chiliFly(C){const p=C.pts[0];if(frame%3===0)wisp(p.x,p.y-6);if(p.hit||p.gr||p.in)chiliSplash(C,null);}   // steaming as it flies; it splashes on the floor, a wall or in liquid
 function chiliHit(C,o){if(C.remove||o===C.owner||o.kind==='anchor'||o.chili)return;chiliSplash(C,o);}
 const CHILIOW=['HOT HOT HOT!','My face! Soup!','Ow! Spicy!','That is boiling!','Who throws soup?!'];
 function chiliSplash(C,hit){if(C.remove)return;const p=C.pts[0],x=p.x,y=p.y,vx=p.x-p.px,vy=p.y-p.py;removeBody(C);
   for(let i=0;i<24;i++){const k=fluidAdd(WATER,x+rnd(-6,6),y+rnd(-6,4),vx*.3+rnd(-2.2,2.2),vy*.3-rnd(0,2.4));if(k!==undefined&&k>=0){LBL[k]=1;LBC[k]=bloodRGB('#c2410c');}}   // the soup: water full of chili, so it pools and flows red-orange
   for(let i=0;i<5;i++)wisp(x+rnd(-10,10),y-rnd(0,8));for(let i=0;i<10;i++)part(x,y,rnd(-3,3),-rnd(1,4),rnd(16,28),rnd(2,3.5),pick(['#c2410c','#e8a23c','#8a2a12']),{type:1,g:.18});sfx('splat',.6);sfx('hiss',.4);
-  for(const o of bodies){if(o.kind!=='ragdoll'||o===C.owner||o.dead||o.remove)continue;let nd=1e9;for(const u of o.pts){if(!u.att)continue;nd=Math.min(nd,hyp(u.x-x,u.y-y)-u.r);}if(o!==hit&&nd>40)continue;
+  for(const o of bodies){if(o.kind!=='ragdoll'||o===C.owner||o.dead||o.remove||(C.owner&&C.owner.kind==='ragdoll'&&allies(o,C.owner)))continue;let nd=1e9;   /* (the Chef's own team and friends are not scalded) */for(const u of o.pts){if(!u.att)continue;nd=Math.min(nd,hyp(u.x-x,u.y-y)-u.r);}if(o!==hit&&nd>40)continue;
     const k=Math.max(0,Math.min(1,o.C.res.fire+.15));if(k<=.05)continue;   // scalded (a fire sprite or the fireproof robot shrug it off)
     blame(o,C.owner);damage(o,(o===hit?11:6)*k);o.pain=Math.min(100,o.pain+30*k);o.stun=Math.max(o.stun,12);o.wet=Math.max(o.wet||0,120);provoke(o,C.owner);
     if(reactOn&&o!==possessed&&o.reactCd<=0){bubble(o,pick(CHILIOW),95);o.reactCd=100;}}}
@@ -1336,7 +1352,7 @@ function personalSpace(){
 /* thrown, held, knocked flying, limp, fighting, biting, pouncing or player-driven: a body like that hits hard. Anything else is just two dummies getting in each other's way. */
 function roughBody(o){return o.kind!=='ragdoll'||o.tumble||o.held||o.pounce>0||o.atk||o.stun>8||(!o.dead&&(o.mode==='limp'||o.mode==='fight'||o.mode==='zombie'||o.mode==='possess'||o===possessed));}
 function softBump(A,B){return (A.zombie&&B.zombie&&!A.tumble&&!B.tumble&&!A.held&&!B.held)||(!roughBody(A)&&!roughBody(B));}   /* two zombies shuffling into each other is not a crash: a big zombie used to trample the dummy it had just turned (fat ones especially, slow to get up) and kill it again on the spot */
-function touch(A,B){if(A.kind==='ragdoll'&&B.kind==='ragdoll'){landedOn(A,B);landedOn(B,A);stuckPair(A,B);}if(A.tkShot)tkHit(A,B);else if(B.tkShot)tkHit(B,A);if(A.bowl)bowlHit(A,B);else if(B.bowl)bowlHit(B,A);if(A.fireb)fireballHit(A,B);else if(B.fireb)fireballHit(B,A);if(A.chili)chiliHit(A,B);else if(B.chili)chiliHit(B,A);if(A.kind==='saw')sawHit(A,B);else if(B.kind==='saw')sawHit(B,A);if(A.kind==='bone'&&A.owner)provoke(B,A.owner);else if(B.kind==='bone'&&B.owner)provoke(A,B.owner);}
+function touch(A,B){if(A.kind==='ragdoll'&&B.kind==='ragdoll'){landedOn(A,B);landedOn(B,A);stuckPair(A,B);}if(A.tkShot)tkHit(A,B);else if(B.tkShot)tkHit(B,A);if(A.bowl)bowlHit(A,B);else if(B.bowl)bowlHit(B,A);if(A.fireb)fireballHit(A,B);else if(B.fireb)fireballHit(B,A);if(A.chili)chiliHit(A,B);else if(B.chili)chiliHit(B,A);if(A.snack)snackHit(A,B);else if(B.snack)snackHit(B,A);if(A.kind==='saw')sawHit(A,B);else if(B.kind==='saw')sawHit(B,A);if(A.kind==='bone'&&A.owner&&!A.snack)provoke(B,A.owner);else if(B.kind==='bone'&&B.owner&&!B.snack)provoke(A,B.owner);}
 function pairCollide(A,B){
   for(const p of A.pts){
     if(p.x+p.r<B.minx||p.x-p.r>B.maxx||p.y+p.r<B.miny||p.y-p.r>B.maxy)continue;
@@ -1459,7 +1475,7 @@ function collideBodies(){
       if(A.pass&&A.pass[B.id]!==undefined){const t=A.pass[B.id];if(t>frame)continue;
         if(t>=frame-1&&A.kind==='ragdoll'&&B.kind==='ragdoll'){const a=A.pts[HIP],c=B.pts[HIP];                 /* still overlapping when the slip-past ends: keep them passable until they are apart, or snapping back to solid would throw and hurt them */
           if(Math.abs(a.x-c.x)<14*(A.sc*A.C.scale+B.sc*B.C.scale)&&Math.abs(a.y-c.y)<90){A.pass[B.id]=frame+2;(B.pass||(B.pass={}))[A.id]=frame+2;sepPush(A,B);continue;}}}
-      if((A.kind==='bone'&&A.owner&&B.kind==='ragdoll'&&sameTeam(A.owner,B))||(B.kind==='bone'&&B.owner&&A.kind==='ragdoll'&&sameTeam(B.owner,A)))continue;
+      if((A.kind==='bone'&&A.owner&&!A.snack&&B.kind==='ragdoll'&&sameTeam(A.owner,B))||(B.kind==='bone'&&B.owner&&!B.snack&&A.kind==='ragdoll'&&sameTeam(B.owner,A)))continue;   /* (a broccoli for a teammate does land on them) */
       if(A.maxx<B.minx||B.maxx<A.minx||A.maxy<B.miny||B.maxy<A.miny)continue;
       pairCollide(A,B);pairCollide(B,A);pointCollide(A,B);}}
 }
@@ -2909,17 +2925,17 @@ function roleThink(b,I){const r=b.C.role;
   if(b.balance<.7)return;                                                                              // knocked about: it picks the job up again once it is on its feet
   if(r==='police'){if(arrestOn)copThink(b,I);else b.cop=null;}else if(r==='fire')fireFight(b,I);}
 function copThink(b,I){const hip=b.pts[HIP];let A=b.cop;
-  if(b.copHit){const h=b.copHit;b.copHit=null;if(!h.dead&&!h.remove&&!h.zombie&&!(h.cuffT>frame)&&(!A||A.o!==h)){if(A){if(!(h.tasedT>frame))taser(b,h);}else{A=b.cop={o:h,st:'chase',t:0,walk:0,zap:0};if(b.soc.partner)endChat(b);}}}   // whoever just hit the officer comes first
+  if(b.copHit){const h=b.copHit;b.copHit=null;if(!h.dead&&!h.remove&&!h.zombie&&!sameTeam(h,b)&&!(h.cuffT>frame)&&(!A||A.o!==h)){if(A){if(!(h.tasedT>frame))taser(b,h);}else{A=b.cop={o:h,st:'chase',t:0,walk:0,zap:0};if(b.soc.partner)endChat(b);}}}   // whoever just hit the officer comes first
   if(!A&&reactOn&&b.reactCd<=0&&!b.bubble&&(b.t+b.id*17)%60===0&&!(b.copTauntT>frame)){                 // nothing to do: a word for whoever is sitting there in handcuffs
     const o=nearestRag(b,x=>x.cuffT>frame+60&&!x.dead&&Math.abs(x.pts[HIP].x-hip.x)<300&&Math.abs(x.pts[HIP].y-hip.y)<130);
     if(o){b.copTauntT=frame+rnd(240,400);b.facing=o.pts[HIP].x>=hip.x?1:-1;if(b.soc.partner)endChat(b);bubble(b,customLine(b,'copinsult',o.C.name)||pick(COPINSULT).split('{v}').join(o.C.name),110);b.reactCd=120;
       if(o!==possessed&&Math.random()<.6)o.sayLater={t:65,line:pick(CUFFBACK),force:true};}}
   if(!A){if((b.t+b.id*13)%20||b.copCd>frame)return;let best=null,bd=560;
-    for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||o===possessed||o.cuffT>frame||potOn(o,'invis')||!(o.crimeT>frame-700||isFighting(o))||o.C.role==='police'||o.frozen>0||o.held)continue;const oh=o.pts[HIP],d=Math.abs(oh.x-hip.x);if(d<bd&&Math.abs(oh.y-hip.y)<220){bd=d;best=o;}}
+    for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||o===possessed||o.cuffT>frame||potOn(o,'invis')||!(o.crimeT>frame-700||isFighting(o))||o.C.role==='police'||sameTeam(o,b)||o.frozen>0||o.held)continue;   /* never his own team (in Red vs Blue he cuffed his teammates for fighting) */const oh=o.pts[HIP],d=Math.abs(oh.x-hip.x);if(d<bd&&Math.abs(oh.y-hip.y)<220){bd=d;best=o;}}
     if(!best)return;A=b.cop={o:best,st:'chase',t:0,walk:0,zap:0};if(b.soc.partner)endChat(b);b.fearOf=null;
     if(reactOn){bubble(b,customLine(b,'arrest',best.C.name)||pick(COPSAY).split('{v}').join(best.C.name),100);b.reactCd=110;}}
   const o=A.o;if(o.dead||o.remove||o.zombie||o.held||(A.st!=='guard'&&o.cuffT>frame)||(A.st==='chase'&&potOn(o,'invis'))){b.cop=null;b.copCd=frame+10;return;}
-  if((b.t+b.id*3)%30===0)for(const m of bodies){if(m===b||m===o||m.kind!=='ragdoll'||m.dead||m.remove||m.zombie||m===possessed||m.cuffT>frame||m.tasedT>frame||m.C.role==='police'||m.balance<.5||!isFighting(m))continue;   /* crowd control: anyone else still brawling close by gets the taser too, so they are all still there to be cuffed */
+  if((b.t+b.id*3)%30===0)for(const m of bodies){if(m===b||m===o||m.kind!=='ragdoll'||m.dead||m.remove||m.zombie||m===possessed||m.cuffT>frame||m.tasedT>frame||m.C.role==='police'||sameTeam(m,b)||m.balance<.5||!isFighting(m))continue;   /* crowd control: anyone else still brawling close by gets the taser too, so they are all still there to be cuffed */
     const mh=m.pts[HIP];if(Math.abs(mh.x-hip.x)<230&&Math.abs(mh.y-hip.y)<150){taser(b,m);break;}}
   const oh=o.pts[HIP],dx=oh.x-hip.x,d=Math.abs(dx),sc=b.C.scale*b.sc;b.facing=dx>=0?1:-1;A.t++;I.jump=false;
   if(A.st==='chase'){if(++A.walk>1100||Math.abs(oh.y-hip.y)>260){b.cop=null;b.copCd=frame+200;return;}
@@ -3071,7 +3087,7 @@ function ragThink(b){
   if(b.fat>0){I.speedMul*=1/(1+.13*b.fat);if(b.fat>=2&&I.mv)I.lean+=Math.sin(b.t*.28)*1.5*b.fat;}
   if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy)cprThink(b,I);else b.cpr=null;}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
-  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);
+  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);teamHealThink(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
     if(b.t%170===0)react(b,(grab&&grab.b===b)||(tele&&tele.b===b)?'lifted':'grabbed');}
@@ -6064,7 +6080,9 @@ function drawProp(g,b){
       g.translate(p.rx,p.ry);g.rotate(-ro);g.fillStyle='#fff';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(Math.ceil(b.fuse/60),0,4);g.restore();break;}   /* (the seconds stay upright) */
     case 'shot':if(b.anvil){const r=p.r;g.save();g.translate(p.rx,p.ry);g.fillStyle='#3a3f4c';g.beginPath();g.moveTo(-r*1.25,-r*.9);g.lineTo(r*1.5,-r*.9);g.lineTo(r*.75,-r*.3);g.lineTo(r*.45,-r*.3);g.lineTo(r*.45,r*.35);g.lineTo(r*.95,r*.95);g.lineTo(-r*.95,r*.95);g.lineTo(-r*.45,r*.35);g.lineTo(-r*.45,-r*.3);g.lineTo(-r*1.25,-r*.3);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.14)';g.fillRect(-r*1.2,-r*.9,r*2.6,r*.16);g.restore();break;}   // an anvil
       g.fillStyle='#2a2d36';g.beginPath();g.arc(p.rx,p.ry,p.r,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.arc(p.rx-3,p.ry-3,2.5,0,6.3);g.fill();break;
-    case 'bone':if(b.chili){g.save();g.translate(p.rx,p.ry);g.fillStyle='#8a5a3a';g.beginPath();g.arc(0,0,7,0,PI);g.closePath();g.fill();g.fillStyle='#c2410c';g.beginPath();g.ellipse(0,0,6.6,2,0,0,6.3);g.fill();g.fillStyle='#e8a23c';g.beginPath();g.arc(-2,-.4,1,0,6.3);g.arc(2.2,.2,.8,0,6.3);g.fill();g.restore();break;}   // a bowl of chili, full to the brim
+    case 'bone':if(b.snack){g.save();g.translate(p.rx,p.ry);g.rotate(b.rot*.5);const u=.8;g.translate(0,3*u);g.strokeStyle='#b7d98a';g.lineWidth=3*u;g.lineCap='round';g.beginPath();g.moveTo(0,4*u);g.lineTo(0,-3*u);g.stroke();
+      g.fillStyle='#2f9a48';for(const [bx,by,br] of [[-3.6,-6,4],[3.6,-6,4],[0,-9.5,4.6]]){g.beginPath();g.arc(bx*u,by*u,br*u,0,6.3);g.fill();}g.fillStyle='#4fbf63';g.beginPath();g.arc(-1*u,-9.5*u,2*u,0,6.3);g.fill();g.restore();break;}   // a broccoli thrown to a teammate
+      if(b.chili){g.save();g.translate(p.rx,p.ry);g.fillStyle='#8a5a3a';g.beginPath();g.arc(0,0,7,0,PI);g.closePath();g.fill();g.fillStyle='#c2410c';g.beginPath();g.ellipse(0,0,6.6,2,0,0,6.3);g.fill();g.fillStyle='#e8a23c';g.beginPath();g.arc(-2,-.4,1,0,6.3);g.arc(2.2,.2,.8,0,6.3);g.fill();g.restore();break;}   // a bowl of chili, full to the brim
     if(b.fireb){const gr=g.createRadialGradient(p.rx,p.ry,1,p.rx,p.ry,16);gr.addColorStop(0,'#fff6c8');gr.addColorStop(.45,'#ffb347');gr.addColorStop(1,'rgba(255,90,30,0)');g.fillStyle=gr;g.beginPath();g.arc(p.rx,p.ry,16,0,6.3);g.fill();break;}
       g.save();g.translate(p.rx,p.ry);g.rotate(b.rot);g.strokeStyle='#f2eedf';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.stroke();g.fillStyle='#f2eedf';for(const sx of [-9,9]){g.beginPath();g.arc(sx,-2.5,3,0,6.3);g.arc(sx,2.5,3,0,6.3);g.fill();}g.restore();break;
     case 'balloon':drawBalloon(g,b,p);break;
