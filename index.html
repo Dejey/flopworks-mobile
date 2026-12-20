@@ -6312,13 +6312,14 @@ function customsImport(text){let list=null;try{const j=JSON.parse(text);list=Arr
 /* ---- dragging a character out of the bar: a picture of it follows the cursor; let go over the arena and it is dropped in there.
    With a mouse any drag will do; with a finger it has to go up out of the bar, so a sideways swipe still scrolls the bar. ---- */
 let ccDrag=null;document.head.insertAdjacentHTML('beforeend','<style>.cc{touch-action:pan-x}</style>');   /* (on a phone the cards still scroll sideways, and an upward drag comes to the game instead of the browser) */
-function ccWorld(cx,cy){const r=cv.getBoundingClientRect(),sx=cx-r.left,sy=cy-r.top,vc=viewC(),x=(sx-vc[0])/zoom+camX,y=(sy-vc[1])/zoom+camY;return {x,y,ok:sx>VL&&sx<VR&&sy>VT&&sy<VB+14&&inArena(x,y)};}
-function ccDragStart(ev,id,card,pic){if(ev.button!==0||(ev.target.closest&&ev.target.closest('.cct')))return;ccDrag={id,card,pic,x0:ev.clientX,y0:ev.clientY,touch:ev.pointerType!=='mouse',on:false,gh:null};}
-addEventListener('pointermove',ev=>{const D=ccDrag;if(!D)return;const dx=ev.clientX-D.x0,dy=ev.clientY-D.y0;
+function ccPt(ev){return window.MOBV?MOBV.pt(ev):[ev.clientX,ev.clientY];}   /* where a pointer is on the page: on a phone with the sideways lock on the page is drawn turned a quarter, so the screen position is turned back */
+function ccWorld(cx,cy){const r=window.MOBV?{left:0,top:0}:cv.getBoundingClientRect(),sx=cx-r.left,sy=cy-r.top,vc=viewC(),x=(sx-vc[0])/zoom+camX,y=(sy-vc[1])/zoom+camY;return {x,y,ok:sx>VL&&sx<VR&&sy>VT&&sy<VB+14&&inArena(x,y)};}
+function ccDragStart(ev,id,card,pic){if(ev.button!==0||(ev.target.closest&&ev.target.closest('.cct')))return;const p0=ccPt(ev);ccDrag={id,card,pic,x0:p0[0],y0:p0[1],touch:ev.pointerType!=='mouse',on:false,gh:null};}
+addEventListener('pointermove',ev=>{const D=ccDrag;if(!D)return;const P=ccPt(ev),dx=P[0]-D.x0,dy=P[1]-D.y0;
   if(!D.on){if(D.touch?(dy<-14&&-dy>Math.abs(dx)):hyp(dx,dy)>8){D.on=true;const g=D.gh=document.createElement('img');g.src=D.pic.toDataURL();g.style.cssText='position:fixed;left:0;top:0;width:58px;pointer-events:none;z-index:9999;transform:translate(-50%,-75%);transition:opacity .1s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))';document.body.appendChild(g);}else return;}
-  const w=ccWorld(ev.clientX,ev.clientY);D.gh.style.left=ev.clientX+'px';D.gh.style.top=ev.clientY+'px';D.gh.style.opacity=w.ok?'1':'.4';if(ev.cancelable)ev.preventDefault();},{passive:false});
+  const w=ccWorld(P[0],P[1]);D.gh.style.left=P[0]+'px';D.gh.style.top=P[1]+'px';D.gh.style.opacity=w.ok?'1':'.4';if(ev.cancelable)ev.preventDefault();},{passive:false});
 addEventListener('pointerup',ev=>{const D=ccDrag;ccDrag=null;if(!D||!D.on)return;D.gh.remove();D.card._drag=true;setTimeout(()=>{D.card._drag=false;},0);   // (the click that follows a drag is not a second drop)
-  const w=ccWorld(ev.clientX,ev.clientY);if(!w.ok)return;audioKick();const C=CHARS[D.id];if(!C)return;curChar=D.id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===D.id));
+  const P=ccPt(ev),w=ccWorld(P[0],P[1]);if(!w.ok)return;audioKick();const C=CHARS[D.id];if(!C)return;curChar=D.id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===D.id));
   spawnChar(D.id,w.x,w.y);setInfo('<b>'+C.name+'</b> dropped in. Drag a card to put a dummy exactly where you want it, or click it to drop one in.');});
 addEventListener('pointercancel',()=>{if(ccDrag&&ccDrag.gh)ccDrag.gh.remove();ccDrag=null;});
 function charCard(id){const C=CHARS[id],e=document.createElement('button');e.className='cc';e.dataset.id=id;e.tabIndex=-1;
