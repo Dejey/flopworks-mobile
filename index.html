@@ -5206,23 +5206,32 @@ const MELEE={
 };
 for(const k in MELEE)MELEE[k].len=MELEE[k].reach;Object.assign(GUNS,MELEE);
 /* ---- holding a melee weapon yourself (MW: the weapon at the cursor: x,y, ang, the speed of the swing, and who it hit lately) ---- */
-let MW=null;
+let MW=null;const MWSC=1.55;   // how big a held melee weapon is drawn (and how far it reaches)
 function meleeTool(id){const G=MELEE[id];G.icon=gunIcon(G);G.short=G.short||G.name;
   return {name:G.name,short:G.short,icon:G.icon,desc:'Hold the '+G.name.toLowerCase()+' and swing it through a dummy to hit it: the faster the swing, the harder the blow'+(G.cut>=.5?' (it cuts, too)':G.daze?' (it dazes)':'')+'. Backspace hands it to the dummy under the cursor (or the selected one), who then fights with it; Backspace on a dummy already holding a weapon makes it drop it.',
     down(){meleeHold(id);MW.swing=true;},up(){if(MW)MW.swing=false;},step(){meleeStep(id);}};}
 function meleeHold(id){if(!MW||MW.id!==id)MW={id,x:mouse.x,y:mouse.y,ang:-1.1,sp:0,hit:new Map(),swing:false};}
 function meleeStep(id){meleeHold(id);const G=MELEE[id],W=MW,dx=mouse.x-W.x,dy=mouse.y-W.y,sp=hyp(dx,dy);W.x=mouse.x;W.y=mouse.y;W.sp=W.sp*.5+sp*.5;
   const want=W.swing&&sp>1.5?Math.atan2(dy,dx)-Math.sign(dx||1)*1.1:-1.1;let da=want-W.ang;while(da>PI)da-=2*PI;while(da<-PI)da+=2*PI;W.ang+=da*(W.swing?.35:.15);   // it trails the swing, and rests pointing up
-  if(!W.swing||W.sp<3)return;const L=G.reach*1.25,co=Math.cos(W.ang),si=Math.sin(W.ang),tx=W.x+co*L,ty=W.y+si*L,ux=dx/(sp||1),uy=dy/(sp||1);
+  {const L0=G.reach*MWSC,T=W.trail||(W.trail=[]);T.push([W.x+Math.cos(W.ang)*L0,W.y+Math.sin(W.ang)*L0,W.x,W.y,W.swing&&W.sp>4?1:0]);if(T.length>9)T.shift();}   // where the tip has been, for the trail
+  if(!W.swing||W.sp<3)return;const L=G.reach*MWSC,co=Math.cos(W.ang),si=Math.sin(W.ang),tx=W.x+co*L,ty=W.y+si*L,ux=dx/(sp||1),uy=dy/(sp||1);
   for(const b of bodies){if(b.kind!=='ragdoll'||b.remove||b.held||(W.hit.get(b)||0)>frame)continue;let best=null,bd=1e9;for(const p of b.pts){if(!p.att||p.gone)continue;const d=distSeg(p.x,p.y,W.x,W.y,tx,ty)-p.r;if(d<bd){bd=d;best=p;}}
     if(!best||bd>3)continue;W.hit.set(b,frame+14);const pw=Math.min(1.6,W.sp/14)*G.pow,imp=Math.min(15,W.sp*.42*G.pow);   // a blow: harder the faster it was swung
     for(const p of b.pts){if(p.pin||!p.att)continue;const k=p===best?1:.35;p.px-=ux*imp*k;p.py-=uy*imp*k+(p===best?1.5:0);}
     if(!b.dead){damage(b,Math.min(32,(3+W.sp*.6)*G.pow*(b.C.res.impact||1)));b.stun=Math.max(b.stun,8+W.sp*.6+(G.daze||0));b.balance*=Math.max(0,1-pw*.5);if(G.daze&&W.sp>9)b.dizzy=Math.max(b.dizzy||0,G.daze*3);hurtPart(best,Math.min(1,pw*.6),G.cut>=.5?.3:0);}
     if(G.cut>=.5&&W.sp>9){swipeN++;slash(W.x,W.y,tx,ty,ux,uy,null);}   // a blade swung hard enough cuts where it passes
+    sparks(best.x,best.y,G.cut>=.5?6:10,G.cut>=.5?'#eef4ff':'#fff3b0',G.cut>=.5?3.5:4.5);if(!G.cut||G.cut<.5)ring(best.x,best.y,20+W.sp,'#fff3b0',8,2);else if(goreOn&&canBleed(b))bleedFx(b,best.x,best.y,6,ux,uy,4);   // the impact: sparks and a ring for a blunt blow, a spray for a blade
     say(best.x,best.y-24,G.label,'#ffd24a',14);sfx(G.cut>=.5?'snip':G.daze?'hit':'thud',.7);shake=Math.max(shake,Math.min(5,W.sp*.15));}}
-function drawMelee(g){const t=cur&&TOOLS[MW&&MW.id];if(!MW||cur!==t||!mouse.inside&&!MW.swing)return;const G=MELEE[MW.id],L=G.reach*1.25;
-  g.save();g.translate(MW.x,MW.y);if(MW.swing&&MW.sp>6){g.strokeStyle='rgba(255,255,255,'+Math.min(.35,MW.sp*.012)+')';g.lineWidth=L*.5;g.lineCap='round';g.beginPath();g.arc(0,0,L*.62,MW.ang-.5,MW.ang+.1);g.stroke();}   // a whoosh behind a fast swing
-  g.rotate(MW.ang);if(Math.cos(MW.ang)<0)g.scale(1,-1);g.scale(1.25,1.25);gunDraw(g,G,0);g.restore();}
+function drawMelee(g){const t=cur&&TOOLS[MW&&MW.id];if(!MW||cur!==t||!mouse.inside&&!MW.swing)return;const G=MELEE[MW.id],blade=(G.cut||0)>=.12,T=MW.trail||[];
+  if(T.length>2){g.save();for(let i=1;i<T.length;i++){const p=T[i-1],q=T[i];if(!p[4]||!q[4])continue;const k=i/T.length;   /* the swing trail: a fading crescent swept by the tip */
+      g.fillStyle=blade?'rgba(210,228,255,'+(.42*k).toFixed(3)+')':'rgba(255,240,200,'+(.3*k).toFixed(3)+')';g.beginPath();g.moveTo(p[2]+(p[0]-p[2])*.45,p[3]+(p[1]-p[3])*.45);g.lineTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineTo(q[2]+(q[0]-q[2])*.45,q[3]+(q[1]-q[3])*.45);g.closePath();g.fill();}g.restore();}
+  g.save();g.translate(MW.x,MW.y);g.rotate(MW.ang+(MW.swing?0:Math.sin(frame*.05)*.05));if(Math.cos(MW.ang)<0)g.scale(1,-1);g.scale(MWSC,MWSC);
+  g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=3;g.shadowOffsetY=1.2;gunDraw(g,G,0);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;   // with a soft shadow, so it stands out
+  if(blade){let x0=1e9,x1=-1e9,yt=0;for(const r of G.rects){if(r.p)continue;const c=String(r[5]);if(/^#(d|e|c9c|f)/i.test(c)&&r[2]>6){x0=Math.min(x0,r[0]);x1=Math.max(x1,r[0]+r[2]);yt=r[1];}}   /* the blade: a bright edge, and a glint running along it */
+    if(x1>x0){g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=.7;g.lineCap='round';g.beginPath();g.moveTo(x0+1,yt+.5);g.lineTo(x1-1,yt+.5);g.stroke();
+      const ph=(frame%110)/40;if(ph<1){const gx=x0+(x1-x0)*ph,gy=yt+.6,r=2.6*(1-Math.abs(ph-.5)*1.4);g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.moveTo(gx-r,gy);g.lineTo(gx,gy-r*.35);g.lineTo(gx+r,gy);g.lineTo(gx,gy+r*.35);g.closePath();g.fill();g.beginPath();g.moveTo(gx,gy-r);g.lineTo(gx+r*.35,gy);g.lineTo(gx,gy+r);g.lineTo(gx-r*.35,gy);g.closePath();g.fill();}}}
+  else{g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=.6;g.beginPath();g.moveTo(6,-1);g.lineTo(G.reach-4,-1);g.stroke();}   // a soft shine on a bat or a club
+  g.restore();}
 for(const k in MELEE)TOOLS[k]=meleeTool(k);
 /* ---- run through with a sword ----
    impaleStart: the thrust landed. The part pierced is the chest or the belly (whichever the blow was nearer). impaleStep, each frame for the attacker:
