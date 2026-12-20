@@ -347,7 +347,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
   <div class="sfoot"><span>Saved automatically</span><button class="tb" id="setReset" tabindex="-1">Restore defaults</button></div>
 </div>
 <div id="bottom">
-  <div class="sec"><h2>Characters <span>— click to drop one in, or drag one to where you want it</span></h2><div id="chars"></div></div>
+  <div class="sec"><h2>Characters <span>— tap one to drop it in, or drag one up to where you want it</span></h2><div id="chars"></div></div>
   <div class="sec"><h2>Character mode → <span id="tgt" title="Click to deselect">everyone</span></h2><div id="modes"></div></div>
   <div class="sec"><h2>Team → <span id="ttgt" title="Click to deselect">everyone</span></h2><div id="teams"></div><button class="tb" id="bSplit" tabindex="-1" title="Put the left half of the ragdolls on Team Red and the right half on Team Blue">Red vs Blue</button></div>
 </div>
@@ -5216,7 +5216,7 @@ for(const k in MELEE)MELEE[k].len=MELEE[k].reach;Object.assign(GUNS,MELEE);
 let MW=null;const MWSC=1.55;   // how big a held melee weapon is drawn (and how far it reaches)
 function meleeTool(id){const G=MELEE[id];G.icon=gunIcon(G);G.short=G.short||G.name;
   return {name:G.name,short:G.short,icon:'',desc:'Hold the '+G.name.toLowerCase()+' and swing it through a dummy to hit it: the faster the swing, the harder the blow'+(G.cut>=.5?' (it cuts, too)':G.daze?' (it dazes)':'')+'. Backspace hands it to the dummy under the cursor (or the selected one), who then fights with it; Backspace on a dummy already holding a weapon makes it drop it.',
-    down(){meleeHold(id);MW.swing=true;},up(){if(MW)MW.swing=false;},step(){meleeStep(id);}};}
+    down(){meleeHold(id);MW.x=mouse.x;MW.y=mouse.y;MW.sp=0;MW.trail=[];MW.dirT=undefined;MW.swing=true;},/* (a new press starts where it is: on a phone a touch lands anywhere, and the jump from the last touch is not a swing) */up(){if(MW)MW.swing=false;},step(){meleeStep(id);}};}
 function meleeHold(id){if(!MW||MW.id!==id)MW={id,x:mouse.x,y:mouse.y,ang:-1.1,sp:0,hit:new Map(),swing:false};}
 function meleeStep(id){meleeHold(id);const G=MELEE[id],W=MW,L=G.reach*MWSC,ox=W.x,oy=W.y,oa=W.ang,dx=mouse.x-ox,dy=mouse.y-oy,sp=hyp(dx,dy);W.x=mouse.x;W.y=mouse.y;
   if(sp>1.5){W.dir=Math.atan2(dy,dx);W.dirT=frame;}const moving=W.swing&&W.dirT!==undefined&&frame-W.dirT<8;   // several steps run per screen frame and the mouse moves in only one of them: keep the swing going through the others
