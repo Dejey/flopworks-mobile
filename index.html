@@ -571,6 +571,8 @@ const CHARS={
   col:{skin:'#e9b98a',shirt:'#f4f6fb',pants:'#2f5d8a',shoe:'#1c1c22'},face:'normal'},
  chef:{name:'Chef',tag:'Cook',desc:'Nobody goes hungry near him. He brings a hot plate of food to anyone who is hurt, or who just has not eaten in a while: it heals them, cheers them up and never makes them fat. With nobody to feed, he tastes his own cooking.',scale:1.04,mass:1.05,speed:2.4,jump:10,str:.95,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.8,fire:.6,shock:1},special:'serve',spName:'Serve',spCd:600,
   col:{skin:'#e3ad80',shirt:'#f6f4ee',pants:'#3b3b44',shoe:'#1c1c22'},face:'normal'},
+ mechanic:{name:'Mechanic',tag:'Inventor',desc:'Built Bolt in a garage and keeps him running. Walks over and repairs Bolt, or any robot, when it is damaged, even putting a wrecked one back together. In a fight: a heavy wrench.',scale:1.02,mass:1.1,speed:2.3,jump:10,str:1.15,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.85,fire:.8,shock:.6},special:'wrench',spName:'Wrench',spCd:300,
+  col:{skin:'#d9a176',shirt:'#c9ced8',pants:'#3d5f86',shoe:'#3a2a1e'},face:'normal'},   /* Bolt's creator (the user asked): a grey tee under blue overalls, a backwards cap with goggles */
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
  chief:{name:'Chief',tag:'Firefighter',desc:'Runs straight at anything burning and sprays it out with foam: dummies, crates, fires on the ground. Fire does not scare him and barely hurts him.',role:'fire',scale:1.05,thick:1.1,mass:1.2,speed:2.5,jump:10,str:1.1,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:125,tear:3,gib:.4,res:{impact:.8,fire:.3,shock:1},special:'hose',spName:'Foam burst',spCd:240,
@@ -581,7 +583,7 @@ const CHARS={
   col:{skin:'#f4f6fb',shirt:'#f4f6fb',pants:'#e3e8f2',shoe:'#8a94a8'},joint:'#ff7a45',face:'normal'},
 };
 // resting pulse, body fluid, its colour, how fast it leaks when a limb comes off
-const VIT={bob:[70,'Blood','#d83a3a',1],redbob:[70,'Blood','#d83a3a',1],brick:[58,'Blood','#d83a3a',1],noodle:[82,'Blood','#d83a3a',1],bolt:[0,'Oil','#15151a',.6],shade:[64,'Blood','#d83a3a',1],puff:[92,'Air','#ffffff',1.5],bones:[0,null,null,0],jelly:[48,'Goo','#3fbf63',1],zed:[0,'Blood','#4d6b24',.7],frost:[0,'Slush','#bfe3ff',.8],ember:[96,'Magma','#ff8a2a',1],spike:[0,'Sap','#9be56a',.7],boo:[0,'Ectoplasm','#c9d4ff',.5],astro:[68,'Blood','#d83a3a',1],medic:[72,'Blood','#d83a3a',1],chef:[74,'Blood','#d83a3a',1],cop:[74,'Blood','#d83a3a',1],chief:[70,'Blood','#d83a3a',1],human:[72,'Blood','#d83a3a',1]};
+const VIT={bob:[70,'Blood','#d83a3a',1],redbob:[70,'Blood','#d83a3a',1],brick:[58,'Blood','#d83a3a',1],noodle:[82,'Blood','#d83a3a',1],bolt:[0,'Oil','#15151a',.6],shade:[64,'Blood','#d83a3a',1],puff:[92,'Air','#ffffff',1.5],bones:[0,null,null,0],jelly:[48,'Goo','#3fbf63',1],zed:[0,'Blood','#4d6b24',.7],frost:[0,'Slush','#bfe3ff',.8],ember:[96,'Magma','#ff8a2a',1],spike:[0,'Sap','#9be56a',.7],boo:[0,'Ectoplasm','#c9d4ff',.5],astro:[68,'Blood','#d83a3a',1],medic:[72,'Blood','#d83a3a',1],chef:[74,'Blood','#d83a3a',1],mechanic:[72,'Blood','#d83a3a',1],cop:[74,'Blood','#d83a3a',1],chief:[70,'Blood','#d83a3a',1],human:[72,'Blood','#d83a3a',1]};
 /* head under the sand: no air. It holds its breath for a few seconds, then starts to suffocate (the same slow damage as drowning) and passes out. Dig it out, or pull it clear, and it breathes again. */
 function sandChoke(b){b.sandT=frame;b.air=Math.max(0,b.air-.3);if(b.air<=0)damage(b,.22);
   if(b.t%24===0){const hd=b.pts[HEAD];part(hd.x+rnd(-6,6),hd.y-hd.r,rnd(-.5,.5),-rnd(.6,1.4),rnd(20,34),rnd(2,3.5),'#e8c27a',{type:1,g:.04});}
@@ -1086,7 +1088,7 @@ function hurtThem(b,o){return !!(o.hurtBy&&o.hurtBy.has(b.id));}                
    Friends and lovers never hurt each other and come to each other's help; enemies go for each other on sight; lovers seek
    each other out, hold hands, hug, kiss, hand over flowers, worry when the other is hurt, get jealous, dance along, and grieve. A team colour still comes first: two on opposing teams fight whatever they are to each other. */
 let REL={},RELN=0,RELC=0,BONDN=0;                                    /* RELN: how many relationships there are in all (RELC from the creator, BONDN made with Cupid or Feud); nothing below runs while it is 0 */
-const RELBUILT=[['bob','redbob','friend']];   /* relationships that come with the game: Bob and Red Bob are friends (the user asked) */
+const RELBUILT=[['bob','redbob','friend'],['mechanic','bolt','friend']];   // (and the Mechanic and the robot he built)   /* relationships that come with the game: Bob and Red Bob are friends (the user asked) */
 function relBuild(){REL={};RELC=0;for(const r of RELBUILT){REL[r[0]+'|'+r[1]]=REL[r[1]+'|'+r[0]]=r[2];RELC++;}for(const d of customs)for(const r of d.rel||[]){const o=r.id==='__self'?d.id:r.id;if(!CHARS[o]||CHARS[o].hidden||!CHARS[d.id])continue;REL[d.id+'|'+o]=r.k;REL[o+'|'+d.id]=r.k;RELC++;}RELN=RELC+BONDN;}
 function relKind(a,b){return RELN?(a.bond===b&&!b.remove?a.bondK:REL[a.cid+'|'+b.cid]):undefined;}
 function relGood(a,b){const k=relKind(a,b);return k==='friend'||k==='love';}
@@ -1202,7 +1204,7 @@ function boltZedThink(b,I){
   A.t++;
   if(A.ph==='charge'){I.mv=0;I.jump=false;b.facing=z.pts[HIP].x>=hip.x?1:-1;
     if(A.t===35){const st=nearestRag(b,o=>o!==z&&o.cid!=='bolt'&&bzFree(o)&&!undeadKin(o)&&Math.abs(o.pts[HIP].x-hip.x)<700&&Math.abs(o.pts[HIP].y-hip.y)<260);   // anyone about to step in?
-      if(st){A.stopper=st;st.bzStop={b,until:frame+220};if(st.soc.partner)endChat(st);st.atk=null;bubble(st,pick(BZSHOUT),100);st.reactCd=160;}else{A.alone=true;A.plea=55;}}
+      if(st){A.stopper=st;st.bzStop={b,until:frame+220};if(st.soc.partner)endChat(st);st.atk=null;bubble(st,st.cid==='mechanic'?pick(['Bolt! I did not build you to zap friends!','Bolt, STOP! Power that down right now!']):pick(BZSHOUT),100);st.reactCd=160;}else{A.alone=true;A.plea=55;}}
     if(A.stopper&&(!bzOk(A.stopper)||!A.stopper.bzStop)&&!A.told){A.stopper=null;A.alone=true;A.plea=A.t+12;}   // whoever was coming was stopped on the way: Zed speaks up after all
     if(A.stopper&&!A.told&&A.t>=80&&(Math.abs(A.stopper.pts[HIP].x-hip.x)<105||A.t>=125)){A.told=A.t;bubble(A.stopper,pick(BZWHY).split('{z}').join(z.C.name),115);A.stopper.reactCd=160;}
     if(A.alone&&A.t===A.plea){z.bzPlead=frame+130;z.bzPleadTo=b;if(z.soc.partner)endChat(z);bubble(z,pick(BZPLEA),115);z.reactCd=160;}
@@ -1214,6 +1216,43 @@ function drawBoltCharge(g,b){const A=b.bz;if(!A||b.dead)return;const hd=b.pts[HE
   if(A.ph==='charge'){for(let i=0;i<3;i++){const a=frame*.25+i*2.1,rr=(16-12*((frame*.05+i*.33)%1))*u;g.fillStyle='rgba(255,120,100,'+(.5*k).toFixed(3)+')';g.beginPath();g.arc(ex+Math.cos(a)*rr,ey+Math.sin(a)*rr,1.3*u,0,6.3);g.fill();}   // sparks drawn in to the eye
     if(k>.4&&A.z&&!A.z.remove){const q=A.z.pts[NECK];g.globalCompositeOperation='source-over';g.strokeStyle='rgba(255,60,60,'+((.2+.35*k)*fl).toFixed(3)+')';g.lineWidth=1.2;g.setLineDash([4,5]);g.beginPath();g.moveTo(ex,ey);g.lineTo(q.rx,q.ry);g.stroke();g.setLineDash([]);g.fillStyle='rgba(255,60,60,.8)';g.beginPath();g.arc(q.rx,q.ry,2.2,0,6.3);g.fill();}}   // the aim, on Zed
   g.restore();}
+/* the Mechanic (Bolt's creator): walks over to a damaged robot (Bolt, or a custom with the robot face or Bolt's body), kneels and fixes it with a wrench, sparks flying:
+   full health and any missing part back; a wrecked one is rebuilt (revived). Now and then Bolt and the Mechanic say hello */
+const MECHFIX=['Hold still, {v}. Just a loose bolt.','Let me tighten that up, {v}.','Who did this to you, {v}?','Easy, {v}. I have got my wrench.'],MECHWAKE=['Come on, {v}… I built you, I can fix you.','Not on my watch, {v}. Rebooting you now.'],
+  MECHDONE=['Good as new!','There. Purring like a kitten.','All fixed!'],BOLTTHANK=['SYSTEMS RESTORED. THANK YOU, CREATOR.','REPAIRS COMPLETE. YOU ARE THE BEST, {m}.'],ROBOTTHANK=['Thanks!','I feel brand new!'],
+  MECHHI=[['CREATOR DETECTED. HELLO, {m}.','There is my favourite robot!'],['STATUS: HAPPY TO SEE YOU, {m}.','Keeping your joints oiled, Bolt?'],['{m}, MY OIL LEVEL IS LOW.','Again? I just topped you up!']];
+function isRobot(o){return o.kind==='ragdoll'&&(o.cid==='bolt'||o.C.base==='bolt'||o.C.face==='robot');}
+function mechLife(b,I){if(b===possessed||b.dead||b.out||b.sleep>0||b.held||b.frozen>0||b.cuffT>frame||b.zombie||b.liqType){b.mech=null;return;}
+  if(!(b.mode==='stand'||isWalk(b)||b.mode==='dance')||b.grudge||b.aid||b.cpr||b.bzStop){b.mech=null;return;}
+  const hip=b.pts[HIP];let A=b.mech;
+  if(!A){if((b.t+b.id*11)%30||b.mechCd>frame)return;let best=null,bs=1e9;
+    for(const o of bodies){if(o===b||!isRobot(o)||o.remove||o.held||o.liqType||o.zombie||rivals(b,o)||(!o.dead&&o.mode==='fight'))continue;if(!(o.dead||o.hp<o.maxHp*.9||limbsMissing(o)))continue;
+      const c=o.pts[HIP],d=Math.abs(c.x-hip.x);if(d>800||Math.abs(c.y-hip.y)>220)continue;const sc=d-(o.dead?300:0);if(sc<bs){bs=sc;best=o;}}   // a wrecked one first, then the nearest
+    if(best){A=b.mech={o:best,t:0,walk:0,said:false};if(b.soc.partner)endChat(b);}
+    else{if((b.t+b.id*7)%1500===0&&reactOn&&b.reactCd<=0&&!b.bubble){const bo=nearestRag(b,o=>o.cid==='bolt'&&!o.dead&&!o.bubble&&!o.bz&&o.mode!=='fight'&&Math.abs(o.pts[HIP].x-hip.x)<320&&Math.abs(o.pts[HIP].y-hip.y)<150);
+      if(bo){const L=pick(MECHHI);bubble(bo,L[0].split('{m}').join(b.C.name.toUpperCase()),100);bo.reactCd=150;b.sayLater={t:70,line:L[1],force:true};b.reactCd=150;}}return;}}   // hello, now and then
+  const o=A.o;if(o.remove||o.held||o.liqType||(!o.dead&&o.mode==='fight')||(!o.dead&&o.hp>=o.maxHp*.995&&!limbsMissing(o))){b.mech=null;b.mechCd=frame+120;return;}
+  const oh=o.pts[HIP],dx=oh.x-hip.x,d=Math.abs(dx);b.facing=dx>=0?1:-1;
+  if(!A.said&&reactOn){A.said=true;bubble(b,pick(o.dead?MECHWAKE:MECHFIX).split('{v}').join(o.C.name),100);b.reactCd=120;}
+  if(d>58*b.sc){I.mv=Math.sign(dx);I.speedMul=Math.max(I.speedMul||1,1.25);if(++A.walk>700){b.mech=null;b.mechCd=frame+300;}return;}
+  const wx=oh.x-b.facing*4,wy=Math.min(oh.y,o.pts[NECK].y+10)-4;I.mv=0;I.jump=false;I.kneel=o.dead||oh.y>hip.y+10||o.balance<.5;I.arms='five';I.fx=wx;I.fy=wy;I.fmv=6;b.wrenchShow=frame+4;
+  (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;   // no bumping while he works
+  if(A.t%9===0){sparks(wx,wy,4,'#ffd24a',4);sfx('click',.5);}A.t++;
+  if(A.t>=100){if(o.dead)revive(o);else{o.hp=o.maxHp;o.bleed=0;if(limbsMissing(o))regrowLimbs(o);}const h=o.pts[HEAD];say(h.x,h.y-46,'REPAIRED!','#7df0ff',15);sfx('heal',.6);
+    bubble(b,pick(MECHDONE),90);b.reactCd=120;if(o!==possessed)o.sayLater={t:50,line:(o.cid==='bolt'?pick(BOLTTHANK):pick(ROBOTTHANK)).split('{m}').join(b.C.name.toUpperCase()),force:true};b.mech=null;b.mechCd=frame+180;}}
+/* Ember and Frost (the user asked): they keep a little apart, stepping away when they get close (not while either is fighting, and never far), and Ember's flame melts
+   any part of Frost that touches or comes right up against him: the part heats up, and Frost's own melting (meltStep) takes it from there: steam, shrinking, a puddle */
+const EFAWAY={ember:['You are making me chilly, Frost.','A little space, please.','Brr. Too cold over here.'],frost:['Too warm over here!','Do not come any closer, Ember!','I am not melting today, thank you.']};
+function emberFrostThink(b,I){if(b.cid!=='ember'&&b.cid!=='frost')return;const P=b.pts,hip=P[HIP];
+  if(b.cid==='ember'&&!b.dead&&!b.remove&&!(b.wet>60)&&(b.flame===undefined?1:b.flame)>.15){const fl=b.flame===undefined?1:b.flame;   // his heat
+    for(const o of bodies){if(o.cid!=='frost'||o.remove||o.kind!=='ragdoll'||warded(o)||Math.abs(o.pts[HIP].x-hip.x)>160||Math.abs(o.pts[HIP].y-hip.y)>200)continue;
+      for(const p of o.pts){if(p.gone||!p.att)continue;let dmin=1e9;for(const q of P){if(q.gone||!q.att)continue;const d=hyp(p.x-q.x,p.y-q.y)-p.r-q.r;if(d<dmin)dmin=d;}
+        if(dmin<16){p.heat=Math.min(1.5,(p.heat||0)+.05*fl);if(Math.random()<.06)wisp(p.x+rnd(-4,4),p.y-p.r);}}}}
+  if(b===possessed||b.dead||b.out||b.held||b.sleep>0||b.frozen>0||b.balance<.5||b.mode==='fight'||b.grudge||b.atk||b.bz||b.bzStop||b.aid||b.mech||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'||b.mode==='run'))return;
+  const o=nearestRag(b,x=>x.cid===(b.cid==='ember'?'frost':'ember')&&!x.dead&&!x.remove&&Math.abs(x.pts[HIP].y-hip.y)<120&&Math.abs(x.pts[HIP].x-hip.x)<160);if(!o||o.mode==='fight'||o.grudge)return;   // not while either of them is fighting
+  const dx=o.pts[HIP].x-hip.x,d=Math.abs(dx),dir=Math.sign(dx)||1;
+  if(d<120){I.mv=-dir*.75;if(reactOn&&b.reactCd<=0&&!b.bubble&&!(b.efSaid>frame)&&Math.random()<.02){bubble(b,pick(EFAWAY[b.cid]),85);b.reactCd=120;b.efSaid=frame+900;}}   // too close: a few steps away
+  else if(d<150&&I.mv&&Math.sign(I.mv)===dir)I.mv=0;}   // and no wandering back in (but no further than that: they stay nearby)
 function chiliFly(C){const p=C.pts[0];if(frame%3===0)wisp(p.x,p.y-6);if(p.hit||p.gr||p.in)chiliSplash(C,null);}   // steaming as it flies; it splashes on the floor, a wall or in liquid
 function chiliHit(C,o){if(C.remove||o===C.owner||o.kind==='anchor'||o.chili)return;chiliSplash(C,o);}
 const CHILIOW=['HOT HOT HOT!','My face! Soup!','Ow! Spicy!','That is boiling!','Who throws soup?!'];
@@ -1771,7 +1810,7 @@ function tkEnd(b,thrown){const K=b.tk,o=K.o;b.tk=null;if(o.tkBy===b)o.tkBy=null;
   for(const p of o.pts)if(!p.pin){p.px=p.x-dx;p.py=p.y-dy;}
   if(o.kind==='ragdoll'){tumbleStart(o);o.tumbleDmg=0;o.hitGuard=0;o.tkT=frame+110;damage(o,6);if(!o.dead)react(o,'thrown',null,true);}else o.tkShot={by:b,t:frame+34};   // (o.tkT: thrown by telekinesis. What it hits in the next couple of seconds hurts in full, not as a tumble's knocks do)
   sfx('whoosh',1.1);ring(c[0],c[1],60,TKCOL,14,5);const h=b.pts[HEAD];say(h.x,h.y-34,'THROW!','#7df0ff',15);}
-function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,spook:210,jet:340,broccoli:130,serve:380,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
+function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,spook:210,jet:340,broccoli:130,serve:380,wrench:a+34,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
 /* ---- several special moves on one character (customs) ----
    C.specials: the list, when a custom has more than one (C.special is then the first). hasSp: does it have this one (for the always-on ones: Flight,
    Ultra Instinct). curSp: the move a dummy has up next (b.spSel, an index into the list). spNext: move on to the next (in Possess), or to any (in a fight). */
@@ -2067,6 +2106,10 @@ function special(b,t,player){
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||rivals(b,o)||hurtThem(b,o)||o.grudge===b||b.grudge===o)continue;const c=o.pts[HIP];if(hyp(c.x-hip.x,c.y-hip.y)>150)continue;const fr=o.hp/o.maxHp;if(fr<bf){bf=fr;best=o;}}
       best.hp=Math.min(best.maxHp,best.hp+best.maxHp*.25);best.pain=Math.max(0,best.pain-20);const q=best.pts[HEAD];for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),'#6fe38c',{type:1,g:-.01});
       b.brocShow=frame+40;sfx('bite',.4);lbl(best===b?'Broccoli break!':'Broccoli for '+best.C.name+'!');break;}
+    case 'wrench':{const o=t&&t.kind==='ragdoll'&&t!==b&&!t.dead?t:null;b.wrenchShow=frame+22;
+      if(o&&isRobot(o)&&!rivals(b,o)&&(allies(b,o)||o.cid==='bolt')){o.hp=Math.min(o.maxHp,o.hp+o.maxHp*.35);sparks(o.pts[NECK].x,o.pts[NECK].y,8,'#ffd24a',4);sfx('click',.8);lbl('Quick fix!');break;}   // a robot on his side: a quick fix
+      if(o&&!allies(b,o)){const q=o.pts[NECK],dx=q.x-head.x,dy=q.y-head.y,dd=hyp(dx,dy)||1;if(dd<specialRange(b)+30&&!warded(o)){const k=7/Math.sqrt(o.ms);for(const p of o.pts)if(!p.pin){p.px-=dx/dd*k;p.py-=dy/dd*k*.4+1.5;}damage(o,16);o.stun=Math.max(o.stun,32);provoke(o,b);beatUp(b,o,16);hurtPart(o.pts[HEAD],.25);sparks(q.x,q.y,8,'#dfe7ff',5);sfx('thud',1);shake=Math.max(shake,2);}lbl('WRENCH!');break;}   // otherwise: a good whack with it
+      lbl('Wrench');break;}
     case 'serve':if(t&&t.kind==='ragdoll'&&t!==b&&!t.dead&&!allies(b,t)&&(b.mode==='fight'||b.grudge===t||t.grudge===b)){b.facing=t.pts[HIP].x>=hip.x?1:-1;chiliThrow(b,t);b.chefShow=frame+10;lbl('Boiling chili!');break;}   /* in a fight: boiling chili soup instead of a meal */
     {let best=b,bf=b.hp/b.maxHp;                                                    // a plate for whoever nearby is worst off, himself included (no fatter for it)
       for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||rivals(b,o)||hurtThem(b,o)||o.grudge===b||b.grudge===o)continue;const c=o.pts[HIP];if(hyp(c.x-hip.x,c.y-hip.y)>150)continue;const fr=o.hp/o.maxHp;if(fr<bf){bf=fr;best=o;}}
@@ -2224,7 +2267,7 @@ function aidDone(o){return o.dead||o.remove||!aidWound(o);}
 function canAid(b){return !b.dead&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk;}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
 function aidOk(b,o,busy){
-  if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||o.burn>0||o.frozen>0||o.shock>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.fearOf===b||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidBy!==b&&o.aidT>=frame-3))return false;
+  if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||(b.cid==='mechanic'&&isRobot(o))||o.burn>0||o.frozen>0||o.shock>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.fearOf===b||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidBy!==b&&o.aidT>=frame-3))return false;
   const a=b.pts[HIP],c=o.pts[HIP];return busy?Math.abs(c.x-a.x)<540&&Math.abs(c.y-a.y)<120:Math.abs(c.x-a.x)<(b.C.nice?950:460)&&Math.abs(c.y-a.y)<(b.C.nice?140:75)&&hyp(c.x-c.px,c.y-c.py)<3;}   /* busy: already on the job, so a wobble or a nudge from the helping hand does not call it off */
 /* how badly a body part is hurt: bruising, open wounds, burns, and the bleeding end where a limb came off */
 function woundOf(o,p){let v=p.bruise+p.gore*1.5+(p.burnt||0)*1.2;if(o.bleed>0)for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(st.cut&&(st.p.att?st.p:st.q)===p){v+=1;break;}}return v;}
@@ -2507,10 +2550,10 @@ const QA=[['How is your day going?',['Not bad. Nobody has thrown me yet.','Great
   puff:['Careful with sharp things near me.','I feel light today.','I floated here by accident.','One pin and it is all over.'],bones:['I have a bone to pick with gravity.','I fall apart under pressure.','No skin off my back.','I am all bones, no secrets.'],
   jelly:['I bounce back from anything.','Poke me. Go on.','I am ninety percent wobble.','Slime time is all the time.'],frost:['Is it warm in here?','Stay frosty.','I do not do summer.','Fire and I do not get along.'],
   ember:['Is it hot in here, or is it just me?','I light up every room.','Water? No thank you.','I am on fire today. As always.'],spike:['No hugs. For your own good.','I am a little prickly today.','I only need a drink once a month.','Mind the spikes.'],
-  boo:['Boo! …Did I scare you?','I try to walk through walls. It rarely works.','Being a ghost is not so bad.','I have not slept in a hundred years.'],chef:['Nobody leaves my kitchen hungry.','I can smell when someone is hungry.','Salt fixes most things.','Taste is everything.'],medic:['Have you had your broccoli today?','Stretch before you get thrown.','Bend your knees when you land.','Drink water. Not the green stuff.'],
+  boo:['Boo! …Did I scare you?','I try to walk through walls. It rarely works.','Being a ghost is not so bad.','I have not slept in a hundred years.'],mechanic:['I built Bolt in my garage.','Every bolt in Bolt, I tightened myself.','If it is broken, I can fix it.','Smells like motor oil. Lovely.'],chef:['Nobody leaves my kitchen hungry.','I can smell when someone is hungry.','Salt fixes most things.','Taste is everything.'],medic:['Have you had your broccoli today?','Stretch before you get thrown.','Bend your knees when you land.','Drink water. Not the green stuff.'],
   cop:['Keep it civil, everyone.','No fighting on my watch.','I have my eye on this arena.','Move along. Nothing to see.'],chief:['Smell smoke? Tell me first.','Never play with lava.','Stop, drop and roll.','I have put out more fires than you have seen.'],
   human:['I just came here for a job interview.','Am I the only one who needs lunch?','Do any of you pay rent?','I am just a normal guy. I think.'],astro:['Gravity is so heavy down here.','I miss the stars.','Mission control would not believe this place.','My suit keeps the acid out.']};
-function oldPals(a,b){return (a.cid==='bob'&&b.cid==='redbob')||(a.cid==='redbob'&&b.cid==='bob');}   /* Bob and Red Bob are best friends from the start (the user asked) */
+function oldPals(a,b){const p=(x,y)=>(a.cid===x&&b.cid===y)||(a.cid===y&&b.cid===x);return p('bob','redbob')||p('mechanic','bolt');}   /* (and the Mechanic and Bolt: he built him) */   /* Bob and Red Bob are best friends from the start (the user asked) */
 function metN(a,b){const n=(a.soc.met&&a.soc.met[b.id])||0;return oldPals(a,b)?Math.max(n,5):n;}
 const BESTHI={bob:['Red Bob! My best buddy!','There you are, Red Bob!','Red Bob! Just who I wanted to see.','Hey, partner!'],redbob:['Bob! My favourite copy.','Hey Bob. Still the second-best Bob, I see.','There is my best friend. Hi, Bob.','Bob! Miss me?']},
   BOBTORED=['Ha! Love you too, Red Bob.','Sure, Red Bob. Sure.','Lucky you are my best friend, Red Bob.','Says the Bob who fell over twice today.'];
@@ -2771,7 +2814,7 @@ const MODES={
 const DANCESTART=['Ooh, I love this song!','Finally, music!','Time to dance!','Watch and learn!'],
   DANCESOLO=['Check out these moves!','Uh! Yeah!','Can not stop, will not stop!','This is my jam!','Watch this one!','Feel the beat!','I could do this all day.','Who needs a dance floor?'],
   DANCEMOVE=['Hands in the air!','Disco time!','Beep boop. Robot mode.','Side to side!'],       // one per dance move
-  DANCECHAR={bob:['Dummies can dance too!','Crash test? More like dance test.'],redbob:['Red dummies dance faster!','Crash test? More like dance test.'],brick:['I am surprisingly graceful.','Heavy, but light on my toes.'],noodle:['Noodle arms, activate!','So bendy!'],bolt:['EXECUTING DANCE.EXE','Groove subroutine engaged.'],
+  DANCECHAR={mechanic:['Dancing like a well-oiled machine!','Bolt taught me this one. Well, I programmed it.'],chef:['Dancing works up an appetite!','A little spice in my step!'],bob:['Dummies can dance too!','Crash test? More like dance test.'],redbob:['Red dummies dance faster!','Crash test? More like dance test.'],brick:['I am surprisingly graceful.','Heavy, but light on my toes.'],noodle:['Noodle arms, activate!','So bendy!'],bolt:['EXECUTING DANCE.EXE','Groove subroutine engaged.'],
     shade:['A ninja dances in silence. Mostly.','Stealth shuffle!'],puff:['Light on my feet!','Float like a balloon!'],bones:['Rattle them bones!','No body? No problem!'],jelly:['Wobble wobble!','Jiggle it!'],zed:['Braaains… and beats!','Even the dead can dance.','Do the monster shuffle!'],
     frost:['Cool moves only!','Do not make me melt!'],ember:['Too hot to handle!','This floor is on fire!'],spike:['Careful, I am a prickly dancer!','Stay sharp!'],boo:['Boo-gie time!','Doing the monster mash!'],astro:['Moonwalk time!','One small step, one giant shuffle!'],medic:['Dancing is good for the heart!','Doctor\'s orders: dance!'],cop:['Dancing on duty. Do not tell anyone.','Hands up! And wave them about.'],chief:['Stop, drop and rock and roll!','This dance floor is fireproof.'],human:['I only know two moves.','Nobody is watching, right?']},
   DANCEDUO=['Nice moves, {v}!','In sync, {v}!','Dance battle, {v}?','Go {v}, go {v}!'],DUOREPLY=['You too!','You are on!','Try to keep up!','Yeah!'],
@@ -3129,7 +3172,7 @@ function ragThink(b){
   if(b.fat>0){I.speedMul*=1/(1+.13*b.fat);if(b.fat>=2&&I.mv)I.lean+=Math.sin(b.t*.28)*1.5*b.fat;}
   if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy)cprThink(b,I);else b.cpr=null;}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
-  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);teamHealThink(b,I);boltZedThink(b,I);
+  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
     if(b.t%170===0)react(b,(grab&&grab.b===b)||(tele&&tele.b===b)?'lifted':'grabbed');}
@@ -5603,7 +5646,7 @@ function applyMode(m){
 
 /* ============================== main step ============================== */
 function step(){
-  frame++;if(powerCd>0)powerCd--;
+  frame++;if(pausePourShown){pausePourShown=false;setInfo('<b>Playing again</b>: it pours now.');}   // (the paused note goes once time runs again)if(powerCd>0)powerCd--;
   if(cur.step)cur.step();
   if(MID.on)midStep();
   if(grab&&cur!==TOOLS.grab&&cur!==TOOLS.brute){grab.b.held=false;grab=null;}
@@ -5637,8 +5680,9 @@ function step(){
 // What still runs while paused: dragging (Grab and Telekinesis move things and pose ragdolls in place), cooldowns,
 // and the tidy-up after erasing or cutting. Click tools (rope, weld, pin, blade, walls, props, spawn...) never needed time to pass.
 let pauseT=0;   /* frames spent paused. (The hanging spine, nerves and cloth used to count frame+pauseT and sway in pause; now they keep to game time and hold still, as the user asked) */
+let pausePourSaid=false,pausePourShown=false;
 function pausedStep(){
-  pauseT++;if(powerCd>0)powerCd--;if(fx.some(e=>e.type==='slash'||e.type==='cres'))fx=fx.filter(e=>(e.type!=='slash'&&e.type!=='cres')||--e.life>0);   /* the blade's flashes fade with time stopped too (they only aged in the running game, so a paused swipe left its white lines on screen) */
+  pauseT++;if(mouse.down&&mouse.inside&&cur&&/\bpour\(/.test(String(cur.step||''))){if(!pausePourSaid){pausePourSaid=true;pausePourShown=true;setInfo('<b>The game is paused</b>, so nothing pours. Press <b>Play</b> and it flows.');say(mouse.x,mouse.y-22,'Paused','#ffd24a',14);sfx('click',.6);}}else if(!mouse.down)pausePourSaid=false;   /* a liquid poured while paused: say why nothing comes out (the user saw the water not come out) */if(powerCd>0)powerCd--;if(fx.some(e=>e.type==='slash'||e.type==='cres'))fx=fx.filter(e=>(e.type!=='slash'&&e.type!=='cres')||--e.life>0);   /* the blade's flashes fade with time stopped too (they only aged in the running game, so a paused swipe left its white lines on screen) */
   if(cur===TOOLS.brute&&grab&&grab===cur.p&&!cur.done&&hyp(mouse.x-cur.sx,mouse.y-cur.sy)>BRUTEPULL){cur.done=true;if(bruteRip(grab,mouse.x-cur.sx,mouse.y-cur.sy)&&!onBody(grab))grab.b.held=false;}   /* Brute Force works with time stopped too: its pull was only looked at in the running game, so paused it just dragged the dummy about */
   const drag=grab?grab.b:tele?tele.b:null;
   if(drag&&drag.remove){if(grab){grab.b.held=false;grab=null;}if(tele){tele.b.held=false;tele=null;}}
@@ -5835,9 +5879,10 @@ function hatPath(g,b,hd){const id=b.C.headOf||b.cid;if(!HATS.has(id))return;cons
   else if(id==='medic'){cap(-2*u,1.02);R(f*r*.2,-3.4*u,f*r*1.05,2.6*u);}
   else if(id==='noodle'){cap(-2*u,1.02);g.moveTo(3.2*u,-r-3*u);g.arc(0,-r-3*u,3.2*u,0,6.3);}
   else if(id==='human'){cap(-2*u,1.02);}
+  else if(id==='mechanic'){cap(-2.4*u,1.03);R(-f*r*.35,-3.4*u,-f*r*.95,2.2*u);}
   else if(id==='chef'){R(-r*.86,-r*1.04,r*1.72,r*.54);for(const [cx,cy,cr] of [[-r*.48,-r*1.24,r*.5],[r*.48,-r*1.24,r*.5],[0,-r*1.5,r*.6]]){g.moveTo(cx+cr,cy);g.arc(cx,cy,cr,0,2*PI);}}
   g.restore();}
-const HATS=new Set(['cop','chief','medic','noodle','human','chef']);
+const HATS=new Set(['cop','chief','medic','noodle','human','chef','mechanic']);
 /* a tint laid over a head and whatever is worn on it, in one go; a sliced head keeps its slices (the same cuts drawHead makes), so nothing is tinted where the head is gone */
 function headTint(g,b,hd,style){g.save();const cuts=hd.cuts;
   if(cuts){const r=hd.r,a=b.hang||0;g.translate(hd.rx,hd.ry);g.rotate(a);for(const c of cuts){const tx=-c.ny,ty=c.nx,B=r*8,ax=c.nx*c.d,ay=c.ny*c.d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-c.nx*B,ay-ty*B-c.ny*B);g.lineTo(ax+tx*B-c.nx*B,ay+ty*B-c.ny*B);g.closePath();g.clip();}g.rotate(-a);g.translate(-hd.rx,-hd.ry);}
@@ -5881,6 +5926,9 @@ function drawHead(g,b,x,y,ang){
         g.fillStyle='#ffffff';rr(g,cx-w/2,top,w,h,1.3*u);g.fill();g.fillStyle='rgba(0,0,0,.16)';g.fillRect(cx-w/2,top+1.35*u,w,.5*u);g.fillStyle='#c9ced8';g.fillRect(cx-.9*u,top+.9*u,1.8*u,1.2*u);   /* the white case with its lid line and clasp, */
         g.fillStyle='#d8343a';g.fillRect(cx-.75*u,top+2.35*u,1.5*u,3.2*u);g.fillRect(cx-1.6*u,top+3.2*u,3.2*u,1.5*u);}break;   /* and a red cross on it */
     case 'chef':{g.fillStyle='#f6f4ee';g.fillRect(-r*.86,-r*1.04,r*1.72,r*.54);for(const [cx,cy,cr] of [[-r*.48,-r*1.24,r*.5],[r*.48,-r*1.24,r*.5],[0,-r*1.5,r*.6]]){g.beginPath();g.arc(cx,cy,cr,0,6.3);g.fill();}g.fillStyle='rgba(0,0,0,.07)';g.fillRect(-r*.86,-r*.62,r*1.72,r*.1);break;}   // a chef's toque: a band, and a puffed top
+    case 'mechanic':g.fillStyle='#d9622b';g.beginPath();g.arc(0,-2.4*u,r*1.03,PI,2*PI);g.closePath();g.fill();g.fillStyle='#a8461c';g.fillRect(-f*r*.35,-3.4*u,-f*r*.95,2.2*u);   // a cap worn backwards: the peak sticks out behind
+      g.fillStyle='#39414f';g.fillRect(-r*.2,-r*.86,r*1.05*f,r*.14);for(const k of [.12,.5]){g.fillStyle='#39414f';g.beginPath();g.arc(f*r*k,-r*.8,r*.2,0,6.3);g.fill();g.fillStyle='#8fd0ff';g.beginPath();g.arc(f*r*k,-r*.8,r*.13,0,6.3);g.fill();}   // goggles pushed up on the cap
+      g.fillStyle='rgba(40,30,25,.35)';g.beginPath();g.ellipse(-f*r*.38,r*.3,r*.2,r*.1,.3,0,6.3);g.fill();break;   // and a smear of grease on the cheek
     case 'cop':g.fillStyle='#1b2f57';g.beginPath();g.arc(0,-2.4*u,r*1.04,PI,2*PI);g.closePath();g.fill();                       // peaked cap: crown, dark band and peak, a gold badge
       g.fillStyle='#0e1322';g.fillRect(-r*1.04,-4.4*u,r*2.08,2.4*u);g.fillRect(f*r*.25,-3.7*u,f*r*1.12,2.2*u);g.fillStyle='#ffd24a';g.beginPath();g.arc(f*r*.38,-r*.66,2.2*u,0,6.3);g.fill();break;
     case 'chief':g.fillStyle='#c62828';g.beginPath();g.arc(0,-2*u,r*1.08,PI,2*PI);g.closePath();g.fill();g.fillRect(-f*r*1.5,-3.8*u,f*r*2.8,2.9*u);   // fire helmet: red, with a brim that is long at the back, and a brass shield on the front
@@ -5933,7 +5981,7 @@ function drawBelly(g,b){
   g.restore();}
 /* the neckline: the shirt's round top drawn again over the bottom of the neck, then the neck coming out of a small U-shaped opening with a darker hem round it.
    Only where there is a shirt to see (shirt and skin differ), and not on a painted body (it has its own collar), a bare skeleton, or a cut neck or chest. */
-const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human','chef']);   // the built-in characters that wear a shirt or a coat
+const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human','chef','mechanic']);   // the built-in characters that wear a shirt or a coat
 function nkU(g,k,ex){const at=(t,v)=>[k.ox+k.nx*t-k.ux*v,k.oy+k.ny*t-k.uy*v];let p=at(k.hw+ex,-ex-1);g.moveTo(p[0],p[1]);   // the outline of the neck opening (ex: that much bigger all round)
   for(let i=0;i<=14;i++){const q=i/14*PI;p=at((k.hw+ex)*Math.cos(q),(k.dep+ex)*Math.sin(q));g.lineTo(p[0],p[1]);}p=at(-k.hw-ex,-ex-1);g.lineTo(p[0],p[1]);}
 function hasCollar(b){const S=b.sticks,sp=S[SP],sn=S[SN],hd=b.pts[HEAD],pal=b.pal;   /* only those who wear a top get a collar (the user asked): no collar on a robot, a balloon, a snowman, a slime and so on */
@@ -6077,6 +6125,8 @@ function drawRag(g,b){
     else if(b.cid==='ember'){g.fillStyle=b.dead?'rgba(96,90,94,.8)':'rgba(255,224,102,'+(.2+.6*(b.flame===undefined?1:b.flame)).toFixed(2)+')';g.beginPath();g.ellipse(L*.55,0,L*.24,w*.2,0,0,6.3);g.fill();}
     else if(b.cid==='spike'){g.strokeStyle='rgba(20,70,35,.45)';g.lineWidth=1.5*b.sc;g.beginPath();g.moveTo(L*.08,-w*.17);g.lineTo(L*.92,-w*.17);g.moveTo(L*.08,w*.17);g.lineTo(L*.92,w*.17);g.stroke();
       g.strokeStyle='#e9ffd0';g.lineWidth=1.1*b.sc;g.beginPath();for(let i=0;i<4;i++){const x=L*(.18+i*.2);g.moveTo(x,-w*.48);g.lineTo(x+2*b.sc,-w*.5-4*b.sc);g.moveTo(x,w*.48);g.lineTo(x+2*b.sc,w*.5+4*b.sc);}g.stroke();}
+    else if(b.cid==='mechanic'){const OV='#3d5f86';g.fillStyle=OV;g.fillRect(L*.36,-w*.38,L*.4,w*.76);g.fillRect(L*.74,-w*.34,L*.27,w*.14);g.fillRect(L*.74,w*.2,L*.27,w*.14);g.fillRect(0,-w*.52,L*.38,w*1.04);   // overalls: the bib, its two straps, the trousers part up to the waist
+      g.fillStyle='#2c4766';g.fillRect(L*.44,-w*.16,L*.15,w*.32);g.fillStyle='#e0b341';for(const yy of [-.27,.27]){g.beginPath();g.arc(L*.72,yy*w,Math.max(.9,w*.07),0,6.3);g.fill();}}   // a bib pocket and two brass buttons
     else if(b.cid==='chef'){g.fillStyle='#2a2a30';for(const yy of [-.2,.2])for(let i=0;i<3;i++){g.beginPath();g.arc(L*(.48+i*.15),yy*w,Math.max(.8,w*.055),0,6.3);g.fill();}}   // a chef's jacket: two rows of buttons
     else if(b.cid==='medic'){g.fillStyle='#d8343a';g.fillRect(L*.5,-w*.09,L*.28,w*.18);g.fillRect(L*.6,-w*.26,L*.08,w*.52);}
     else if(b.cid==='cop'){g.fillStyle='#0e1322';g.fillRect(L*.03,-w*.5,L*.1,w);g.fillStyle='#ffd24a';g.fillRect(L*.065,-w*.12,L*.035,w*.24);g.beginPath();g.arc(L*.7,b.facing*w*.16,w*.11,0,6.3);g.fill();}   // belt with a buckle, badge on the chest
@@ -6107,6 +6157,8 @@ function drawRag(g,b){
     if(FC&&hd.gore>.05){const n0=at(b.facing*3*u,3*u),n1=at(b.facing*3.4*u,(6+hd.gore*5)*u);g.globalAlpha=Math.min(1,hd.gore*1.2);g.strokeStyle=FC;g.lineWidth=2*u;g.lineCap='round';g.beginPath();g.moveTo(n0[0],n0[1]);g.lineTo(n1[0],n1[1]);g.stroke();g.globalAlpha=GA;}}                                                              // a bleeding nose
   {const nc=nkClip(g,b,ARM[1-back][0]);arm(1-back,false);if(nc)g.restore();}if(b.gun)drawHeldGun(g,b,1-back,S[ARM[1-back][1]].skel?BN:pal.skin);
   if(b.rot>.35){g.fillStyle='#14140f';for(let i=0;i<4;i++){const q=P[i===0?HEAD:i===1?HIP:i===2?NECK:KL];if(q.gone||!q.att)continue;const a=b.t*.11+i*2.1;g.beginPath();g.arc(q.rx+Math.cos(a*1.7+i)*17,q.ry-11+Math.sin(a*2.3+i)*9,1.5,0,6.3);g.fill();}}
+  if(b.wrenchShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx,h.ry);g.rotate(-b.facing*.55);g.strokeStyle='#9aa6b8';g.lineWidth=2.6*u;g.lineCap='round';g.beginPath();g.moveTo(0,4*u);g.lineTo(0,-8.5*u);g.stroke();
+    g.fillStyle='#9aa6b8';g.fillRect(-3.4*u,-10.6*u,6.8*u,2.8*u);g.fillRect(-3.4*u,-14.4*u,2.2*u,4.6*u);g.fillRect(1.2*u,-14.4*u,2.2*u,4.6*u);g.restore();}   // a spanner: handle and open jaw
   if(b.chefShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*3*u,h.ry-2*u);   /* the Chef's plate: a hot meal, steaming */
     g.fillStyle='#f4f6fb';g.beginPath();g.ellipse(0,0,7*u,2*u,0,0,6.3);g.fill();g.fillStyle='#c9833a';g.beginPath();g.ellipse(0,-.8*u,4.6*u,3*u,0,PI,2*PI);g.fill();
     g.fillStyle='#e8a23c';g.beginPath();g.arc(-1.4*u,-2.6*u,1.2*u,0,6.3);g.fill();g.beginPath();g.arc(1.6*u,-2.2*u,1*u,0,6.3);g.fill();g.fillStyle='#4fae5a';g.beginPath();g.arc(.2*u,-3.4*u,.8*u,0,6.3);g.fill();
