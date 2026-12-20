@@ -2771,7 +2771,7 @@ function setMode(b,m){
   if(m==='possess'){if(possessed&&possessed!==b&&possessed.mode==='possess'){possessed.mode='stand';possessFreed(possessed);}if(possessed!==b){possessed=b;possessPanic(b,true);}}
   else if(possessed===b){possessed=null;possessFreed(b);}
   if(m==='zombie'){if(!b.zombie){b.zombie=true;b.infect=1;repal(b);}}
-  else if(b.zombie&&b.cid!=='zed'){b.zombie=false;b.infect=0;repal(b);}
+  /* (another mode no longer cures a zombie: it stays one and does that mode, a dancing zombie say. The user asked. An Antidote or Heal cures it; Zombify sends it back to shambling) */
   if(social&&!b.dead&&m!==b.mode){if(m==='dance'){if(Math.random()<.6)b.sayLater={t:(8+Math.random()*45)|0,line:customLine(b,'dance')||pick(DANCESTART)};b.danceT=rnd(170,320);}else if(b.mode==='dance'&&m!=='possess'&&Math.random()<.5)b.sayLater={t:6,line:customLine(b,'dancestop')||pick(DANCESTOP)};}
   b.mode=m;b.atk=null;b.ai.tm=0;b.ai.pdir=0;b.grudge=null;b.calmMode=null;b.rage=0;if(b.soc.partner)endChat(b);if(b.grip)releaseGrip(b);
 }
@@ -5379,7 +5379,8 @@ Object.assign(POWERS,{
   cupid:Object.assign({name:'Cupid',icon:'💘',desc:'Click one ragdoll, then another: they fall in love. They stop fighting, stay close, stand up for each other and grieve. Click one of a couple on its own to break them up.'},bondPower('love','#ff6b9a','In love with…','♥','It is over.')),
   feud:Object.assign({name:'Feud',icon:'💢',desc:'Click one ragdoll, then another: they become sworn enemies and go for each other on sight. Click one of the two on its own to end it.'},bondPower('enemy','#ff5a5a','Enemy of…','ENEMIES!','Truce.')),
   zombie:{name:'Zombify',short:'Zombie',icon:'🧟',desc:'Click a ragdoll to turn it into a zombie.',
-    down(){const b=ragAt();if(!b||b.zombie||b.shield>0||!canRise(b))return;const h=b.pts[b.pts[HEAD].att?HEAD:NECK];zombify(b);ring(h.x,h.y,50,'#9be56a',16,4);sfx('spook',.8);witness(h.x,h.y,'seeZombie',b,null,b.C.name,'gasp');}},
+    down(){const b=ragAt();if(b&&b.zombie&&b.mode!=='zombie'&&!b.dead){setMode(b,'zombie');if(selected===b)syncModeUI();const h=b.pts[HEAD];ring(h.x,h.y,40,'#9be56a',14,3);sfx('spook',.6);return;}   /* a zombie doing something else: back to shambling after the living */
+    if(!b||b.zombie||b.shield>0||!canRise(b))return;const h=b.pts[b.pts[HEAD].att?HEAD:NECK];zombify(b);ring(h.x,h.y,50,'#9be56a',16,4);sfx('spook',.8);witness(h.x,h.y,'seeZombie',b,null,b.C.name,'gasp');}},
 });
 /* ---- potions ----
    Click a dummy with one and it drinks it: a bottle to its lips, a glug, and the effect is permanent (b.pot[kind] is the frame it wears off: Infinity). The Heal power takes every potion off again.
