@@ -5536,7 +5536,7 @@ function speechMood(t){t=String(t||'').toLowerCase();for(const q of SAYMOOD)if(q
 function sayMood(b){const B=b.bubble;if(B.md===undefined)B.md=speechMood(B.t);return B.md||(b.C.temper?temperMood(b):'talk');}   // worked out once for each speech bubble
 function moodOf(b){
   if(b.dead)return 'dead';if(b.frozen>0)return 'frozen';if(b.sleep>0)return 'sleep';
-  if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b.out||b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';
+  if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b===possessed)return 'possessed';   /* possessed: its own face, glowing eyes (the user asked) */if(b.out||b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';
   const r=b.react,fo=b.fearOf;
   if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
@@ -5549,8 +5549,14 @@ function moodOf(b){
   if(sore)return sore;if(b.mode==='dance'||(b.aidBy&&b.aidT>=frame-3)||b.xa==='wave'||b.fanT>frame||b.jam>0||b.loveT>=frame-3||(b.cheerT>frame&&!b.C.mean))return 'happy';
   if(b.C.temper)return temperMood(b);                            /* a custom character's temperament, when nothing else is going on */
   return b.C.face==='angry'||b.C.mean?'grumpy':b.C.nice?'happy':'neutral';}                    // a nice one wears a smile
-function drawFace(g,b,C,r,u,f,ex,ey){
-  const m=moodOf(b),mm=b.C.custom&&b.bubble&&m!=='laugh'&&m===sayMood(b)?'talk':m,/* mm: what the mouth is doing. A custom character keeps its temperament's eyes and brows while it talks, and only the mouth moves */ink='#1a1a22',sp=4.3*u,L=ex-sp,Rr=ex+sp,t=b.t,blink=t%170<6,wob=Math.abs(Math.sin(t*.35)),face=C.face;
+/* the possessed face: whatever face it has, its eyes glow the possess colour, blank and pulsing, laid over the eyes of every kind of face */
+function drawFace(g,b,C,r,u,f,ex,ey){drawFace0(g,b,C,r,u,f,ex,ey);if(moodOf(b)!=='possessed')return;const face=C.face,sp=4.3*u,big=face==='big'||face==='cute';
+  const E=face==='robot'?[[ex-4.25*u,-2*u],[ex+4.25*u,-2*u]]:face==='ghost'?[[ex-4.3*u,ey],[ex+4.3*u,ey]]:face==='skull'?[[ex-sp-.1*u,ey],[ex+sp+.1*u,ey]]:[[ex-sp,ey],[ex+sp,ey]];
+  const k=(face==='skull'||face==='ghost'||big?1.35:1)*u,pulse=.55+.25*Math.sin(b.t*.18);
+  for(const [x,y] of E){g.fillStyle='rgba(125,240,255,'+(.28*pulse).toFixed(3)+')';g.beginPath();g.arc(x,y,4.4*k,0,6.3);g.fill();   // the glow
+    g.fillStyle=face==='robot'?'#7df0ff':'#1a1a22';g.beginPath();g.arc(x,y,2.5*k,0,6.3);g.fill();g.fillStyle='#7df0ff';g.beginPath();g.arc(x,y,1.95*k,0,6.3);g.fill();g.fillStyle='#e9feff';g.beginPath();g.arc(x,y,.85*k,0,6.3);g.fill();}}   // a blank, glowing eye
+function drawFace0(g,b,C,r,u,f,ex,ey){
+  const m0=moodOf(b),m=m0==='possessed'?'focus':m0,   /* possessed: drawn blank (a flat mouth), then the glowing eyes go over it */mm=b.C.custom&&b.bubble&&m!=='laugh'&&m===sayMood(b)?'talk':m,/* mm: what the mouth is doing. A custom character keeps its temperament's eyes and brows while it talks, and only the mouth moves */ink='#1a1a22',sp=4.3*u,L=ex-sp,Rr=ex+sp,t=b.t,blink=t%170<6,wob=Math.abs(Math.sin(t*.35)),face=C.face;
   const seg=(a)=>{g.beginPath();for(let i=0;i<a.length;i+=4){g.moveTo(a[i],a[i+1]);g.lineTo(a[i+2],a[i+3]);}g.stroke();};
   const chev=(x,y,d,w)=>{g.beginPath();g.moveTo(x-d*w,y-w);g.lineTo(x+d*w*.8,y);g.lineTo(x-d*w,y+w);g.stroke();};                 // > or <
   const arcUp=(x,y,w)=>{g.beginPath();g.arc(x,y+w*.45,w,1.15*PI,1.85*PI);g.stroke();};                                      // ^ a laughing eye
