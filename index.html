@@ -3002,7 +3002,8 @@ function setArrestOn(v){arrestOn=v;$('setArrest').checked=v;try{localStorage.set
 function isFighting(o){if(o.mode!=='fight')return false;const g=o.grudge,t=o.atk&&o.atk.target;if((g&&g.zombie)||(t&&t.zombie))return false;return !!o.atk||o.atkCd>0||!!g||!!(o.gun&&o.gun.aim>=frame-40);}
 /* an officer in Fight mode whose nearest opponent is another officer: that is a real fight (the user asked why the police could not attack each other). Whoever lands the first blow is demoted on the spot. */
 function copVsCop(b){const t=nearestRag(b,o=>!o.dead&&!allies(b,o)&&!(o.cuffT>frame)&&!(o.tasedT>frame)&&!potOn(o,'invis'));return !!t&&t.C.role==='police';}
-function roleCalm(b){return (b.mode==='stand'||isWalk(b)||b.mode==='dance'||(b.mode==='fight'&&b.C.role==='police'))&&!b.held&&!b.swim&&!(b.sleep>0)&&!b.zombie&&!(b.cuffT>frame)&&!b.medic&&!(b.callT>0);}
+/* (a Cop in Fight mode used to keep arresting; now he just fights, and arrests only when calm: the user asked) */
+function roleCalm(b){return (b.mode==='stand'||isWalk(b)||b.mode==='dance')&&!b.held&&!b.swim&&!(b.sleep>0)&&!b.zombie&&!(b.cuffT>frame)&&!b.medic&&!(b.callT>0);}
 function roleThink(b,I){const r=b.C.role;
   if(!roleCalm(b)||(r!=='fire'&&b.burn>0)){b.cop=null;b.ff=null;return;}
   if(r==='police'&&arrestOn&&b.copHit){const h=b.copHit;if(b.balance>.15&&!h.dead&&!h.remove&&!h.zombie&&!(h.cuffT>frame)&&!(h.tasedT>frame))taser(b,h);}   // whoever hits an officer gets the taser at once, even from the floor
@@ -3101,7 +3102,7 @@ function emberFlame(b){const hd=b.pts[HEAD],was=b.flame===undefined?1:b.flame,up
   b.flame=f;
   if(f>.6&&!b.dead&&frame%5===0&&!hd.in&&!hd.gone&&hd.att)addFlame(hd.x+rnd(-5,5)*b.sc,hd.y-hd.r*.8,rnd(-.3,.3),-rnd(.6,1.4)*up,rnd(6,10)*b.sc,rnd(10,18));}
 function ragThink(b){
-  if(b.demote){demote(b);if(b.remove)return;}if(b.pot)potionStep(b);if(b.xarm||potOn(b,'xarms'))xarmStep(b);if(b.regrowing)regrowStep(b);if(b.pot||b.pois>0)poisonTint(b);
+  b.demote=false;   /* Cops are never demoted any more (the user asked): one who hits another Cop first stays a Cop */if(b.pot)potionStep(b);if(b.xarm||potOn(b,'xarms'))xarmStep(b);if(b.regrowing)regrowStep(b);if(b.pot||b.pois>0)poisonTint(b);
   b.fs=b.fs===undefined?b.facing:Math.abs(b.facing-b.fs)<.03?b.facing:b.fs+(b.facing-b.fs)*.2;                            // which way it is facing, eased: -1 to 1 through 0 as it turns (used when Smooth turning is on)
   const P=b.pts,C=b.C;b.t++;vitals(b);b.balloons=b.balloonN||0;b.balloonN=0;if(b.balloons>=5){if(!b.floatSaid&&!b.dead){b.floatSaid=true;react(b,'floating',null,true);}}else b.floatSaid=false;if(b.grip)gripCheck(b);if(b.reactCd>0)b.reactCd--;if(b.sayLater&&--b.sayLater.t<=0){if(!b.dead&&(b.balance>.5||b.sayLater.force)&&b!==possessed&&b.frozen<=0&&!(b.sleep>0)){bubble(b,b.sayLater.line,100);b.reactCd=Math.max(b.reactCd,60);}b.sayLater=null;}if(b.hitGuard>0)b.hitGuard--;if(b.bubble&&--b.bubble.life<=0)b.bubble=null;
   if(b.fat>0)bellyStep(b);if(b.fat>0&&b.burn>0)fatBurn(b);
@@ -3126,7 +3127,7 @@ function ragThink(b){
   if(b.tumble){const slow=P[HIP].rs<1.5&&(b.held||P.some(p=>p.gr||p.hit||p.bump));b.tumbleT=slow?b.tumbleT+1:0;
     if(b.tumbleT>14||b.swim||++b.tumble>(gravity?900:240)){b.tumble=0;b.tumbleT=0;}else b.balance=0;}
   const I={mv:0,jump:false,crouch:false,arms:'idle',speedMul:1,lean:0};
-  b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(b.mode==='fight'&&b.C.role==='police'&&arrestOn&&b!==possessed&&!b.cvc){b.grudge=null;b.atk=null;MODES.walk.think(b,I);}   /* an officer told to fight stays on duty: it patrols and arrests instead of brawling */
+  b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(false){}   /* (an officer told to fight used to patrol and arrest instead; now he fights like anyone, and arrests only when calm: the user asked) */
   else if(M.think&&b.mode!=='limp')M.think(b,I);if(RELN&&b!==possessed&&b.mode!=='limp')relThink(b,I);if(b.partyTo!==undefined)partyWalk(b,I);if(b.C.nice&&b!==possessed)niceThink(b);if(b.C.mean&&b!==possessed)meanThink(b,I);traumaThink(b,I);if(b.tk)tkStep(b,I);
   if(b.C.role&&b!==possessed&&b.mode!=='limp'&&!b.cvc)roleThink(b,I);if(b.cuffT)cuffThink(b,I);if(b.zombie&&!P[HEAD].att)zHeadThink(b,I);else if(b.headCarry)b.headCarry=false;if(hasSp(b.C,'ui'))uiThink(b,I);if(b.anime)animeStep(b,I);if(b.atk&&b.atk.spark&&frame%2===0){const h=P[b.atk.side?HR:HL],a=rnd(0,6.2832),d=rnd(14,26);part(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,-Math.cos(a)*2.4,-Math.sin(a)*2.4,9,rnd(1.5,2.8),pick(['#ff2a3a','#ff7a8a','#b0001c']),{type:1,g:0});}if(b.impale)impaleStep(b,I);if(b.impaledBy&&(b.impaledBy.remove||!b.impaledBy.impale||b.impaledBy.impale.o!==b))b.impaledBy=null;if(b.auraT>frame&&!b.dead&&frame%3===0)part(P[HIP].x+rnd(-14,14),P[HIP].y+rnd(-34,20),rnd(-.3,.3),-rnd(1.5,3.2),rnd(12,20),rnd(1.5,3),pick(['#ffe066','#fff3b0','#ffb62e']),{type:1,g:-.04});
   if(b.drinkT>frame){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*7*s;I.fy=P[HEAD].y+6*s;I.fmv=8;}                                    // bottle to its lips
