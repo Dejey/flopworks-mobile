@@ -2894,11 +2894,11 @@ function copVsCop(b){const t=nearestRag(b,o=>!o.dead&&!allies(b,o)&&!(o.cuffT>fr
 function roleCalm(b){return (b.mode==='stand'||isWalk(b)||b.mode==='dance'||(b.mode==='fight'&&b.C.role==='police'))&&!b.held&&!b.swim&&!(b.sleep>0)&&!b.zombie&&!(b.cuffT>frame)&&!b.medic&&!(b.callT>0);}
 function roleThink(b,I){const r=b.C.role;
   if(!roleCalm(b)||(r!=='fire'&&b.burn>0)){b.cop=null;b.ff=null;return;}
-  if(r==='police'&&arrestOn&&b.copHit){const h=b.copHit;if(b.balance>.15&&!h.dead&&!h.remove&&!h.zombie&&h!==possessed&&!(h.cuffT>frame)&&!(h.tasedT>frame))taser(b,h);}   // whoever hits an officer gets the taser at once, even from the floor
+  if(r==='police'&&arrestOn&&b.copHit){const h=b.copHit;if(b.balance>.15&&!h.dead&&!h.remove&&!h.zombie&&!(h.cuffT>frame)&&!(h.tasedT>frame))taser(b,h);}   // whoever hits an officer gets the taser at once, even from the floor
   if(b.balance<.7)return;                                                                              // knocked about: it picks the job up again once it is on its feet
   if(r==='police'){if(arrestOn)copThink(b,I);else b.cop=null;}else if(r==='fire')fireFight(b,I);}
 function copThink(b,I){const hip=b.pts[HIP];let A=b.cop;
-  if(b.copHit){const h=b.copHit;b.copHit=null;if(!h.dead&&!h.remove&&!h.zombie&&h!==possessed&&!(h.cuffT>frame)&&(!A||A.o!==h)){if(A){if(!(h.tasedT>frame))taser(b,h);}else{A=b.cop={o:h,st:'chase',t:0,walk:0,zap:0};if(b.soc.partner)endChat(b);}}}   // whoever just hit the officer comes first
+  if(b.copHit){const h=b.copHit;b.copHit=null;if(!h.dead&&!h.remove&&!h.zombie&&!(h.cuffT>frame)&&(!A||A.o!==h)){if(A){if(!(h.tasedT>frame))taser(b,h);}else{A=b.cop={o:h,st:'chase',t:0,walk:0,zap:0};if(b.soc.partner)endChat(b);}}}   // whoever just hit the officer comes first
   if(!A&&reactOn&&b.reactCd<=0&&!b.bubble&&(b.t+b.id*17)%60===0&&!(b.copTauntT>frame)){                 // nothing to do: a word for whoever is sitting there in handcuffs
     const o=nearestRag(b,x=>x.cuffT>frame+60&&!x.dead&&Math.abs(x.pts[HIP].x-hip.x)<300&&Math.abs(x.pts[HIP].y-hip.y)<130);
     if(o){b.copTauntT=frame+rnd(240,400);b.facing=o.pts[HIP].x>=hip.x?1:-1;if(b.soc.partner)endChat(b);bubble(b,customLine(b,'copinsult',o.C.name)||pick(COPINSULT).split('{v}').join(o.C.name),110);b.reactCd=120;
