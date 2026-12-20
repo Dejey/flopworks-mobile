@@ -5588,6 +5588,7 @@ const SAYMOOD=[
 ];
 function speechMood(t){t=String(t||'').toLowerCase();for(const q of SAYMOOD)if(q[1].test(t))return q[0];return t.slice(-1)==='?'?'focus':null;}
 function sayMood(b){const B=b.bubble;if(B.md===undefined)B.md=speechMood(B.t);return B.md||(b.C.temper?temperMood(b):'talk');}   // worked out once for each speech bubble
+function eyeSore(b){const hd=b.pts[HEAD];if(!goreOn||!hd||hd.gone||b.sticks[SN].skel||isSkel(b))return null;return hd.bruise>.55?'pain':hd.bruise>.12?'sad':null;}   /* a black eye shows from .05 (the swollen cheek from .5), only with Blood and bruises on and never on a skull */
 function moodOf(b){
   if(b.dead)return 'dead';if(b.frozen>0)return 'frozen';if(b.sleep>0)return 'sleep';
   if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b===possessed)return 'possessed';   /* possessed: its own face, glowing eyes (the user asked) */if(b.out||b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';
@@ -5595,7 +5596,7 @@ function moodOf(b){
   if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
   if(b.mode==='fight'||b.grudge||b.rage>0||b.atk)return 'angry';if(b.smellT>frame&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return 'disgust';
-  const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':null;   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
+  const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':eyeSore(b);   /* (eyeSore: a black eye keeps it sad, or pained while badly swollen, until the bruise fades; the user asked) */   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
   if(sore&&!b.bubble&&!b.aid&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return sore;
   if(b.xl>=frame-4&&!sore)return 'laugh';if(b.broc&&!b.broc.o)return 'eat';
   if(b.aid||b.cpr||(b.medic&&b.medic.state==='work')||b.filmShow>=frame-2||b.callT>0)return 'focus';if(b.bubble)return b.C.custom?sayMood(b):'talk';/* a custom character's face goes with what it is saying; with nothing telling in the words, its temperament shows */
