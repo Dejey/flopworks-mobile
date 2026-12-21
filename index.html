@@ -1562,10 +1562,13 @@ function collideBodies(){
 function contactResponse(b){
   for(const p of b.pts){if(!p.hit||p.pin)continue;
     const vx=p.x-p.px,vy=p.y-p.py,vn0=p.vx0*p.nx+p.vy0*p.ny;let vn=vx*p.nx+vy*p.ny;
-    const f=1-b.fric,tx=(vx-vn*p.nx)*f,ty=(vy-vn*p.ny)*f;
+    const f=1-(b.kind==='ragdoll'&&p===b.pts[HEAD]&&b.sticks[SN].cut?b.fric*.1:b.fric),tx=(vx-vn*p.nx)*f,ty=(vy-vn*p.ny)*f;   // (a head on its own rolls like a ball: far less friction than a sliding body part)
     if(vn0<-2&&b.bounce>0){const want=-vn0*b.bounce;if(want>vn)vn=want;}
     p.px=p.x-(tx+vn*p.nx);p.py=p.y-(ty+vn*p.ny);}
 }
+/* a head on its own turns: it rolls along the ground like a ball (turning with its speed), and in the air keeps the spin it was flung with, which it slowly loses. (Its angle used to stay as it was when the neck was cut: it slid and flew without ever turning, the user saw) */
+function headSpin(b){const hd=b.pts[HEAD];if(hd.gone||hd.pin)return;const vx=hd.x-hd.px,vy=hd.y-hd.py,r=Math.max(3,hd.r),gr=hd.y>=groundBelow(hd.x,hd.y-r)-r-1.6&&Math.abs(vy)<2.5;
+  let w=b.hspin||0;if(gr)w+=(vx/r-w)*.55;else{w*=.996;if(Math.abs(vx)>4)w+=(vx/r*.35-w)*.03;}w=clamp(w,-.7,.7);if(Math.abs(w)<.002)w=0;b.hspin=w;b.hang=((b.hang||0)+w)%(2*PI);}
 function groundBelow(x,y,noCrates){let g=FLOOR;
   for(const w of walls){if(x<w.minx||x>w.maxx)continue;const dx=w.x2-w.x1;if(Math.abs(dx)<Math.abs(w.y2-w.y1)*.8)continue;const yy=w.y1+(x-w.x1)/dx*(w.y2-w.y1)-w.hw;if(yy>y-8&&yy<g)g=yy;}
   if(!noCrates)for(const b of bodies){if(b.kind!=='crate'||b.remove)continue;const c=b.pts[4],h=b.sticks[0].len*.5+9;if(Math.abs(x-c.x)<h){const yy=c.y-h;if(yy>y-8&&yy<g)g=yy;}}
@@ -5663,7 +5666,7 @@ function step(){
     for(const b of bodies)for(const p of b.pts)collideWorld(p);
   }
   stillHold();
-  for(const b of bodies){contactResponse(b);postBody(b);}
+  for(const b of bodies){contactResponse(b);postBody(b);if(b.kind==='ragdoll'&&b.sticks[SN].cut)headSpin(b);}
   gadgetStep();gizmoStep();ambStep();fluidStep();fireStep();flamesStep();
   // cleanup
   if(bodies.some(b=>b.remove)||links.some(l=>l.cut)){
