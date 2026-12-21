@@ -56,6 +56,7 @@ select.tb option{background:#18213a;color:#dfe7ff}
 #powers{right:0;border-left:1px solid #26304d}
 .panel h2{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;margin:2px 0 6px;text-align:center;color:#7f92c0;font-weight:700}
 #powers h2{color:#c79bff}
+.psearch{display:block;width:100%;box-sizing:border-box;margin:0 0 6px;padding:5px 8px;border-radius:7px;border:1px solid #2c3960;background:#111a30;color:#dfe7ff;font:inherit;font-size:12px;outline:none}.psearch:focus{border-color:#5a78c8}.psearch::placeholder{color:#6f82b4}.panel .nores{font-size:11px;color:#7f92c0;text-align:center;margin:8px 0;display:none}
 .panel h3{font-size:9px;letter-spacing:1.3px;text-transform:uppercase;color:#6f82b4;margin:8px 0 3px;font-weight:700;border-top:1px solid #1f2947;padding-top:5px}
 .panel h3:first-child{margin-top:0;border-top:0;padding-top:0}
 .flow{margin-top:6px;font-size:10px;color:#93a4cf}
@@ -6705,6 +6706,12 @@ function buildUI(){
       for(const id of ids){const t=set[id],e=document.createElement('button');e.className='ib';e.dataset.id=id;e.tabIndex=-1;e.title=t.name+' — '+t.desc;e.innerHTML=t.icon+'<small>'+(t.short||t.name)+'</small>';e.onclick=()=>{audioKick();pickTool(id);sfx('click');e.blur();};gr.appendChild(e);}
       if(name==='Liquids'){const box=document.createElement('div');box.className='flow';box.title='How much liquid pours out, and how strong the Zap stream is. You can also use the mouse wheel while a liquid or Zap is selected.';box.innerHTML='<label>Flow <b id="flowV"></b></label><input type="range" id="flow" min="1" max="10" step="1" tabindex="-1">';$(grid).appendChild(box);}}
   }
+  /* a search box at the top of Tools and of Powers (the user asked): only the buttons whose name matches stay, empty sections fold away; a section name shows the whole section. Enter picks the first one, Esc clears */
+  for(const [grid,set,word] of [['toolGrid',TOOLS,'tools'],['powerGrid',POWERS,'powers']]){const G=$(grid),inp=document.createElement('input'),none=document.createElement('div');inp.type='text';inp.className='psearch';inp.placeholder='Search '+word+'…';inp.setAttribute('aria-label','Search '+word);inp.spellcheck=false;none.className='nores';none.textContent='Nothing found';G.parentNode.insertBefore(inp,G);G.appendChild(none);
+    const apply=()=>{const q=inp.value.trim().toLowerCase();let first=null,any=false;for(const h of G.querySelectorAll('h3')){const gr=h.nextElementSibling,sec=h.textContent.toLowerCase(),secHit=q&&sec.includes(q);let vis=0;
+      for(const e of gr.querySelectorAll('.ib')){const t=set[e.dataset.id],hit=!q||secHit||(t.name+' '+(t.short||'')+' '+e.dataset.id).toLowerCase().includes(q);e.style.display=hit?'':'none';if(hit){vis++;if(!first)first=e;}}
+      h.style.display=gr.style.display=vis?'':'none';if(vis)any=true;const fl=gr.nextElementSibling;if(fl&&fl.classList.contains('flow'))fl.style.display=vis?'':'none';}none.style.display=any?'none':'block';return first;};
+    inp.addEventListener('input',apply);inp.addEventListener('keydown',e=>{if(e.key==='Escape'){inp.value='';apply();inp.blur();}else if(e.key==='Enter'){const f=apply();if(f){f.click();inp.blur();}}e.stopPropagation();});}
   $('flow').oninput=e=>setFlow(+e.target.value);$('flow').onchange=e=>e.target.blur();
   {let f=4;try{f=+localStorage.getItem('flopworksM.flow')||4;}catch(e){}setFlow(f);}
   for(const id in CHARS)if(!CHARS[id].hidden)charCard(id);
