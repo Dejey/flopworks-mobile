@@ -5756,6 +5756,7 @@ function moodOf(b){
   if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b===possessed)return 'possessed';   /* possessed: its own face, glowing eyes (the user asked) */if(b.out||b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';
   if(b.bz&&b.bz.ph==='charge')return 'angry';
   const r=b.react,fo=b.fearOf;
+  if(fo&&b.fearZ&&!fo.remove&&!fo.dead&&!b.held)return 'afraid';   /* afraid of a zombie: the afraid face the whole time, also while it runs far off or shouts (the user asked; it often showed a happy or talking face) */
   if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
   if(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge)return 'afraid';   /* near Zed: afraid, not startled (scared reads as surprise: the user asked for a real afraid face) */
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
