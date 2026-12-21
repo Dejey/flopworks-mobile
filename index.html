@@ -887,7 +887,7 @@ function destroyPart(b,i,acid){if(warded(b))return;                        /* ac
   let left=0;for(let k=0;k<=SHR;k++)if(!b.sticks[k].gone)left++;
   if(!left){if(acid)say(mx,my-20,'DISSOLVED','#b6ff5a',16);else{say(mx,my-20,'PASTE!','#ffb3c0',16);bloodBurst(b,mx,my,2.3);}removeBody(b);}                                  // nothing left of them but paste
 }
-function damage(b,amt){if(b.kind!=='ragdoll'||b.dead||!(amt>0)||b.shield>0||b.uiT>=frame)return;if(infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(amt>=1.5&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: a hit (not slow harm such as fire, acid or drowning) misses */b.hp-=amt;b.hurt=14;b.hurtShow=200;mayhem+=amt;b.pain=Math.min(100,b.pain+amt*1.6);if(amt>3&&b.sleep>0&&(b.sleep<300||frame-(b.sleepAt||0)>120))b.sleep=0;/* a real whack wakes a sleeper; slumping to the floor does not */if(amt>12)b.bleed+=.003*b.C.bleedK;if(b.hp<=0){if(potOn(b,'immortal'))b.hp=1;else kill(b);}}
+function damage(b,amt){if(b.kind!=='ragdoll'||b.dead||!(amt>0)||b.shield>0||b.uiT>=frame)return;if(infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(amt>=1.5&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: a hit (not slow harm such as fire, acid or drowning) misses */if(!potOn(b,'immortal'))b.hp-=amt;   /* immortal: it still feels it (pain, bleeding), but its health stays full (the user asked) */b.hurt=14;b.hurtShow=200;mayhem+=amt;b.pain=Math.min(100,b.pain+amt*1.6);if(amt>3&&b.sleep>0&&(b.sleep<300||frame-(b.sleepAt||0)>120))b.sleep=0;/* a real whack wakes a sleeper; slumping to the floor does not */if(amt>12)b.bleed+=.003*b.C.bleedK;if(b.hp<=0){if(potOn(b,'immortal'))b.hp=1;else kill(b);}}
 function kill(b){if(b.dead||warded(b)||potOn(b,'immortal'))return;b.dead=true;b.hp=0;b.balance=0;b.atk=null;kos++;mayhem+=50;const h=b.pts[HEAD];/* (the big red K.O. that floated up over a death is gone: the user asked) */witness(h.x,h.y,'seeKO',b,null,b.C.name,'gasp');
   if(b.infect>0&&!b.zombie&&canRise(b))b.rise=150;else if(riseOn&&!b.zombie&&canRise(b))b.rise=240;   /* the 'Dead rise' setting: anyone who dies with their head still on gets back up as a zombie four seconds later */
   if(b.cid==='puff'){b.deflate=80;sfx('pop');}
@@ -2879,7 +2879,7 @@ function vitals(b){
   for(const p of P){if(p.bruise>0)p.bruise=p.bruise<.02?0:p.bruise*.9998;if(p.gore>0)p.gore=p.gore<.02?0:p.gore*(b.wet>60?.985:.9996);}
   if(b.dead){b.pain=Math.max(0,b.pain-1);b.awake+=(0-b.awake)*.1;b.pulse+=(0-b.pulse)*.08;b.out=false;
     if(b.frozen>0)b.cold=Math.min(100,b.cold+2.5);else if(b.burn>0)b.cold=Math.max(0,b.cold-1.2);else b.cold+=(35-b.cold)*.004;return;}
-  if(b.blood<=0&&C.fluid&&!b.zombie){const hd=P[HEAD];say(hd.x,hd.y-48,C.fluid==='Blood'?'BLED OUT':'RAN OUT OF '+C.fluid.toUpperCase(),'#ff7a7a',14);kill(b);return;}
+  if(b.blood<=0&&C.fluid&&!b.zombie){kill(b);return;}   /* (no BLED OUT text over it any more: the user asked) */
   b.pain=Math.min(100,Math.max(0,b.pain-.07)+(b.shock>0?.8:0)+(b.burn>0?Math.min(.6,b.burn*.06)*Math.min(1,C.res.fire):0));
   if(b.frozen>0)b.cold=Math.min(100,b.cold+2.5);else if(b.burn>0)b.cold=Math.max(0,b.cold-1.2);else b.cold=Math.max(0,b.cold-.1);
   let tg=100-Math.min(60,Math.max(0,b.stun)*1.2)-Math.max(0,50-b.blood)*2-Math.max(0,b.pain-70)*.8-(b.air<=0?70:0);if(b.sleep>0)tg=Math.min(tg,25);
@@ -5545,6 +5545,7 @@ function potionStep(b){const T=b.pot,P=b.pts;let any=false;
       if(limbsMissing(b)){if((b.regrowT=(b.regrowT||0)+1)>=150){b.regrowT=0;regrowLimbs(b);}}else b.regrowT=0;}   // and a lost part grows back after two and a half seconds
     else if(k==='adren'){b.out=false;b.awake=Math.max(b.awake,100);b.pain=0;if(b.stun>10)b.stun=10;if(b.sleep>0)b.sleep=0;}
     else if(k==='virus'){if(b.zombie||potOn(b,'immortal')){T.virus=0;continue;}b.infect=Math.min(1,(b.infect||0)+(b.virusK||.0028));if(b.infect>=1){T.virus=0;zombify(b);}}   // the infection spreads over about two seconds, then it turns
+    else if(k==='immortal')b.hp=b.maxHp;   // (and whatever else lowers it, it is topped straight back up)
     else if(k==='fire'){if(b.burn>0)extinguish(b);for(const p of P){p.heat=0;p.fire=0;}}
     else if(k==='poison')damage(b,.12);
     else if(k==='jump'){if(b.t%150===0&&b.sup&&b.balance>.7&&b!==possessed&&!b.atk&&!b.soc.partner&&(b.mode==='stand'||isWalk(b)||b.mode==='dance'))b.hopNow=frame;}   // it cannot help bouncing now and then
