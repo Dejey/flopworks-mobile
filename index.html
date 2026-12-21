@@ -5483,7 +5483,8 @@ const POTIONS={
 /* the Skeleton potion: every part goes to bare bone (the same look acid leaves, st.skel; st.skelP marks the ones the potion did, so they can be put back) and the dummy carries on alive */
 function skelOn(b){if(b.cid==='jelly')return;for(const s of b.sticks)if(s.kind==='bone'&&!s.skel){s.skel=true;s.skelP=true;}}
 function skelOff(b){for(const s of b.sticks)if(s.skelP){s.skel=false;s.skelP=false;}}
-function syringeDown(k){const b=ragAt(44);if(!b){setInfo('Click a dummy to inject it.');return;}if(b.dead){const h=b.pts[HEAD];say(h.x,h.y-34,'Too late…','#93a4cf',13);return;}drink(b,k,false,true);}
+function raiseDead(b){if(!b.dead||b.zombie||b.remove||!canRise(b))return false;if(!(b.rise>0)){b.infect=1;b.rise=75;const h=b.pts[b.pts[HEAD].att?HEAD:NECK];say(h.x,h.y-34,'ZOMBIE VIRUS!',POTIONS.virus.col,14);ring(h.x,h.y,40,POTIONS.virus.col,14,3);sfx('spook',.5);}return true;}   /* the Zombie Virus on someone dead: they rise as a zombie a moment later (the user asked) */
+function syringeDown(k){const b=ragAt(44);if(!b){setInfo('Click a dummy to inject it.');return;}if(b.dead){if(k==='virus'&&raiseDead(b)){b.injT=frame+50;b.injCol=POTIONS.virus.col;sfx('click',1.2);return;}const h=b.pts[HEAD];say(h.x,h.y-34,'Too late…','#93a4cf',13);return;}drink(b,k,false,true);}
 function limbsMissing(b){const S=b.sticks,P=b.pts;if(S.length>SOFT+1)return true;for(let i=0;i<=SHR;i++){const t=S[i];if(t.cut||t.gone||t.subs||t.cuts)return true;}for(let i=0;i<=FR;i++)if(P[i].gone)return true;return !!P[HEAD].cuts;}
 /* Regeneration: whatever came off (cut, torn, smashed) is put back. The old piece melts away, and the new part grows out from the joint over a second or so (its sticks start short and lengthen) */
 const RGPAR=[NECK,HIP,NECK,NECK,EL,NECK,ER,HIP,KL,HIP,KR];   // each point's parent: where a missing one grows from
@@ -5550,7 +5551,7 @@ function throwPotion(k,x,y,vx,vy){if(flasks.length>=30)flasks.shift();flasks.pus
 function potionSplash(F){const P=POTIONS[F.k],x=F.x,y=F.y;sfx('snip',.9);sfx('pop',.6);ring(x,y,95,P.col,18,4);
   for(let i=0;i<26;i++){const a=rnd(0,6.283),v=rnd(1,6);part(x,y,Math.cos(a)*v,Math.sin(a)*v-1.5,rnd(26,48),rnd(4,9),P.col,{type:2,g:-.004,drag:.94});}
   for(let i=0;i<9;i++){const a=rnd(0,6.283),v=rnd(2,7);part(x,y,Math.cos(a)*v,Math.sin(a)*v-2,rnd(30,50),rnd(1.2,2.4),'#dff1ff',{g:.3});}                    // broken glass
-  for(const b of bodies){if(b.kind!=='ragdoll'||b.dead||b.remove||warded(b))continue;for(const p of b.pts)if(p.att&&!p.gone&&hyp(p.x-x,p.y-y)<95){drink(b,F.k,true);break;}}}
+  for(const b of bodies){if(b.kind!=='ragdoll'||b.remove||warded(b)||(b.dead&&F.k!=='virus'))continue;for(const p of b.pts)if(!p.gone&&(p.att||b.dead)&&hyp(p.x-x,p.y-y)<95){if(b.dead)raiseDead(b);else drink(b,F.k,true);break;}}}   // (the virus raises the dead it splashes, too)
 /* Infinity and the things that are not bodies (a thrown potion, a firework): o has x,y,vx,vy and is rad across. Near anyone whose Infinity is up, of either kind,
    it may close on them only a fraction of what is left each frame, so it slows and slows and never arrives; one that got inside is put back out. Both kinds:
    the special (infList, measured from the nearest part of the body) and the power (shList, measured from its capsule). Returns true while it is being held. */
@@ -5567,7 +5568,7 @@ function flasksStep(){for(let i=flasks.length-1;i>=0;i--){const F=flasks[i];F.t+
     if(hit){F.x=clamp(F.x,XL+4,XR-4);F.y=clamp(F.y,CEIL+4,FLOOR-5);potionSplash(F);flasks.splice(i,1);}}}
 function drawFlasks(g){for(const F of flasks){g.save();g.translate(F.x,F.y);g.rotate(F.rot);g.fillStyle='rgba(225,240,255,.9)';g.fillRect(-2,-13,4,7);g.fillStyle='#8a6a48';g.fillRect(-2.6,-15.2,5.2,2.6);g.fillStyle=POTIONS[F.k].col;g.beginPath();g.arc(0,-2,6,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.arc(-2,-4,1.8,0,6.3);g.fill();g.restore();}}
 /* the potion tools: press on a living dummy and it is handed the bottle and drinks; press anywhere else and you are holding one to throw: let go to drop it there, or drag first to throw it that way */
-function potionDown(k){const b=ragAt(44);if(b&&!b.dead){drink(b,k);return;}aim={x:mouse.x,y:mouse.y,pot:k};}
+function potionDown(k){const b=ragAt(44);if(b&&!b.dead){drink(b,k);return;}if(b&&b.dead&&k==='virus'&&raiseDead(b))return;   /* poured over someone dead */aim={x:mouse.x,y:mouse.y,pot:k};}
 function potionUp(){if(!aim||!aim.pot)return;let dx=mouse.x-aim.x,dy=mouse.y-aim.y;const d=hyp(dx,dy);if(d<8){dx=0;dy=0;}else{const sp=clamp(d*.11,4,24);dx=dx/d*sp;dy=dy/d*sp;}throwPotion(aim.pot,aim.x,aim.y,dx,dy);aim=null;}
 Object.assign(POWERS,{
   potRegen:{name:'Regen syringe',short:'Regen',icon:'💉',desc:'Click a dummy to inject it: from then on its health keeps climbing back, bleeding stops and bruises fade. Syringes last until you use Heal on the dummy.',down(){syringeDown('regen');}},
@@ -6202,7 +6203,7 @@ function drawRagOverlay(g,b){
   if(potOn(b,'immortal')&&!b.pts[HEAD].gone){const hd=b.pts[HEAD],s=b.sc*b.C.scale,hx=hd.rx,hy=hd.ry-hd.r-8*s+Math.sin(frame*.07+b.id)*1.3*s,rx=hd.r*.82,ry=hd.r*.27;   // immortal: a golden halo floating over its head
     g.strokeStyle='rgba(255,224,102,.3)';g.lineWidth=6.5*s;g.beginPath();g.ellipse(hx,hy,rx,ry,0,0,6.3);g.stroke();g.strokeStyle='#ffe066';g.lineWidth=2.4*s;g.beginPath();g.ellipse(hx,hy,rx,ry,0,0,6.3);g.stroke();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1*s;g.beginPath();g.ellipse(hx,hy,rx,ry,0,3.5,5.3);g.stroke();}
   if(b.bz)drawBoltCharge(g,b);
-  if(b.injT>frame&&!b.dead){const fr=Math.min(1,1-(b.injT-frame-8)/34),a=XARM[b.facing>0?1:0],p=b.pts[a[2]],n=b.pts[NECK],u=b.sc*b.C.scale*.9,vx=p.rx-n.rx,vy=p.ry-n.ry,L=hyp(vx,vy)||1;let nx=-vy/L,ny=vx/L;if(nx*b.facing<0){nx=-nx;ny=-ny;}   /* a syringe stuck in the near upper arm, the plunger going down */
+  if(b.injT>frame&&(!b.dead||b.rise>0)){const fr=Math.min(1,1-(b.injT-frame-8)/34),a=XARM[b.facing>0?1:0],p=b.pts[a[2]],n=b.pts[NECK],u=b.sc*b.C.scale*.9,vx=p.rx-n.rx,vy=p.ry-n.ry,L=hyp(vx,vy)||1;let nx=-vy/L,ny=vx/L;if(nx*b.facing<0){nx=-nx;ny=-ny;}   /* a syringe stuck in the near upper arm, the plunger going down */
     g.save();g.translate(lerp(n.rx,p.rx,.55),lerp(n.ry,p.ry,.55));g.rotate(Math.atan2(ny,nx)+PI);const k=Math.max(0,fr),lw=9*(1-k),rx=-7.6-lw;
     g.strokeStyle='#cfd6e6';g.lineWidth=.9*u;g.beginPath();g.moveTo(2*u,0);g.lineTo(-5*u,0);g.stroke();g.fillStyle='#8f9aae';g.fillRect(-6.6*u,-1.4*u,1.8*u,2.8*u);
     g.fillStyle='rgba(227,234,255,.92)';g.fillRect(-17*u,-2.6*u,10.4*u,5.2*u);g.fillStyle=b.injCol;g.fillRect(-7*u-lw*u,-1.9*u,lw*u,3.8*u);
