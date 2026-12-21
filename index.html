@@ -4357,6 +4357,7 @@ function drawDestroyFx(g){
   for(let k=gloveFx.length-1;k>=0;k--){const P=gloveFx[k],age=frame-P.f;if(age>15||age<0){gloveFx.splice(k,1);continue;}const e=age<4?age/4:age<8?1:1-(age-8)/7,L=150*e,gx=P.x+P.ux*L,gy=P.y+P.uy*L,nx=-P.uy,ny=P.ux;
     g.strokeStyle='#9aa6c0';g.lineWidth=3;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(P.x,P.y);for(let i=1;i<=10;i++){const t=i/10,o=i===10?0:(i%2?7:-7);g.lineTo(P.x+P.ux*L*t+nx*o,P.y+P.uy*L*t+ny*o);}g.stroke();
     g.save();g.translate(gx,gy);g.rotate(Math.atan2(P.uy,P.ux));g.fillStyle='#f2f5ff';rr(g,-10,-9,8,18,3);g.fill();g.fillStyle='#e5484d';rr(g,-4,-13,30,26,12);g.fill();rr(g,-2,-19,16,12,6);g.fill();g.fillStyle='rgba(255,255,255,.3)';rr(g,6,-8,14,4,2);g.fill();g.restore();}
+  if(curId==='magnet'&&mouse.down){const R=magnetR();g.save();g.globalAlpha=.22+.08*Math.sin(frame*.15);g.strokeStyle='#ff6a6a';g.lineWidth=2/zoom;g.setLineDash([10/zoom,8/zoom]);g.lineDashOffset=-frame*.6/zoom;g.beginPath();g.arc(mouse.x,mouse.y,R,0,6.2832);g.stroke();g.restore();}   /* the magnet's reach, while it is held */
   if(curId==='chainsaw'&&(mouse.down||mouse.inside)){const on=mouse.down,j=on?rnd(-1.2,1.2):0;g.save();g.translate(mouse.x+j,mouse.y+j);g.rotate(-.5);g.fillStyle='#3a4670';rr(g,-4,-6,34,12,6);g.fill();g.fillStyle='#c9d2e3';rr(g,-1,-3.5,28,7,3.5);g.fill();
     g.fillStyle='#1b2238';const off=on?(frame*2)%6:0;for(let k=0;k<6;k++){g.fillRect(-2+k*6-off+6,-7.5,2.4,2.4);g.fillRect(-2+k*6+off,5.2,2.4,2.4);}g.fillStyle='#ff9a3c';rr(g,-30,-10,28,20,5);g.fill();g.strokeStyle='#3a4670';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(-26,-10);g.lineTo(-26,-17);g.lineTo(-10,-17);g.lineTo(-10,-10);g.stroke();g.fillStyle='#1b2238';g.beginPath();g.arc(-16,0,3.4,0,6.3);g.fill();g.restore();}
 }
@@ -4870,9 +4871,9 @@ const TOOLS={
   mine:{name:'Mine',icon:'🧨',desc:'Click to drop a landmine, or drag to aim and let go to throw it. It arms after a moment (a thrown one once it has had time to land) and explodes when anything bumps it.',down(){aim={x:mouse.x,y:mouse.y};},up(){if(!aim)return;const b=makeMine(aim.x,aim.y);sfx('click');if(throwGo(b))b.arm=100;}},
   portal:{name:'Portal',icon:'🚪',desc:'Place two portals. Whatever enters one comes out of the other, keeping its speed.',down(){portals.push({x:mouse.x,y:mouse.y,col:''});if(portals.length>2)portals.shift();portals.forEach((P,i)=>P.col=i?'#ff9a3c':'#4ab8ff');sfx('click');}},
   magnet:{name:'Magnet',icon:'🧲',desc:'Hold to drag every loose object toward the cursor: crates, balls, bombs, mines, cannonballs. It pulls Bolt too, because he is made of steel.',
-    step(){if(!mouse.down)return;const R=440;for(const b of bodies){if(b.kind==='anchor'||(b.kind==='ragdoll'&&b.cid!=='bolt'))continue;
-        for(const p of b.pts){if(p.pin)continue;const dx=mouse.x-p.x,dy=mouse.y-p.y,d=hyp(dx,dy);if(d>R)continue;const f=.35+1.1*(1-d/R);p.px-=dx/(d||1)*f;p.py-=dy/(d||1)*f+gravity*b.grav*.7*(1-d/R);if(d<46){p.px=p.x-(p.x-p.px)*.8;p.py=p.y-(p.y-p.py)*.8;}}
-        if(b.kind==='ragdoll'){const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<R*.7)b.stun=Math.max(b.stun,8);}}
+    step(){if(!mouse.down)return;const R=magnetR();for(const b of bodies){if(b.kind==='anchor'||(b.kind==='ragdoll'&&b.cid!=='bolt'))continue;
+        for(const p of b.pts){if(p.pin)continue;const dx=mouse.x-p.x,dy=mouse.y-p.y,d=hyp(dx,dy);if(d>R)continue;const f=.45+1.1*(1-d/R);p.px-=dx/(d||1)*f;p.py-=dy/(d||1)*f-gravity*b.grav*(.85+.15*(1-d/R));   /* (it now cancels most of gravity anywhere in reach: it used to add it, so things far off only slid) */if(d<46){p.px=p.x-(p.x-p.px)*.8;p.py=p.y-(p.y-p.py)*.8;}}
+        if(b.kind==='ragdoll'){const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<R)b.stun=Math.max(b.stun,8);}}
       if(frame%3===0){const a=rnd(0,6.3),r=rnd(40,150);part(mouse.x+Math.cos(a)*r,mouse.y+Math.sin(a)*r,-Math.cos(a)*5,-Math.sin(a)*5,18,2,frame%6?'#ff5a5a':'#5a9cff',{type:1,g:0,drag:1});}}},
   extinguisher:{name:'Fire extinguisher',short:'Extinguish',icon:'🧯',desc:'Hold to spray foam, and drag to aim the jet (no drag: it sprays straight down). It puts out burning dummies, crates and fires on the floor, cools lava into rock and soaks whoever it hits.',
     down(){EXT.on=true;EXT.x=mouse.x;EXT.y=mouse.y;EXT.ux=0;EXT.uy=1;sfx('hiss',.4);},up(){EXT.on=false;},
@@ -5162,6 +5163,8 @@ function possessGun(b,I){                                        // you are driv
 }
 /* ---- dropped weapons: they fall, land and lie there for a while. They are only a picture: nobody can pick one up. ---- */
 let dropped=[];
+/* the magnet's reach: 440 at least, and more than half the view when zoomed out (on a phone the whole map is in view and the floor was out of reach of a finger in the middle) */
+function magnetR(){const vw=(cv.clientWidth||800)/(zoom||1),vh=(cv.clientHeight||600)/(zoom||1);return Math.max(440,.6*Math.max(vw,vh));}
 function dropGun(b){const A=b.gun;if(!A)return;const hs=gunHands(b)||[b.pts[HIP]];
   for(const h of hs){dropped.push({id:A.id,x:h.x,y:h.y,vx:(h.x-h.px)*.6+rnd(-1.2,1.2),vy:(h.y-h.py)*.6-rnd(1,2.5),ang:A.ang||0,va:rnd(-.25,.25),life:480,rest:false,sc:(GUNS[A.id].melee?1:.8)*b.sc});}
   if(dropped.length>30)dropped.splice(0,dropped.length-30);b.gun=null;}
@@ -5660,7 +5663,7 @@ function applyMode(m){
 
 /* ============================== main step ============================== */
 function step(){
-  frame++;if(pausePourShown){pausePourShown=false;setInfo('<b>Playing again</b>: it pours now.');}   // (the paused note goes once time runs again)if(powerCd>0)powerCd--;
+  frame++;if(pausePourShown){pausePourShown=false;setInfo('<b>Playing again</b>: it pours now.');}   /* (the paused note goes once time runs again) */if(powerCd>0)powerCd--;
   if(cur.step)cur.step();
   if(MID.on)midStep();
   if(grab&&cur!==TOOLS.grab&&cur!==TOOLS.brute){grab.b.held=false;grab=null;}
