@@ -572,7 +572,7 @@ const CHARS={
   col:{skin:'#e9b98a',shirt:'#f4f6fb',pants:'#2f5d8a',shoe:'#1c1c22'},face:'normal'},
  chef:{name:'Chef',tag:'Cook',desc:'Nobody goes hungry near him. He brings a hot plate of food to anyone who is hurt, or who just has not eaten in a while: it heals them, cheers them up and never makes them fat. With nobody to feed, he tastes his own cooking.',scale:1.04,mass:1.05,speed:2.4,jump:10,str:.95,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.8,fire:.6,shock:1},special:'serve',spName:'Serve',spCd:600,
   col:{skin:'#e3ad80',shirt:'#f6f4ee',pants:'#3b3b44',shoe:'#1c1c22'},face:'normal'},
- mechanic:{name:'Mechanic',tag:'Inventor',desc:'Built Bolt in a garage and keeps him running. Walks over and repairs Bolt, or any robot, when it is damaged, even putting a wrecked one back together. In a fight: a heavy wrench.',scale:1.02,mass:1.1,speed:2.3,jump:10,str:1.15,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.85,fire:.8,shock:.6},special:'wrench',spName:'Wrench',spCd:300,
+ mechanic:{name:'Mechanic',tag:'Inventor',desc:'Built Bolt in a garage and keeps him running. Walks over and repairs Bolt, or any robot, when it is damaged, even putting a wrecked one back together. If a robot gets low on health he drops everything, even a fight, to fix it. In a fight: a heavy wrench.',scale:1.02,mass:1.1,speed:2.3,jump:10,str:1.15,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.85,fire:.8,shock:.6},special:'wrench',spName:'Wrench',spCd:300,
   col:{skin:'#d9a176',shirt:'#c9ced8',pants:'#3d5f86',shoe:'#3a2a1e'},face:'normal'},   /* Bolt's creator (the user asked): a grey tee under blue overalls, a backwards cap with goggles */
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
@@ -1222,19 +1222,23 @@ function drawBoltCharge(g,b){const A=b.bz;if(!A||b.dead)return;const hd=b.pts[HE
 const MECHFIX=['Hold still, {v}. Just a loose bolt.','Let me tighten that up, {v}.','Who did this to you, {v}?','Easy, {v}. I have got my wrench.'],MECHWAKE=['Come on, {v}… I built you, I can fix you.','Not on my watch, {v}. Rebooting you now.'],
   MECHDONE=['Good as new!','There. Purring like a kitten.','All fixed!'],BOLTTHANK=['SYSTEMS RESTORED. THANK YOU, CREATOR.','REPAIRS COMPLETE. YOU ARE THE BEST, {m}.'],ROBOTTHANK=['Thanks!','I feel brand new!'],
   MECHHI=[['CREATOR DETECTED. HELLO, {m}.','There is my favourite robot!'],['STATUS: HAPPY TO SEE YOU, {m}.','Keeping your joints oiled, Bolt?'],['{m}, MY OIL LEVEL IS LOW.','Again? I just topped you up!']];
+const MECHLOW=['{v}! Your power is low, hold still!','Hang on, {v}! I am coming!','You are running on fumes, {v}. Let me fix that.'],MECHLOWFIGHT=['Cover me, I have to fix {v}!','{v}, stop fighting and let me patch you up!','Time out! {v} needs repairs!'];
+function mechLow(o){return o.dead||o.hp<o.maxHp*.5;}
 function isRobot(o){return o.kind==='ragdoll'&&(o.cid==='bolt'||o.C.base==='bolt'||o.C.face==='robot');}
 function mechLife(b,I){if(b===possessed||b.dead||b.out||b.sleep>0||b.held||b.frozen>0||b.cuffT>frame||b.zombie||b.liqType){b.mech=null;return;}
-  if(!(b.mode==='stand'||isWalk(b)||b.mode==='dance')||b.grudge||b.aid||b.cpr||b.bzStop){b.mech=null;return;}
+  /* calm, he fixes any damaged robot; a robot on low health (under half, or wrecked) is urgent: he drops a fight or a run for it, and the robot stands still for him (the user asked) */
+  const calm=(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&!b.grudge;if(!(calm||b.mode==='fight'||b.mode==='run')||b.aid||b.cpr||b.bzStop||(b.mech&&!b.mech.urgent&&!calm)){b.mech=null;return;}
   const hip=b.pts[HIP];let A=b.mech;
   if(!A){if((b.t+b.id*11)%30||b.mechCd>frame)return;let best=null,bs=1e9;
-    for(const o of bodies){if(o===b||!isRobot(o)||o.remove||o.held||o.liqType||o.zombie||rivals(b,o)||(!o.dead&&o.mode==='fight'))continue;if(!(o.dead||o.hp<o.maxHp*.9||limbsMissing(o)))continue;
-      const c=o.pts[HIP],d=Math.abs(c.x-hip.x);if(d>800||Math.abs(c.y-hip.y)>220)continue;const sc=d-(o.dead?300:0);if(sc<bs){bs=sc;best=o;}}   // a wrecked one first, then the nearest
-    if(best){A=b.mech={o:best,t:0,walk:0,said:false};if(b.soc.partner)endChat(b);}
+    for(const o of bodies){if(o===b||!isRobot(o)||o.remove||o.held||o.liqType||o.zombie||rivals(b,o))continue;const low=mechLow(o);if((!o.dead&&o.mode==='fight'&&!low)||(!calm&&!low))continue;if(!(o.dead||o.hp<o.maxHp*.9||limbsMissing(o)))continue;
+      const c=o.pts[HIP],d=Math.abs(c.x-hip.x);if(d>800||Math.abs(c.y-hip.y)>220)continue;const sc=d-(o.dead?300:0)-(low?200:0);if(sc<bs){bs=sc;best=o;}}   // a wrecked one first, then a low one, then the nearest
+    if(best){A=b.mech={o:best,t:0,walk:0,said:false,urgent:mechLow(best)};if(b.soc.partner)endChat(b);}
     else{if((b.t+b.id*7)%1500===0&&reactOn&&b.reactCd<=0&&!b.bubble){const bo=nearestRag(b,o=>o.cid==='bolt'&&!o.dead&&!o.bubble&&!o.bz&&o.mode!=='fight'&&Math.abs(o.pts[HIP].x-hip.x)<320&&Math.abs(o.pts[HIP].y-hip.y)<150);
       if(bo){const L=pick(MECHHI);bubble(bo,L[0].split('{m}').join(b.C.name.toUpperCase()),100);bo.reactCd=150;b.sayLater={t:70,line:L[1],force:true};b.reactCd=150;}}return;}}   // hello, now and then
-  const o=A.o;if(o.remove||o.held||o.liqType||(!o.dead&&o.mode==='fight')||(!o.dead&&o.hp>=o.maxHp*.995&&!limbsMissing(o))){b.mech=null;b.mechCd=frame+120;return;}
+  const o=A.o;if(o.remove||o.held||o.liqType||(!o.dead&&o.mode==='fight'&&!A.urgent)||(!o.dead&&o.hp>=o.maxHp*.995&&!limbsMissing(o))){b.mech=null;b.mechCd=frame+120;return;}
   const oh=o.pts[HIP],dx=oh.x-hip.x,d=Math.abs(dx);b.facing=dx>=0?1:-1;
-  if(!A.said&&reactOn){A.said=true;bubble(b,pick(o.dead?MECHWAKE:MECHFIX).split('{v}').join(o.C.name),100);b.reactCd=120;}
+  if(!A.said&&reactOn){A.said=true;bubble(b,pick(o.dead?MECHWAKE:A.urgent?(o.mode==='fight'||b.mode==='fight'?MECHLOWFIGHT:MECHLOW):MECHFIX).split('{v}').join(o.C.name),100);b.reactCd=120;}
+  if(A.urgent&&!o.dead&&o!==possessed&&d<170*b.sc)o.mechHold=frame+6;   // the robot holds still while he works on it
   if(d>58*b.sc){I.mv=Math.sign(dx);I.speedMul=Math.max(I.speedMul||1,1.25);if(++A.walk>700){b.mech=null;b.mechCd=frame+300;}return;}
   const wx=oh.x-b.facing*4,wy=Math.min(oh.y,o.pts[NECK].y+10)-4;I.mv=0;I.jump=false;I.kneel=o.dead||oh.y>hip.y+10||o.balance<.5;I.arms='five';I.fx=wx;I.fy=wy;I.fmv=6;b.wrenchShow=frame+4;
   (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;   // no bumping while he works
@@ -3132,7 +3136,7 @@ function ragThink(b){
   if(b.tumble){const slow=P[HIP].rs<1.5&&(b.held||P.some(p=>p.gr||p.hit||p.bump));b.tumbleT=slow?b.tumbleT+1:0;
     if(b.tumbleT>14||b.swim||++b.tumble>(gravity?900:240)){b.tumble=0;b.tumbleT=0;}else b.balance=0;}
   const I={mv:0,jump:false,crouch:false,arms:'idle',speedMul:1,lean:0};
-  b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(false){}   /* (an officer told to fight used to patrol and arrest instead; now he fights like anyone, and arrests only when calm: the user asked) */
+  b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(b!==possessed&&!b.dead&&((b.mech&&b.mech.urgent&&b.cid==='mechanic')||b.mechHold>frame)){}   /* the Mechanic on an urgent repair, and the robot he is fixing, skip their mode (a fight) for now */   /* (an officer told to fight used to patrol and arrest instead; now he fights like anyone, and arrests only when calm: the user asked) */
   else if(M.think&&b.mode!=='limp')M.think(b,I);if(RELN&&b!==possessed&&b.mode!=='limp')relThink(b,I);if(b.partyTo!==undefined)partyWalk(b,I);if(b.C.nice&&b!==possessed)niceThink(b);if(b.C.mean&&b!==possessed)meanThink(b,I);traumaThink(b,I);if(b.tk)tkStep(b,I);
   if(b.C.role&&b!==possessed&&b.mode!=='limp'&&!b.cvc)roleThink(b,I);if(b.cuffT)cuffThink(b,I);if(b.zombie&&!P[HEAD].att)zHeadThink(b,I);else if(b.headCarry)b.headCarry=false;if(hasSp(b.C,'ui'))uiThink(b,I);if(b.anime)animeStep(b,I);if(b.atk&&b.atk.spark&&frame%2===0){const h=P[b.atk.side?HR:HL],a=rnd(0,6.2832),d=rnd(14,26);part(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,-Math.cos(a)*2.4,-Math.sin(a)*2.4,9,rnd(1.5,2.8),pick(['#ff2a3a','#ff7a8a','#b0001c']),{type:1,g:0});}if(b.impale)impaleStep(b,I);if(b.impaledBy&&(b.impaledBy.remove||!b.impaledBy.impale||b.impaledBy.impale.o!==b))b.impaledBy=null;if(b.auraT>frame&&!b.dead&&frame%3===0)part(P[HIP].x+rnd(-14,14),P[HIP].y+rnd(-34,20),rnd(-.3,.3),-rnd(1.5,3.2),rnd(12,20),rnd(1.5,3),pick(['#ffe066','#fff3b0','#ffb62e']),{type:1,g:-.04});
   if(b.drinkT>frame){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*7*s;I.fy=P[HEAD].y+6*s;I.fmv=8;}                                    // bottle to its lips
