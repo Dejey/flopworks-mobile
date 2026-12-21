@@ -919,7 +919,7 @@ function zap(b){if(b.kind==='ragdoll'&&b.shield>0)return;if(b.kind==='ragdoll'&&
   else if(b.kind==='bomb')b.fuse=Math.min(b.fuse,5);else if(b.kind==='balloon')popBalloon(b);else if(b.kind==='crate'&&Math.random()<.5)ignite(b);
   for(const p of b.pts)sparks(p.x,p.y,2,'#bfe6ff',4);}
 /* what a body needs to get up again as a zombie: a torso in one piece. A head is not required (the user wanted the ones whose heads were blown off to turn too): those walk about headless and say nothing. */
-function canRise(b){return !b.sticks[SP].cut&&!b.sticks[SP].gone;}
+function canRise(b){return !!b&&!b.remove;}   /* any body rises as a zombie, whatever is left of it: cut in half, headless, armless (the user asked). It used to need a whole torso */
 /* ---- turning ----
    A body that is going to get up does not just lie there until it does. Over the wait its skin greens (b.zt), a sickly mist seeps off it, a ring pulses on the ground under it,
    and it twitches: a little at first, then in spasms, and in the last half second it thrashes. */
