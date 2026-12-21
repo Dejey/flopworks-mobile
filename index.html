@@ -2294,14 +2294,50 @@ function cprOk(b,o){
 /* a calm dummy hurries to someone who has been knocked out for good, kneels and pumps the chest. It never works: after a few seconds it gives up and grieves. Each dummy tries once per body, and a body gets two tries at most. */
 /* a medic goes to any body that is not burning, frozen, held or in a pool, however long it has lain there and however many have already given up on it; if it is past saving he says so, once */
 function medOk(b,o){if(o===b||o.kind!=='ragdoll'||!o.dead||o.remove||o.frozen>0||o.burn>0||o.held||o.liqType||rivals(b,o)||hurtThem(b,o)||(o.medNo&&o.medNo.has(b.id)))return false;const a=b.pts[HIP],c=o.pts[HIP];return Math.abs(c.x-a.x)<460&&Math.abs(c.y-a.y)<110;}
+/* danger by a body someone is about to give CPR to (the user asked): fire, lava or acid, a saw, a mine, a bomb, a meteor, a tesla coil, a zombie, a fight. Returns where it is */
+function cprDanger(b,o){const c=o.pts[HIP],x=c.x,y=c.y;let best=null,bd=1e9;const hit=(px,py,kind,r)=>{const d=Math.abs(px-x);if(d<r&&Math.abs(py-y)<160&&d<bd){bd=d;best={x:px,kind};}};
+  for(const q of bodies){if(q.remove||q===b||q===o)continue;const k=q.kind;
+    if(k==='saw'||k==='mine'||k==='bomb'||k==='meteor'){const p=q.pts[q.pts.length-1];hit(p.x,p.y,k,k==='bomb'?260:k==='mine'?150:k==='meteor'?300:200);continue;}
+    if(k!=='ragdoll'||q.pts[HIP].gone)continue;const p=q.pts[HIP];
+    if(q.burn>0)hit(p.x,p.y,'fire',170);
+    else if(!q.dead&&q.zombie&&!q.held)hit(p.x,p.y,'zombie',260);
+    else if(!q.dead&&q.mode==='fight'&&(q.grudge||q.atk))hit(p.x,p.y,'fight',180);}
+  for(const f of fires)hit(f.x,f.y,'fire',150);
+  for(const G of gizmos)if(G.type==='tesla')hit(G.x,G.y,'tesla',230);
+  const bi=((x-XL)/40)|0;for(let k=-4;k<=4;k++){const j=bi+k;if(j>=0&&j<160&&hazBins[j]>=1&&Math.abs(hazY[j]-y)<160)hit(XL+(j+.5)*40,hazY[j],'pool',180);}
+  return best;}
+/* ...and then, before kneeling, it takes the body under the shoulders and drags it clear, walking away from the danger, and only starts CPR once they are safe */
+const CPRMOVE=['It is not safe here! Hang on, {v}.','We have to get you out of here, {v}!','Not here, {v}. I am moving you.','Too dangerous! Come on, {v}!'],CPRSAFE=['Okay, safe here.','This will do.','Clear. Now, stay with me…'];
+function cprDrop(b){if(b.cprLinks){for(const l of b.cprLinks)l.cut=true;b.cprLinks=null;}if(b.cpr&&b.cpr.carry)b.cpr.carry=null;}
+function cprCarry(b,o,A,I){const hip=b.pts[HIP],sc=b.C.scale*b.sc;
+  if(!A.carry){if((b.t+b.id)%10)return false;const dz=cprDanger(b,o);if(!dz)return false;
+    const c=o.pts[HIP];let dir=Math.sign(c.x-dz.x)||(c.x<(XL+XR)/2?1:-1);if((dir>0&&c.x>XR-150)||(dir<0&&c.x<XL+150))dir=-dir;   // away from it, unless that is into the wall
+    A.carry={dir,t:0,x0:c.x,kind:dz.kind,still:0,lx:hip.x,grab:null};A.t=0;A.dir=0;A.walk=0;
+    if(reactOn&&!(b.cprMoveSaid>frame)){bubble(b,pick(CPRMOVE).replace('{v}',o.C.name),100);b.reactCd=120;b.cprMoveSaid=frame+600;}}
+  const C=A.carry,c=o.pts[HIP];C.t++;o.cprNow=b;o.cprT=frame;
+  (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;
+  if(!C.grab){const q=o.pts[NECK],feet=[FL,FR].map(k=>o.pts[k]).filter(p=>p.att&&!p.gone);   /* the end that lies on the safe side: the shoulders, or else the ankles, so the rest of the body trails behind */
+    C.grab=(Math.sign(q.x-c.x)===C.dir||Math.abs(q.x-c.x)<6||!feet.length)?[q]:feet;}
+  const G=C.grab,gx=G.reduce((t,p)=>t+p.x,0)/G.length;
+  if(!b.cprLinks){const tx=gx+C.dir*16*sc,dx=tx-hip.x,d=Math.abs(dx);   // over to it, on the safe side
+    if(C.t>480){b.cpr=null;b.aidCd=240;return true;}
+    if(d>12*sc){b.facing=dx>=0?1:-1;I.mv=d>30?Math.sign(dx):Math.sign(dx)*.45;I.speedMul=d>30?1.35:1;I.arms='idle';return true;}
+    const mk=(h,q)=>{const l={p:h,q,len:5,len0:5,stiff:.5,kind:'rod',w:0,cut:false,tear:0,grip:true};links.push(l);return l;};
+    b.cprLinks=[mk(b.pts[HR],G[0]),mk(b.pts[HL],G[G.length-1])];C.t=0;C.lx=hip.x;sfx('click',.4);}
+  b.facing=C.dir;I.mv=C.dir;I.speedMul=.8;I.lean=8;I.arms='five';I.fx=hip.x-C.dir*16*sc;I.fy=hip.y-4*sc;I.fmv=7;   // leaning into it, walking away from the danger with the body hauled along behind
+  {const hv=hip.x-hip.px;for(const p of o.pts){if(p.pin||!p.att||p.gone)continue;const vx=p.x-p.px,w=G.includes(p)?.22:.1;p.px=p.x-(vx+(hv-vx)*w);}for(const p of G)if(!p.pin)p.py+=.25;}   // the body slides along with it (a dead weight on the floor would otherwise stop it), the end in its hands a little off the ground
+  if(Math.abs(hip.x-C.lx)>1.2){C.lx=hip.x;C.still=0;}else C.still++;
+  const far=Math.abs(c.x-C.x0),wall=(C.dir>0&&hip.x>XR-70)||(C.dir<0&&hip.x<XL+70);
+  if((far>150&&C.t%10===0&&!cprDanger(b,o))||wall||C.still>90||C.t>720){cprDrop(b);A.t=0;A.dir=0;A.walk=0;if(reactOn&&far>60){bubble(b,pick(CPRSAFE),80);b.reactCd=100;}return false;}
+  return true;}
 function cprThink(b,I){
   const P=b.pts,hip=P[HIP];
-  if(!canAid(b)){b.cpr=null;return;}
+  if(!canAid(b)){cprDrop(b);b.cpr=null;return;}
   let A=b.cpr;
   if(!A){if(b.aidCd>0||(b.t+b.id*7)%30!==15)return;let best=null,bd=1e9;const med=b.cid==='medic'||b.C.role==='medic';
     for(const o of bodies){if((med?!medOk(b,o):!cprOk(b,o)||(o.cprN||0)>=2||(o.cprBy&&o.cprBy.has(b.id)))||(o.cprNow&&o.cprNow!==b&&o.cprT>=frame-3&&!(med&&!o.cprNow.medic)))continue;const c=o.pts[HIP];if(hyp(c.x-c.px,c.y-c.py)>3)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best)return;if(b.cid==='medic'||b.C.role==='medic'){b.medic={amb:null,o:best,state:'go',t:0,walk:0};b.broc=null;if(b.soc.partner)endChat(b);return;}A=b.cpr={o:best,t:0,walk:0,bad:0};if(b.soc.partner)endChat(b);}
-  const o=A.o;if(!cprOk(b,o)){if(++A.bad>25){b.cpr=null;b.aidCd=120;}return;}A.bad=0;
+  const o=A.o;if(!cprOk(b,o)){if(b.cprLinks)cprDrop(b);if(++A.bad>25){b.cpr=null;b.aidCd=120;}return;}A.bad=0;if(cprCarry(b,o,A,I))return;
   /* It kneels at the patient's side, level with the waist and facing the head, leans over with straight arms and both hands on the chest, and pumps in a steady rhythm: the shoulders drop with each push and the body jolts. Twice it stops, sits back and feels the neck for a pulse. */
   const q=o.pts[NECK],h=o.pts[HIP],sc=b.C.scale*b.sc,cx=q.x*.6+h.x*.4,cy=q.y*.6+h.y*.4,K=17*sc;
   if(!A.dir)A.dir=Math.abs(q.x-h.x)>8*sc?Math.sign(q.x-h.x):(cx>=hip.x?1:-1);                          // which way the patient's head lies
@@ -5669,6 +5705,7 @@ function applyMode(m){
 function step(){
   frame++;if(pausePourShown){pausePourShown=false;setInfo('<b>Playing again</b>: it pours now.');}   /* (the paused note goes once time runs again) */if(powerCd>0)powerCd--;
   if(cur.step)cur.step();
+  for(const b of bodies)if(b.cprLinks&&(b.dead||b.remove||!b.cpr||!b.cpr.carry||b.cpr.o.remove))cprDrop(b);   // a carry that ended any other way lets go
   if(MID.on)midStep();
   if(grab&&cur!==TOOLS.grab&&cur!==TOOLS.brute){grab.b.held=false;grab=null;}
   for(const b of bodies)if(b.kind==='ragdoll')ragThink(b);
