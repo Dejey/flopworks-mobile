@@ -827,11 +827,17 @@ for(let i=0;i<n;i++)part(x,y,dx*sp*rnd(.3,1)+rnd(-1.4,1.4),dy*sp*rnd(.3,1)+rnd(-
 function addStain(x,col){if(x<XL+3||x>XR-3)return;for(const s of stains)if(s.col===col&&Math.abs(s.x-x)<9){s.w=Math.min(36,s.w+.7);s.a=Math.min(.9,s.a+.05);return;}if(stains.length>=150)stains.shift();stains.push({x,w:3+rnd(0,3),a:.5,col});}
 const BRSPREAD=.3;   /* how much of a bruise reaches the joints next to the one that was hit, so that elbows, knees and the neck, which hardly anything hits squarely, bruise too (the user asked: the whole body). Never up into the head: a black eye takes a knock on the head */
 /* one injury leaves a few marks, not a purple body (the user: "it look like it painted him purple in one throw"): a throw is a dozen knocks one after the other, so within BRWIN frames of the first one a part gains BRPART at most (a really heavy blow a bit more) and the whole body BRBODY; the next injury adds to that, and a long beating still covers it all. free: a blast, which reaches every part at once, does not count for the body */
+/* the colour of a bruise by its age (p.brA, in frames; the user asked for the colours of real ones): red when fresh, purple within seconds, then green, yellow and a yellowish brown as it heals. Characters with a bruise colour of their own (BRUISE: dents, cracks, jelly...) keep it. brV: the strength it is drawn with; an old one has faded a good deal, so it is lifted a little or the last colours would never be seen */
+const BRSTAGE=[[0,196,34,48],[180,176,34,58],[480,96,40,128],[1500,84,44,130],[2700,72,112,52],[4200,172,150,34],[7200,140,104,40]],BRCACHE=[];
+function brAt(b,age){const own=BRUISE[b.cid];if(own)return own;const k=Math.min(120,Math.max(0,Math.round((age||0)/60)));if(BRCACHE[k])return BRCACHE[k];const a=k*60;let i=0;while(i<BRSTAGE.length-2&&a>=BRSTAGE[i+1][0])i++;const A=BRSTAGE[i],B=BRSTAGE[i+1],t=(a-A[0])/(B[0]-A[0]);return BRCACHE[k]='rgba('+[1,2,3].map(j=>Math.round(A[j]+(B[j]-A[j])*t)).join(',')+',';}
+function brCol(b,p){return brAt(b,p.brA);}
+function brMid(b,p,q){const u=p.bruise||0,v=q.bruise||0;return brAt(b,((p.brA||0)*u+(q.brA||0)*v)/(u+v||1));}   /* between two joints: the age of the worse one counts for more */
+function brV(b,p){const v=p.bruise||0;return BRUISE[b.cid]?v:Math.min(1,v*(1+.9*clamp(((p.brA||0)-1500)/2700,0,1)));}
 const BRWIN=240,BRPART=.2,BRBODY=.85;
 function bruiseUp(p,v,free){const b=p.b;if(!(v>0)||p.bruise>=1)return;if(!b||b.kind!=='ragdoll'){p.bruise=Math.min(1,p.bruise+v);return;}
   if(!(frame-p.brT<BRWIN&&frame>=p.brT)){p.brT=frame;p.brS=0;}if(!(frame-b.brT<BRWIN&&frame>=b.brT)){b.brT=frame;b.brS=0;}
   v=Math.min(v*.6,Math.max(BRPART,Math.min(.32,v*.6))-p.brS);if(!free)v=Math.min(v,BRBODY-b.brS);if(!(v>0))return;
-  p.brS+=v;if(!free)b.brS+=v;p.bruise=Math.min(1,p.bruise+v);}
+  p.brS+=v;if(!free)b.brS+=v;p.brA=(p.brA||0)*p.bruise/(p.bruise+v);p.bruise=Math.min(1,p.bruise+v);}   /* (a fresh knock on an old bruise reddens it again) */
 function hurtPart(p,bruise,gore){bruiseUp(p,bruise);const b=p.b;
   if(bruise>0&&b&&b.kind==='ragdoll')for(let i=0;i<=SHR;i++){const st=b.sticks[i];if(!st||st.cut||st.gone)continue;const o=st.p===p?st.q:st.q===p?st.p:null;if(o&&!o.gone&&o!==b.pts[HEAD]&&o.bruise<p.bruise)bruiseUp(o,bruise*BRSPREAD);}
   if(gore)p.gore=Math.min(1,p.gore+gore);}
@@ -3114,7 +3120,7 @@ function vitals(b){
   if(b.bleed>0&&b.blood>0&&C.fluid){b.blood=Math.max(0,b.blood-b.bleed);b.bleed*=.9996;
     if(b.bleed>.01&&b.t%5===0){const cuts=[];for(let i=UAL;i<=SHR;i++)if(b.sticks[i].cut)cuts.push(b.sticks[i]);
       if(cuts.length){const s=pick(cuts),q=s.p.att?s.p:s.q;if(canBleed(b))bleedFx(b,q.x,q.y,1,0,1,1);else if(C.fluid==='Air')part(q.x,q.y,rnd(-.6,.6),rnd(-.5,1),rnd(20,36),rnd(1.6,2.6),C.fluidCol,{g:-.05});}}}
-  for(const p of P){if(p.bruise>0)p.bruise=p.bruise<.02?0:p.bruise*.9998;if(p.gore>0)p.gore=p.gore<.02?0:p.gore*(b.wet>60?.985:.9996);}
+  for(const p of P){if(p.bruise>0){p.bruise=p.bruise<.02?0:p.bruise*.9998;if(!b.dead)p.brA=(p.brA||0)+1;}else p.brA=0;if(p.gore>0)p.gore=p.gore<.02?0:p.gore*(b.wet>60?.985:.9996);}
   if(b.dead){b.pain=Math.max(0,b.pain-1);b.awake+=(0-b.awake)*.1;b.pulse+=(0-b.pulse)*.08;b.out=false;
     if(b.frozen>0)b.cold=Math.min(100,b.cold+2.5);else if(b.burn>0)b.cold=Math.max(0,b.cold-1.2);else b.cold+=(35-b.cold)*.004;return;}
   if(b.blood<=0&&C.fluid&&!b.zombie){kill(b);return;}   /* (no BLED OUT text over it any more: the user asked) */
@@ -3215,7 +3221,7 @@ function bodyFigDraw(b){const host=$('vfigc');if(!host)return;if(!figCv){figCv=d
   f.C=b.C;f.pal=b.pal;f.zombie=b.zombie;f.zt=b.zt;f.rot=b.rot;f.dead=b.dead;f.fat=b.fat||0;{const want=b.fat||0;f.fatN=f.fatN||0;while(f.fatN<want){fatStep(f,1);f.fatN++;}while(f.fatN>want){fatStep(f,-1);f.fatN--;}}f.hurt=b.hurt;   /* the picture gets the same wider body, limbs and hips as the dummy (it only had the belly drawn on a thin body: the user found that) */
   f.charr=b.charr;f.pot=b.pot?Object.assign({},b.pot,{invis:0}):null;   /* (an invisible dummy is still shown) */
   for(let i=0;i<=SHR;i++){S[i].cut=lost[i];S[i].subs=null;S[i].skel=b.sticks[i].skel;S[i].cuts=b.sticks[i].cuts||null;}
-  for(let i=0;i<P.length;i++){const q=b.pts[i],p=P[i];p.burnt=q.burnt;p.bruise=q.bruise;p.gore=q.gore;p.band=q.band;p.bandBurn=q.bandBurn;p.tox=q.tox;p.honey=q.honey;p.glue=q.glue;p.gone=true;}
+  for(let i=0;i<P.length;i++){const q=b.pts[i],p=P[i];p.burnt=q.burnt;p.bruise=q.bruise;p.brA=q.brA;p.gore=q.gore;p.band=q.band;p.bandBurn=q.bandBurn;p.tox=q.tox;p.honey=q.honey;p.glue=q.glue;p.gone=true;}
   for(let i=0;i<=SHR;i++)if(!lost[i]){S[i].p.gone=false;S[i].q.gone=false;}
   P[HEAD].cuts=b.pts[HEAD].cuts;
   let hw=0;for(const p of P)hw=Math.max(hw,Math.abs(p.x)+p.r);const top=-(D.torso+D.neck+D.headR)-13,bot=D.thigh+D.shin+9,sc=Math.min((FIGH-8)/(bot-top),(FIGW-6)/(hw*2+4));
@@ -5484,12 +5490,12 @@ function bodyTexBuild(C){const im=C.paintB,W=PAINTPX,D=im.getContext('2d').getIm
 let PFXC=null,PFXG=null;
 function paintFx(src,sx,sy,sw,sh,M){if(!PFXC){PFXC=document.createElement('canvas');PFXG=PFXC.getContext('2d');}const w=Math.max(1,Math.round(sw)),h=Math.max(1,Math.round(sh));if(PFXC.width<w)PFXC.width=w;if(PFXC.height<h)PFXC.height=h;
   const c=PFXG;c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,PFXC.width,PFXC.height);c.drawImage(src,sx,sy,sw,sh,0,0,w,h);c.globalCompositeOperation='source-atop';
-  for(const m of M){if(typeof m[1]!=='object')c.fillStyle='rgba('+m[0]+','+m[1]+')';else{const gr=c.createLinearGradient(0,0,0,h);for(let k=1;k<m.length;k++)gr.addColorStop(m[k][0],'rgba('+m[0]+','+m[k][1]+')');c.fillStyle=gr;}c.fillRect(0,0,w,h);}
+  for(const m of M){if(typeof m[1]!=='object')c.fillStyle='rgba('+m[0]+','+m[1]+')';else{const gr=c.createLinearGradient(0,0,0,h);for(let k=1;k<m.length;k++)gr.addColorStop(m[k][0],'rgba('+(m[k][2]||m[0])+','+m[k][1]+')');c.fillStyle=gr;}c.fillRect(0,0,w,h);}
   c.globalCompositeOperation='source-over';return PFXC;}
 function paintTints(b,skin,M){const ro=b.rot>0?b.rot*(skin?.82:.55):0,ch=(b.charr||0)*.8,po=b.pois>0?b.pois*(skin?.85:.72):0;if(ro>.02)M.push(['96,124,46',ro.toFixed(3)]);if(po>.02)M.push([POISRGB.join(','),po.toFixed(3)]);if(ch>.02)M.push(['22,20,20',ch.toFixed(3)]);return M;}   /* what happens to the whole body: rotting, and charring from a fire (as repal does to the plain colours) */
 function paintMarks(b,a,q,skin){const M=paintTints(b,skin,[]),two=(col,va,vq,k,mx)=>{va=Math.min(mx,(va||0)*k);vq=Math.min(mx,(vq||0)*k);if(va>.02||vq>.02)M.push(Math.abs(va-vq)<.01?[col,va.toFixed(3)]:[col,[0,va.toFixed(3)],[1,vq.toFixed(3)]]);};
   const cb=((a.burnt||0)+(q.burnt||0))*.5;if(cb>.02)M.push(['20,15,13',Math.min(.9,cb*.9).toFixed(3)]);
-  if(goreOn&&!isSkel(b)&&(a.bruise>.05||q.bruise>.05)){const u=a.bruise||0,v=q.bruise||0,co=(BRUISE[b.cid]||'rgba(96,40,128,').slice(5,-1);M.push(a===q?[co,bruiseWash(u).toFixed(3)]:[co,[0,bruiseWash(u).toFixed(3)],[.5,bruiseWash(bruiseMid(u,v)).toFixed(3)],[1,bruiseWash(v).toFixed(3)]]);}   /* painted clothes show the bruising too */
+  if(goreOn&&!isSkel(b)&&(a.bruise>.05||q.bruise>.05)){const u=brV(b,a),v=brV(b,q),rgb=c=>c.slice(5,-1),co=rgb(brCol(b,a));M.push(a===q?[co,bruiseWash(u).toFixed(3)]:[co,[0,bruiseWash(u).toFixed(3)],[.5,bruiseWash(bruiseMid(u,v)).toFixed(3),rgb(brMid(b,a,q))],[1,bruiseWash(v).toFixed(3),rgb(brCol(b,q))]]);}   /* painted clothes show the bruising too */
   if(goreOn){two('179,18,31',a.bl,q.bl,.6,.6);const FC=b.C.fluid==='Air'?null:b.C.fluidCol,ga=a.gore>.05?Math.min(.9,a.gore*.9):0,gq=q.gore>.05?Math.min(.9,q.gore*.9):0;
     if(FC&&(ga||gq)){const v=h2c(FC),col=(v[0]|0)+','+(v[1]|0)+','+(v[2]|0);M.push(a===q?[col,ga.toFixed(3)]:[col,[0,ga.toFixed(3)],[.24,ga.toFixed(3)],[.34,0],[.66,0],[.76,gq.toFixed(3)],[1,gq.toFixed(3)]]);}}   /* gore sits at the two ends of a limb, as on the plain body */
   two(a.glue||q.glue?GLUERGB:'255,186,40',a.honey,q.honey,.62,.62);two('140,255,60',a.tox,q.tox,.6,.6);return M;}
@@ -5790,8 +5796,8 @@ function potionStep(b){const T=b.pot,P=b.pts;let any=false;
       if(!b.remove){const h=P[HEAD];say(h.x,h.y-34,POTIONS[k].name+' wore off','#93a4cf',12);}continue;}
     any=true;if((b.t+k.length*7)%8===0){const p=pick(P);if(!p.gone)part(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-.3,.3),-rnd(.4,1.1),rnd(22,36),rnd(1.6,3),POTIONS[k].col,{type:1,g:-.02});}
     if(b.dead)continue;
-    if(k==='regen'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0022);b.bleed*=.9;b.pain=Math.max(0,b.pain-.3);if(b.blood<100)b.blood=Math.min(100,b.blood+.05);if(b.t%6===0)for(const p of P)if(p.bruise>0)p.bruise=Math.max(0,p.bruise-.012);}
-    else if(k==='regrow'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0045);b.bleed*=.8;b.pain=Math.max(0,b.pain-.6);if(b.blood<100)b.blood=Math.min(100,b.blood+.12);if(b.t%4===0)for(const p of P)if(p.bruise>0)p.bruise=Math.max(0,p.bruise-.02);
+    if(k==='regen'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0022);b.bleed*=.9;b.pain=Math.max(0,b.pain-.3);if(b.blood<100)b.blood=Math.min(100,b.blood+.05);if(b.t%6===0)for(const p of P)if(p.bruise>0){p.bruise=Math.max(0,p.bruise-.012);p.brA=(p.brA||0)+90;}}
+    else if(k==='regrow'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0045);b.bleed*=.8;b.pain=Math.max(0,b.pain-.6);if(b.blood<100)b.blood=Math.min(100,b.blood+.12);if(b.t%4===0)for(const p of P)if(p.bruise>0){p.bruise=Math.max(0,p.bruise-.02);p.brA=(p.brA||0)+90;}
       if(limbsMissing(b)){if((b.regrowT=(b.regrowT||0)+1)>=150){b.regrowT=0;regrowLimbs(b);}}else b.regrowT=0;}   // and a lost part grows back after two and a half seconds
     else if(k==='adren'){b.out=false;b.awake=Math.max(b.awake,100);b.pain=0;if(b.stun>10)b.stun=10;if(b.sleep>0)b.sleep=0;}
     else if(k==='virus'){if(b.zombie||potOn(b,'immortal')){T.virus=0;continue;}b.infect=Math.min(1,(b.infect||0)+(b.virusK||.0028));if(b.infect>=1){T.virus=0;zombify(b);}}   // the infection spreads over about two seconds, then it turns
@@ -6248,14 +6254,14 @@ function drawBelly(g,b){
   const tn=v=>{if(b.rot>0)v=mixc(v,[96,124,46],b.rot*.55);if(b.pois>0)v=mixc(v,POISRGB,b.pois*.72);return css(mixc(v,[22,20,20],(b.charr||0)*.8));},TS=C.paintB&&!isSkel(b)?C.texTop:null,TP=C.paintB&&!isSkel(b)?C.texPants:null,shirt=TS?tn(TS):pal.shirt,shirtD=TS?tn(mixc(TS,[0,0,0],.3)):pal.shirtD,pants=TP?tn(TP):pal.pants;
   const kk=(.45+.55*k)*b.sc,jig=(b.js||0)*1.5*kk+Math.sin(b.t*.07)*.5*k,D=(w*(.16+.4*k)+L*.05*k)*(1+(b.jf||0)*.045*(.5+.5*k))-(b.js||0)*.35*kk;   // jig: the bounce up and down the body; D: how far it stands out, which pulses as it bounces
   g.save();g.translate(h.rx,h.ry);g.rotate(Math.atan2(q.ry-h.ry,q.rx-h.rx));                                              // x runs up the spine from the hips, +y*f is the front
-  g.fillStyle=pants;g.beginPath();g.ellipse(L*.04+jig*.45,-f*w*.34,L*(.15+.05*k),w*(.24+.16*k)*(1-(b.jf||0)*.02),0,0,6.3);g.fill();if(goreOn&&h.bruise>.05&&!isSkel(b)){g.fillStyle=(BRUISE[b.cid]||'rgba(96,40,128,')+bruiseWash(h.bruise)+')';g.fill();}             // a bigger seat behind (it wobbles too)
+  g.fillStyle=pants;g.beginPath();g.ellipse(L*.04+jig*.45,-f*w*.34,L*(.15+.05*k),w*(.24+.16*k)*(1-(b.jf||0)*.02),0,0,6.3);g.fill();if(goreOn&&h.bruise>.05&&!isSkel(b)){g.fillStyle=brCol(b,h)+bruiseWash(brV(b,h))+')';g.fill();}             // a bigger seat behind (it wobbles too)
   const top=L*(.8-.04*k),low=-L*(.08+.14*k),xm=L*(.24-.06*k)+jig,Y=w*.5+D;                                               // starts under the chest, is fullest low down, and sags below the belt
   const belly=()=>{g.beginPath();g.moveTo(top,f*w*.3);g.bezierCurveTo(top-L*.02,f*(w*.5+D*.72),xm+L*.3,f*Y,xm,f*Y);g.bezierCurveTo(xm-L*.26,f*Y,low+jig*.4,f*(w*.5+D*.5),low+L*.03,f*w*.2);g.lineTo(L*.1,0);g.lineTo(L*.5,0);g.closePath();};
   if(b.fat>=3){g.fillStyle=pal.skin;belly();g.fill();g.save();g.beginPath();g.rect(L*(.1-.05*k),-400,800,800);g.clip();g.fillStyle=shirt;belly();g.fill();g.restore();}   // from size three the shirt no longer covers the bottom of it
   else{g.fillStyle=shirt;belly();g.fill();}
   {const ch=(h.burnt+q.burnt)*.5;if(ch>.02){g.fillStyle='rgba(20,15,13,'+Math.min(.9,ch*.9)+')';belly();g.fill();}
-    const bu=((h.bruise||0)+(q.bruise||0))*.5;if(goreOn&&bu>.05&&!isSkel(b)){g.fillStyle=(BRUISE[b.cid]||'rgba(96,40,128,')+bruiseWash(bu)+')';belly();g.fill();}}
-  g.strokeStyle=b.fat>=3?pal.skinD:shirtD;g.lineWidth=1.7*b.sc;g.lineCap='round';g.beginPath();g.moveTo(xm-L*.05,f*(Y-.4));g.bezierCurveTo(xm-L*.24,f*Y,low+jig*.4+L*.02,f*(w*.5+D*.5),low+L*.05,f*w*.24);g.stroke();{const bu=((h.bruise||0)+(q.bruise||0))*.5;if(goreOn&&bu>.05&&!isSkel(b)){g.strokeStyle=(BRUISE[b.cid]||'rgba(96,40,128,')+bruiseWash(bu)+')';g.stroke();}}   // the shadow under the overhang
+    const bu=(brV(b,h)+brV(b,q))*.5;if(goreOn&&bu>.05&&!isSkel(b)){g.fillStyle=brMid(b,h,q)+bruiseWash(bu)+')';belly();g.fill();}}
+  g.strokeStyle=b.fat>=3?pal.skinD:shirtD;g.lineWidth=1.7*b.sc;g.lineCap='round';g.beginPath();g.moveTo(xm-L*.05,f*(Y-.4));g.bezierCurveTo(xm-L*.24,f*Y,low+jig*.4+L*.02,f*(w*.5+D*.5),low+L*.05,f*w*.24);g.stroke();{const bu=(brV(b,h)+brV(b,q))*.5;if(goreOn&&bu>.05&&!isSkel(b)){g.strokeStyle=brMid(b,h,q)+bruiseWash(bu)+')';g.stroke();}}   // the shadow under the overhang
   g.restore();}
 /* the neckline: the shirt's round top drawn again over the bottom of the neck, then the neck coming out of a small U-shaped opening with a darker hem round it.
    Only where there is a shirt to see (shirt and skin differ), and not on a painted body (it has its own collar), a bare skeleton, or a cut neck or chest. */
@@ -6358,7 +6364,7 @@ function drawWounds(g,b){
 function drawRag(g,b){
   const P=b.pts,S=b.sticks,C=b.C,pal=b.pal;if(b.uiGhosts&&b.uiGhosts.length)drawUiGhosts(g,b);if(C.paintC&&CLOTHBACK[C.clothAt||'neck'])drawCloth(g,b);   /* a cape, a skirt, long hair: behind the body */
   const IV=potOn(b,'invis')?.2:1;g.lineCap='round';if(C.alpha||IV<1)g.globalAlpha=(C.alpha||1)*IV;                 // an invisibility potion: barely there
-  const CH='rgba(20,15,13,',BR=BRUISE[b.cid]||'rgba(96,40,128,',FC=C.fluid==='Air'?null:C.fluidCol,GA=(C.alpha||1)*IV;
+  const CH='rgba(20,15,13,',FC=C.fluid==='Air'?null:C.fluidCol,GA=(C.alpha||1)*IV;
   const RB=b.cid==='bolt'||C.base==='bolt',BN=RB?METAL:BONE,SKB=isSkel(b);   // RB: a robot. Stripped down it shows steel, not bone. SKB: all bone, so it shows cracks where others show bruises and blood
   const TH=b.thorns&&b.thorns.length,thorn=(on,mark)=>{if(TH)drawThorns(g,b,on,mark);};
   const ln=(i,col)=>{if(TH&&!S[i].cut)thorn(S[i],false);lnBare(i,col);if(TH&&!S[i].cut)thorn(S[i],true);};
@@ -6368,8 +6374,8 @@ function drawRag(g,b){
       return;}const kc=s.cuts?stickClip(g,s):false;g.strokeStyle=col;g.lineWidth=s.w*wk;g.beginPath();g.moveTo(s.p.rx,s.p.ry);g.lineTo(s.q.rx,s.q.ry);g.stroke();if(sk){g.fillStyle=col;g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.34,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.34,0,6.3);g.fill();if(RB){g.fillStyle='#39414f';g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.15,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.15,0,6.3);g.fill();}}   /* (a robot's frame has a bolt through each joint) */const c=(s.p.burnt+s.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
     if(sk||SKB)boneCracks(g,s,i,wk);                                                              // a skeleton's hurts show as cracks
     if(goreOn&&!sk&&!SKB){const a=s.p,q=s.q,seg=(t0,t1,style,w)=>{g.strokeStyle=style;g.lineWidth=w;g.beginPath();g.moveTo(lerp(a.rx,q.rx,t0),lerp(a.ry,q.ry,t0));g.lineTo(lerp(a.rx,q.rx,t1),lerp(a.ry,q.ry,t1));g.stroke();};
-      if(a.bruise>.05||q.bruise>.05){const u=a.bruise||0,v=q.bruise||0,gr=g.createLinearGradient(a.rx,a.ry,q.rx,q.ry);gr.addColorStop(0,BR+bruiseWash(u)+')');gr.addColorStop(.5,BR+bruiseWash(bruiseMid(u,v))+')');gr.addColorStop(1,BR+bruiseWash(v)+')');seg(0,1,gr,s.w);   /* over the full width of the part, from its ends inward: one that is badly bruised at both ends is bruised all over */
-        if(u>.05)seg(.2,.25+.1*u,BR+Math.min(.36,u*1.1)+')',s.w*(.34+.2*u));if(v>.05)seg(.75-.1*v,.8,BR+Math.min(.36,v*1.1)+')',s.w*(.34+.2*v));}   /* and a darker spot near each end */
+      if(a.bruise>.05||q.bruise>.05){const u=brV(b,a),v=brV(b,q),B0=brCol(b,a),B1=brCol(b,q),gr=g.createLinearGradient(a.rx,a.ry,q.rx,q.ry);gr.addColorStop(0,B0+bruiseWash(u)+')');gr.addColorStop(.5,brMid(b,a,q)+bruiseWash(bruiseMid(u,v))+')');gr.addColorStop(1,B1+bruiseWash(v)+')');seg(0,1,gr,s.w);   /* over the full width of the part, from its ends inward: one that is badly bruised at both ends is bruised all over */
+        if(u>.05)seg(.2,.25+.1*u,B0+Math.min(.36,u*1.1)+')',s.w*(.34+.2*u));if(v>.05)seg(.75-.1*v,.8,B1+Math.min(.36,v*1.1)+')',s.w*(.34+.2*v));}   /* and a darker spot near each end */
       if(FC){if(a.gore>.05){g.globalAlpha*=a.gore*.9;seg(0,.24,FC,s.w);g.globalAlpha=GA;}if(q.gore>.05){g.globalAlpha*=q.gore*.9;seg(.76,1,FC,s.w);g.globalAlpha=GA;}}}
     for(const [on,T0,T1,pp] of [[s.p.band>.05&&s.p.glue,.1,.36,s.p],[s.q.band>.05&&s.q.glue,.64,.9,s.q]])if(on)drawGlue(g,s.p,s.q,T0,T1,s.w*(sk?.62:1.02),pp);   // glue, on the bare bone too
     if(!sk&&(s.p.band>.05||s.q.band>.05)){const a=s.p,q=s.q,L=hyp(q.rx-a.rx,q.ry-a.ry)||1,nx=-(q.ry-a.ry)/L*s.w*.53,ny=(q.rx-a.rx)/L*s.w*.53;
@@ -6383,7 +6389,7 @@ function drawRag(g,b){
       const fromP=ta>=tq,mx=fromP?ta:tq;if(mx>.12)for(let k=0;k<2;k++){const t=(frame*.022+k*.5+i*.13)%1,u=fromP?t:1-t;g.fillStyle='rgba(228,255,150,'+(.9*(1-t)*Math.min(1,mx*1.6))+')';g.beginPath();g.arc(x1+(x2-x1)*u,y1+(y2-y1)*u,Math.max(1.3,s.w*.17),0,6.3);g.fill();}}}if(C.paintB&&!sk&&!SKB&&PBODY[i]&&i!==SN){bodyTex(g,b,s,i);if(s.p.band>.05||s.q.band>.05)lnBand(g,s);}   /* painted clothes go on over the plain limb and everything on it, burnt, bloodied and so on themselves (bodyTex); a bandage is wound on over them */
     if(kc){stickRims(g,b,s);g.restore();}};
   const dot=(p,r,col)=>{if(p.gone)return;g.fillStyle=col;g.beginPath();g.arc(p.rx,p.ry,r,0,6.3);g.fill();if(p.burnt>.02){g.fillStyle=CH+p.burnt*.9+')';g.fill();}
-    if(goreOn&&!SKB){if(p.bruise>.05){g.fillStyle=BR+bruiseWash(p.bruise)+')';g.fill();}if(FC&&p.gore>.05){g.globalAlpha*=p.gore*.9;g.fillStyle=FC;g.fill();g.globalAlpha=GA;}}
+    if(goreOn&&!SKB){if(p.bruise>.05){g.fillStyle=brCol(b,p)+bruiseWash(brV(b,p))+')';g.fill();}if(FC&&p.gore>.05){g.globalAlpha*=p.gore*.9;g.fillStyle=FC;g.fill();g.globalAlpha=GA;}}
     if(p.tox>.03){g.fillStyle='rgba(140,255,60,'+Math.min(.82,p.tox*.82)+')';g.fill();}if(p.honey>.03){g.fillStyle='rgba('+(p.glue?GLUERGB:'255,186,40')+','+Math.min(.62,p.honey*.62)+')';g.fill();}if(goreOn&&p.bl>.03){g.fillStyle='rgba(179,18,31,'+Math.min(.6,p.bl*.6)+')';g.fill();}};
   const ARM=[[UAL,FAL,EL,HL],[UAR,FAR,ER,HR]],LEG=[[THL,SHL,KL,FL],[THR,SHR,KR,FR]];
   const arm=(i,d)=>{const a=ARM[i];ln(a[0],d?pal.shirtD:pal.shirt);thorn(P[a[3]],false);ln(a[1],d?pal.skinD:pal.skin);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);if(b.atk&&b.atk.stab&&!b.atk.done&&b.atk.side===i&&!P[a[3]].gone)drawStab(g,b,P[a[3]],P[a[2]],P[a[3]].r*(sk?.68:1));if(b.thornHeld&&b.thornHeld.p===P[a[3]]&&!P[a[3]].gone)drawThornHeld(g,b,P[a[3]].r*(sk?.68:1));dot(P[a[3]],P[a[3]].r*(sk?.68:1),sk?BN:d?pal.skinD:pal.skin);thorn(P[a[3]],true);};
@@ -6438,8 +6444,8 @@ function drawRag(g,b){
   if(brutalOn&&(goreOn||isSkel(b)))drawWounds(g,b);
   if((S[SN].skel||SKB)&&!hd.gone){if(hd.bruise>.05)skullCracks(g,b,hd);}                                    // a skull cracks; it has no eye to blacken or nose to bleed
   else if(goreOn&&!hd.gone&&(hd.bruise>.05||hd.gore>.05)){const u=hd.r/13,ca=Math.cos(b.hang),sa=Math.sin(b.hang),at=(lx,ly)=>[hd.rx+lx*ca-ly*sa,hd.ry+lx*sa+ly*ca];
-    if(hd.bruise>.5)faceTint(g,b,hd,BR+(hd.bruise-.5)*1.05+')');   /* a badly beaten head is bruised all over */
-    if(hd.bruise>.05){const e=at(b.facing*7.5*u,-1.5*u);g.fillStyle=BR+hd.bruise*.7+')';g.beginPath();g.arc(e[0],e[1],(3.2+hd.bruise*2.4)*u,0,6.3);g.fill();if(hd.bruise>.5){const e2=at(-b.facing*5*u,5*u);g.beginPath();g.arc(e2[0],e2[1],3.4*u,0,6.3);g.fill();}}   // a black eye, then a swollen cheek
+    if(hd.bruise>.5)faceTint(g,b,hd,brCol(b,hd)+(hd.bruise-.5)*1.05+')');   /* a badly beaten head is bruised all over */
+    if(hd.bruise>.05){const e=at(b.facing*7.5*u,-1.5*u);g.fillStyle=brCol(b,hd)+brV(b,hd)*.7+')';g.beginPath();g.arc(e[0],e[1],(3.2+hd.bruise*2.4)*u,0,6.3);g.fill();if(hd.bruise>.5){const e2=at(-b.facing*5*u,5*u);g.beginPath();g.arc(e2[0],e2[1],3.4*u,0,6.3);g.fill();}}   // a black eye, then a swollen cheek
     if(FC&&hd.gore>.05){const n0=at(b.facing*3*u,3*u),n1=at(b.facing*3.4*u,(6+hd.gore*5)*u);g.globalAlpha=Math.min(1,hd.gore*1.2);g.strokeStyle=FC;g.lineWidth=2*u;g.lineCap='round';g.beginPath();g.moveTo(n0[0],n0[1]);g.lineTo(n1[0],n1[1]);g.stroke();g.globalAlpha=GA;}}                                                              // a bleeding nose
   {const nc=nkClip(g,b,ARM[1-back][0]);arm(1-back,false);if(nc)g.restore();}if(b.gun)drawHeldGun(g,b,1-back,S[ARM[1-back][1]].skel?BN:pal.skin);
   if(b.rot>.35){g.fillStyle='#14140f';for(let i=0;i<4;i++){const q=P[i===0?HEAD:i===1?HIP:i===2?NECK:KL];if(q.gone||!q.att)continue;const a=b.t*.11+i*2.1;g.beginPath();g.arc(q.rx+Math.cos(a*1.7+i)*17,q.ry-11+Math.sin(a*2.3+i)*9,1.5,0,6.3);g.fill();}}
@@ -7237,7 +7243,7 @@ const MAPS={
       wall(X(.7),Y(42),X(.83),Y(42));                                                                                /* the operating table, under it */
       makeCrate(X(.9),Y(262));makeCrate(X(.9)+4,Y(312));makeCrate(X(.8),Y(262));for(const f of [.72,.96])gizmos.push({type:'kit',x:X(f),y:Y(250),vy:0,w:26,cd:0});   /* kits to patch people up */
       {const p=makeRagdoll('noodle',X(.125),Y(104),'stand');p.sleep=Infinity;p.sleepAt=frame;}                                             /* asleep in the first bed */
-      {const p=makeRagdoll('human',X(.315),Y(110),'stand');p.hp=p.maxHp*.55;for(const q of p.pts)q.bruise=.42;}        /* sitting bruised on the second: somebody patch him up */
+      {const p=makeRagdoll('human',X(.315),Y(110),'stand');p.hp=p.maxHp*.55;for(const q of p.pts){q.bruise=.42;q.brA=900;}}        /* sitting bruised on the second: somebody patch him up */
       makeRagdoll('medic',X(.43),Y(70),'walk');makeRagdoll('puff',X(.655),Y(70),'walk');
       makeRagdoll(startChar(),X(.91),Y(70),'stand');},
     decor(c,X,Y){const t=frame;
