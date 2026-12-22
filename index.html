@@ -566,7 +566,7 @@ const CHARS={
   col:{skin:'#f1f7ff',shirt:'#e4effc',pants:'#d8e7f8',shoe:'#b5cbe6'},face:'normal'},
  ember:{name:'Ember',tag:'Fire sprite',desc:'Fireproof and at home in lava. Her punches can set things alight. Any water hurts her: a splash stings, rain wears her down, a pool puts her out. When she dies her fire goes out.',scale:.95,mass:.8,speed:2.7,jump:11.5,str:1,rate:1.2,pose:1,poise:.8,grav:1,bounce:.15,hp:90,tear:2.6,gib:.5,res:{impact:1,fire:0,shock:1},special:'fireball',spName:'Fireball',spCd:240,
   col:{skin:'#ffb347',shirt:'#ff6a2a',pants:'#d9411e',shoe:'#7a1f10'},face:'normal'},
- spike:{name:'Spike',tag:'Cactus',desc:'Covered in thorns: anyone who touches him gets pierced, and the thorns stay stuck in for a while. Water heals him and he never needs air.',scale:1,thick:1.2,mass:1.1,speed:2,jump:9.5,str:1.1,rate:.95,pose:1,poise:1.3,grav:1,bounce:.12,hp:120,tear:3,gib:.4,res:{impact:.8,fire:1.4,shock:1},special:'needles',spName:'Needle Burst',spCd:260,
+ spike:{name:'Spike',tag:'Cactus',desc:'Covered in thorns: anyone who touches him gets pierced, and the thorns stay stuck in until they are pulled out. In a fight he grows a long spike out of his fist and drives it into whoever he is fighting: it breaks off and stays in. Water heals him and he never needs air.',scale:1,thick:1.2,mass:1.1,speed:2,jump:9.5,str:1.1,rate:.95,pose:1,poise:1.3,grav:1,bounce:.12,hp:120,tear:3,gib:.4,res:{impact:.8,fire:1.4,shock:1},special:'needles',specials:['stab','needles'],spName:'Spike Stab + Needle Burst',spCd:260,
   col:{skin:'#4fae5a',shirt:'#3f9a4c',pants:'#3f9a4c',shoe:'#c96f3b'},face:'normal'},
  boo:{name:'Boo',tag:'Ghost',desc:'Floaty and see-through. Hovers off the ground, can\'t be cut, barely feels a hit, and scares everyone away. Friends with zombies.',hover:13,scale:.95,thick:1.3,head:1.15,mass:.35,speed:2.2,jump:7,str:.6,rate:1,pose:.9,poise:.6,grav:.22,bounce:.2,hp:60,tear:0,gib:0,alpha:.6,res:{impact:.15,fire:.5,shock:1.5},special:'spook',spName:'Spook',spCd:280,
   col:{skin:'#eef1ff',shirt:'#e3e8ff',pants:'#d7defc',shoe:'#c5cef5'},face:'ghost'},
@@ -1345,6 +1345,12 @@ function uiThink(b,I){if(b.dead){b.uiFlip=null;return;}
   if(b.uiDashT>frame){const P=b.pts,hp=P[HIP];let v=b.uiDashV;if((v>0&&hp.x>XR-45)||(v<0&&hp.x<XL+45))v=b.uiDashV=-v;for(const p of P)if(p.att&&!p.pin){p.x+=v;p.px+=v;}if(frame%2===0)uiGhost(b);}   /* the step aside (turned back at the edge of the arena) */
   if(b.uiPose>frame&&uiOn(b)){if(b.uiDuck)I.crouch=true;else I.lean=(I.lean||0)+b.uiLean;}
   uiSense(b);}
+/* Spike's stab: the long spike goes deep into the part it hit and breaks off there. It stays in much longer than a thorn, keeps the wound bleeding, and takes a few hard tugs to get out */
+function stabHit(b,o,q,dx,dy){const k=b.sc*b.C.scale;sfx('thud',.8);sfx('snip',1.2);
+  if(o.kind!=='ragdoll'){for(let i=0;i<7;i++)part(q.x,q.y,rnd(-3,3),rnd(-4,0),rnd(16,28),rnd(2,3.5),pick(['#e9f3c4','#aec283','#4fae5a']),{type:4,g:.25});return;}   // (into a crate: it splinters)
+  const n=o.thorns?o.thorns.length:0,last=n?o.thorns[n-1]:null;thornStick(o,q,-dx,-dy,1,20);const h=o.thorns&&o.thorns[o.thorns.length-1];if(h&&h!==last){h.big=true;h.l=14;h.a=0;if(h.p)h.ang=Math.atan2(-dy,-dx)-thornBase(o,q);}
+  o.thornT=frame+50;o.thornWise=frame+1200;hurtPart(q,.2,.4);if(o.C.bleedK)o.bleed+=.008*o.C.bleedK;bleedFx(o,q.x,q.y,14,-dx,-dy-.3,5);damage(o,8);if(pasteOn)partHit(o,q,8);
+  o.stun=Math.max(o.stun,14/o.C.poise);shake=Math.max(shake,5);ring(q.x,q.y,26*k,'#e9ffd0',10,3);}
 function strike(b,o,q,A){
   if(o.kind==='ragdoll'&&o.shield>0)return;   /* (no ring where the blow is stopped: Infinity is invisible) */
   if(o.kind==='ragdoll'&&infOn(o)){infRipple(o,q.x,q.y);return;}                                    /* Infinity: the blow never arrives */
@@ -1355,6 +1361,7 @@ function strike(b,o,q,A){
   if(o.kind==='ragdoll'){if(b===possessed&&reactOn&&!b.dead&&Math.random()<.45){bubble(b,customLine(b,'sorry',o.C.name)||pick(POSSHIT),100);b.panicT=rnd(190,330);}charTouch(b,o,q,A);partHit(o,q,7*pow);hurtPart(q,.3*pow,pow>1.2||Math.random()<.45?.22*pow:0);bleedFx(o,q.x,q.y,(1+pow*2.5)|0,dx,dy,5);if(Math.random()<.5)react(o,'hit');if(Math.random()<.4)witness(q.x,q.y,'seeHit',b,o,o.C.name,'look',300);provoke(o,b);damage(o,6.5*pow*hitK(o.C));o.stun=Math.max(o.stun,(3+5*pow)/o.C.poise);o.balance=Math.max(0,o.balance-.22*pow/o.C.poise);if(o.frozen>0&&pow>1.5)thaw(o,true);trashHit(b,o);beatUp(b,o,6.5*pow);}
   else if(o.kind==='balloon'){popBalloon(o);}
   else if(o.kind==='crate')crateHit(o,9*pow);
+  if(A.stab)stabHit(b,o,q,dx,dy);
   if(A.spark)sparkHit(b,o,q,dx,dy);
   if(A.weapon&&o.kind==='ragdoll'){
     if(A.thrust&&o.kind==='ragdoll'&&!b.impale&&!o.impaledBy&&b.gun&&gunHand(b))impaleStart(b,o,q);
@@ -1448,13 +1455,15 @@ const THORNSAY=['OW! Thorns!','Ouch! You are sharp, {v}!','YOW! I touched {v}!',
   THORNMEAN=['Watch the needles, {v}!','OW! I will prune you, {v}!','Stupid cactus!'],THORNSORRY=['Sorry! I did warn you.','That is why I do not do hugs.','Oh no. Are you okay, {v}?','Careful, {v}. Mind the spikes.','Happens every time.'];
 /* a thorn is kept on a hand, a foot or the head as an angle round it (p, ang: measured from the limb, so it turns with it), and anywhere else as a spot along a bone, on one side of it (st, t, sd) */
 function thornBase(b,p){if(p===b.pts[HEAD])return b.hang||0;const q=p===b.pts[HL]?b.pts[EL]:p===b.pts[HR]?b.pts[ER]:p===b.pts[FL]?b.pts[KL]:b.pts[KR];return Math.atan2(p.y-q.y,p.x-q.x);}
-function thornStick(o,p,nx,ny,n){const T=o.thorns||(o.thorns=[]),i=o.pts.indexOf(p);if(p.gone||i<0)return;const round=i===HEAD||i===HL||i===HR||i===FL||i===FR;let st=null,t=0,len=1;
+function thornStick(o,p,nx,ny,n,max){const T=o.thorns||(o.thorns=[]),i=o.pts.indexOf(p);if(p.gone||i<0)return;const round=i===HEAD||i===HL||i===HR||i===FL||i===FR;let st=null,t=0,len=1;
   if(!round){let bd=1e9;for(const q of o.sticks){if(q.kind!=='bone'||q.cut||q===o.sticks[SN]||(q.p!==p&&q.q!==p))continue;const ex=q.q.x-q.p.x,ey=q.q.y-q.p.y,L=hyp(ex,ey)||1,al=Math.abs((ex*nx+ey*ny)/L);if(al<bd){bd=al;st=q;len=L;}}if(!st)return;t=st.p===p?.14:.86;}   // (of the bones that meet there, the one the thorn stands out from most squarely)
-  const u=o.sc*o.C.scale;for(let k=0;k<n;k++){while(T.length>=14)T.shift();const h={l:rnd(5.5,8.5),t0:frame+k*2,life:rnd(520,760)},c=k===0?0:k%2?1:-1;
+  const u=o.sc*o.C.scale;for(let k=0;k<n;k++){if(T.length>=(max||14))return;const h={l:rnd(5.5,8.5),t0:frame+k*2},c=k===0?0:k%2?1:-1;
     if(st){const ex=st.q.x-st.p.x,ey=st.q.y-st.p.y;h.st=st;h.t=clamp(t+(t<.5?1:-1)*(k*6*u/len+rnd(0,.05)),.06,.94);h.sd=(-ey*nx+ex*ny)>=0?1:-1;h.a=rnd(-.3,.3);}
     else{h.p=p;h.ang=Math.atan2(ny,nx)-thornBase(o,p)+c*.62+rnd(-.12,.12);}
     T.push(h);}}
 function thornsStep(){
+  for(const b of bodies){const T=b.thorns;if(!T||!T.length)continue;for(let i=T.length-1;i>=0;i--){const h=T[i];if(!(h.st?h.st.cut:h.p.gone))continue;T.splice(i,1);   // they stay in until someone pulls them out; only when the part itself is cut through or gone do they fall to the floor
+    const k=b.sc*b.C.scale,q=h.st?h.st.p:h.p;if(isFinite(q.x)&&isFinite(q.y))part(q.x,q.y,rnd(-1.5,1.5),-rnd(1,2.5),160,h.l*k*1.15,'#e9f3c4',{type:8,a:rnd(0,6),g:.22,bl:thornBlood(b),big:h.big,k,l:h.l});}}
   for(const b of bodies){const H=b.thornHeld;if(H&&(H.seen<frame-2||b.dead||H.p.gone||!H.p.att))thornDrop(b,(H.p.x-H.p.px)*.5,0);}
   for(const S of bodies){if(S.cid!=='spike'||S.kind!=='ragdoll'||S.remove||S.frozen>0)continue;const L=3.6*S.sc*S.C.scale;
     for(const o of bodies){if(o===S||o.kind!=='ragdoll'||o.cid==='spike'||o.remove||o.frozen>0||o.maxx<S.minx-L-2||o.minx>S.maxx+L+2||o.maxy<S.miny-L-2||o.miny>S.maxy+L+2)continue;
@@ -1475,38 +1484,41 @@ function thornHit(S,o,p,nx,ny,on,sp){const care=(A,B)=>(A.aid&&A.aid.o===B)||(A.
   if(calm&&!S.dead&&!S.zombie&&S!==possessed&&!(S.sleep>0)&&S.reactCd<=0&&!S.sayLater&&Math.random()<.55){S.sayLater={t:44,line:pick(THORNSORRY).split('{v}').join(o.C.name)};S.reactCd=130;}}
 /* one thorn, lying along x: its point at -5, its broad end at l */
 function thornBlood(b){return goreOn&&!isSkel(b)&&b.C.fluid!=='Air'&&b.C.fluidCol||null;}   // what is on the end that was in the body: its own kind of blood, or nothing
-function thornShape(g,k,l,bl){
-  const L=l*k,r=.9*k,c=(l>7?1:-1)*.8*k;g.fillStyle='#e9f3c4';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.arc(L,0,r,-PI/2,PI/2);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.fill();   // the thorn: a slim, slightly bent cactus needle, its point in the flesh
-  g.fillStyle='#aec283';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c+r*.2,L,r*.2);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.fill();                                        // its shaded side
-  g.fillStyle='#4fae5a';g.beginPath();g.arc(L-.1*k,0,1.1*k,-PI/2,PI/2);g.closePath();g.fill();
-  if(bl){g.save();g.beginPath();g.moveTo(-8*k,-4*k);g.lineTo(1.6*k,-4*k);g.lineTo(.2*k,0);g.lineTo(2.2*k,4*k);g.lineTo(-8*k,4*k);g.closePath();g.clip();g.fillStyle=g.strokeStyle=bl;g.lineWidth=.7*k;g.lineJoin='round';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.closePath();g.fill();g.stroke();g.restore();}}   // the green: a scrap of Spike's green where it broke off
+function thornShape(g,k,l,bl,big){const tip=big?-9:-5;
+  const L=l*k,r=(big?2.1:.9)*k,c=(l>7?1:-1)*.8*k;g.fillStyle='#e9f3c4';g.beginPath();g.moveTo(tip*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.arc(L,0,r,-PI/2,PI/2);g.quadraticCurveTo(L*.45,c+r*.9,tip*k,0);g.fill();   // the thorn: a slim, slightly bent cactus needle, its point in the flesh
+  g.fillStyle='#aec283';g.beginPath();g.moveTo(tip*k,0);g.quadraticCurveTo(L*.45,c+r*.2,L,r*.2);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,tip*k,0);g.fill();                                        // its shaded side
+  g.fillStyle='#4fae5a';g.beginPath();g.arc(L-.1*k,0,(big?2.5:1.1)*k,-PI/2,PI/2);g.closePath();g.fill();
+  if(bl){g.save();g.beginPath();g.moveTo(-14*k,-5*k);g.lineTo(1.6*k,-5*k);g.lineTo(.2*k,0);g.lineTo(2.2*k,5*k);g.lineTo(-14*k,5*k);g.closePath();g.clip();g.fillStyle=g.strokeStyle=bl;g.lineWidth=.7*k;g.lineJoin='round';g.beginPath();g.moveTo(tip*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,tip*k,0);g.closePath();g.fill();g.stroke();g.restore();}}   // the green: a scrap of Spike's green where it broke off
 /* the thorn someone has just pulled out, in the hand that did it: held by its broad end, the point sticking out of the fist. Drawn before the hand, which covers the end it is held by */
-function drawThornHeld(g,b,r){const H=b.thornHeld,k=b.sc*b.C.scale;g.save();g.translate(H.p.rx,H.p.ry);g.rotate(H.a+PI);g.translate(-(r-1.6*k)-H.l*k,0);thornShape(g,k,H.l,thornBlood(b));g.restore();}
+function drawThornHeld(g,b,r){const H=b.thornHeld,k=b.sc*b.C.scale;g.save();g.translate(H.p.rx,H.p.ry);g.rotate(H.a+PI);g.translate(-(r-1.6*k)-H.l*k,0);thornShape(g,k,H.l,thornBlood(b),H.big);g.restore();}
+/* Spike's stab: the spike growing out of his fist as the arm goes back, and drawing in again if it hit nothing. Once it has gone in it has broken off, and is a thorn in the other one */
+function drawStab(g,b,p,e,r){const A=b.atk,u=A.t/A.dur,k=b.sc*b.C.scale,z=clamp(u<.32?u/.28:u<.72?1:(1-u)/.28,0,1);if(z<.05)return;const a=Math.atan2(p.ry-e.ry,p.rx-e.rx);g.save();g.translate(p.rx,p.ry);g.rotate(a+PI);g.translate(-(r-2*k)-14*k*z+9*k*(1-z)*.5,0);g.scale(z,.5+.5*z);thornShape(g,k,14,null,true);g.restore();}
 /* it leaves the hand: tossed away, or just dropped if something came between */
-function thornDrop(b,vx,vy){const H=b.thornHeld,p=H.p,k=b.sc*b.C.scale,d=p.r+H.l*.5*k;b.thornHeld=null;part(p.x+Math.cos(H.a)*d,p.y+Math.sin(H.a)*d,vx,vy,120,H.l*k*1.15,'#e9f3c4',{type:8,a:H.a+PI,g:.22,bl:thornBlood(b)});}
+function thornDrop(b,vx,vy){const H=b.thornHeld,p=H.p,k=b.sc*b.C.scale,d=p.r+H.l*.5*k;b.thornHeld=null;part(p.x+Math.cos(H.a)*d,p.y+Math.sin(H.a)*d,vx,vy,120,H.l*k*1.15,'#e9f3c4',{type:8,a:H.a+PI,g:.22,bl:thornBlood(b),big:H.big,k,l:H.l});}
 /* the thorns stuck in one part of a body, drawn along with that part, so they go in behind what is in front of it. on: the bone, or the hand, foot or head. First (mark=false) the thorns, before the limb,
-   which then covers their points; after it (mark=true) the little wounds they went in by. A thorn is broad at the end it broke off by, with a scrap of Spike's green on it; it quivers when it goes in and slips out at the end */
+   which then covers their points; after it (mark=true) the little wounds they went in by. A thorn is broad at the end it broke off by, with a scrap of Spike's green on it; it quivers when it goes in */
 function drawThorns(g,b,on,mark){const T=b.thorns,k=b.sc*b.C.scale;let any=false;for(const h of T)if(h.st===on||h.p===on){any=true;break;}if(!any)return;g.save();const A0=g.globalAlpha;
-  for(let i=T.length-1;i>=0;i--){const h=T[i],age=frame-h.t0;if(age>h.life||(h.st?h.st.cut:h.p.gone)){T.splice(i,1);continue;}if((h.st||h.p)!==on||age<0)continue;let x,y,a,w;
+  for(let i=T.length-1;i>=0;i--){const h=T[i],age=frame-h.t0;if(h.st?h.st.cut:h.p.gone)continue;if((h.st||h.p)!==on||age<0)continue;let x,y,a,w;
     if(h.st){const A=on.p,B=on.q,ex=B.rx-A.rx,ey=B.ry-A.ry,l=hyp(ex,ey)||1;w=on.w*(on.skel?.21:.5);x=A.rx+ex*h.t;y=A.ry+ey*h.t;a=Math.atan2(ex/l*h.sd,-ey/l*h.sd);}
     else{const P=b.pts,q=on===P[HL]?P[EL]:on===P[HR]?P[ER]:on===P[FL]?P[KL]:on===P[FR]?P[KR]:null;w=on.r*(q&&b.sticks[on===P[HL]?FAL:on===P[HR]?FAR:on===P[FL]?SHL:SHR].skel?.68:1);x=on.rx;y=on.ry;a=h.ang+(q?Math.atan2(on.ry-q.ry,on.rx-q.rx):(b.hang||0));}
-    const out=Math.min(1,(h.life-age)/18);g.save();g.translate(x,y);g.rotate(a);g.translate(w,0);
+    g.save();g.translate(x,y);g.rotate(a);g.translate(w,0);
     if(mark){if(goreOn&&!isSkel(b)){g.globalAlpha=A0*.9;g.fillStyle=b.C.fluid==='Air'||!b.C.fluidCol?'rgba(40,30,40,.35)':b.C.fluidCol;}else{g.globalAlpha=A0;g.fillStyle='rgba(30,24,34,.4)';}
       g.beginPath();g.ellipse(-.9*k,0,.9*k,1.6*k,0,0,6.3);g.fill();g.restore();continue;}
-    g.rotate((h.a||0)+Math.sin(age*1.15)*.4*Math.exp(-age/7)+(1-out)*.5);g.globalAlpha=A0*out;g.translate(((1-out)*5+Math.max(0,3-age)*2.5+(h.tug||0))*k,0);
-    thornShape(g,k,h.l,thornBlood(b));g.restore();}
+    g.rotate((h.a||0)+Math.sin(age*1.15)*.4*Math.exp(-age/7));g.translate((Math.max(0,3-age)*2.5+(h.tug||0))*k,0);
+    thornShape(g,k,h.l,thornBlood(b),h.big);g.restore();}
   g.restore();}
 /* pulling the thorns out (the user asked for some of them to try): about two in three have a go, once things are calm. They reach over with a hand that can get there (never the one on the arm the thorn is in,
-   which they hold out in front), bend down for one in a leg, and tug: some come out at once, some take a few goes, and now and then one will not budge and they give up. b.thornPl: what it is at; b.thornTry: whether it is one who tries */
+   which they hold out in front), bend down for one in a leg, and tug: some come out at once, some take a few goes; they never give up on one. b.thornPl: what it is at; b.thornTry: whether it is one who tries */
 const THORNGO=['Right. This is coming out.','Hold still, me…','Okay. Three, two, one…','Let me get this out.','I can do this. It is only a thorn.'],THORNTUG=['Nngh…','Come… on…','It is stuck!','Ow ow ow…','Almost…'],
-  THORNOUT=['Got it!','Ow! It is out!','Out! Finally.','That one was deep.','Ha! Got you.'],THORNDONE=['All out. Phew!','That is the last one.','Never again.','Much better.'],THORNFAIL=['It will not budge!','I give up. It lives there now.','Nope. It is staying in.','Somebody else do it. I cannot look.'],
-  THORNFAR=['I cannot reach it!','It is right where I cannot get to it!'];
+  THORNOUT=['Got it!','Ow! It is out!','Out! Finally.','That one was deep.','Ha! Got you.'],THORNDONE=['All out. Phew!','That is the last one.','Never again.','Much better.'],
+  THORNFAR=['Almost… reached it…','Come here, you!','Just a bit further…','I will get you yet!'];
 function thornAt(b,h){const on=h.st||h.p,k=b.sc*b.C.scale;let x,y,a,w;if(h.st){const A=on.p,B=on.q,ex=B.x-A.x,ey=B.y-A.y,l=hyp(ex,ey)||1;w=on.w*.5;x=A.x+ex*h.t;y=A.y+ey*h.t;a=Math.atan2(ex/l*h.sd,-ey/l*h.sd);}
   else{w=on.r;x=on.x;y=on.y;a=h.ang+thornBase(b,on);}w+=h.l*.7*k;return{x:x+Math.cos(a)*w,y:y+Math.sin(a)*w,a};}
 function thornArm(b,h){const S=b.sticks,P=b.pts;return h.st===S[UAL]||h.st===S[FAL]||h.p===P[HL]?0:h.st===S[UAR]||h.st===S[FAR]||h.p===P[HR]?1:-1;}   // the arm it is in: 0 left, 1 right, -1 neither
 function thornLeg(b,h){const S=b.sticks,P=b.pts;return h.p===P[FL]||h.p===P[FR]||S.indexOf(h.st)>=THL;}
 function thornHand(b,i){const S=b.sticks,p=b.pts[i?HR:HL],u=S[i?UAR:UAL],f=S[i?FAR:FAL];return !p.gone&&p.att&&!p.pin&&!u.cut&&!f.cut;}
-function thornsFirst(b){return !!(b.thorns&&b.thornTry!==false&&b.thorns.some(h=>!h.no));}   // it gets its own thorns out before it sees to anyone else's scratches
+function thornPick(b,h){const arm=thornArm(b,h),ld=b.facing>0?1:0;for(const i of arm<0?[ld,1-ld]:[1-arm])if(thornHand(b,i))return i;return -1;}   // the hand that can get at it, or -1
+function thornsFirst(b){return !!(b.thorns&&b.thornTry!==false&&b.thorns.some(h=>thornPick(b,h)>=0));}   // it gets its own thorns out before it sees to anyone else's scratches
 function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH){if(b.thornPl||b.thornTry!==undefined){b.thornPl=null;b.thornTry=undefined;}return;}
   if(b===possessed||b.dead||b.held||b.zombie||b.out||b.gun||b.grip||b.swim||b.sleep>0||b.frozen>0||b.burn>0||b.shock>0||b.stun>0||b.balance<.75||b.grudge||b.atk||b.aid||b.cpr||b.cprNow||b.medic||b.mech||b.bz||b.callT>0||b.react||b.fearOf||b.fleeT>frame||b.cuffT>frame||b.liqType||b.pain>85||!(b.mode==='stand'||isWalk(b)||b.mode==='dance')){if(b.thornPl){b.thornPl.h.tug=0;b.thornPl=null;b.thornCd=frame+60;}return;}
   const s=b.sc*b.C.scale;let A=b.thornPl;
@@ -1518,22 +1530,21 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
     if(S){const x=b.pts[HIP].x,d=x>=S.pts[HIP].x?1:-1;if(!(d>0?x>XR-50:x<XL+50)&&!trapAhead(b,d)){I.mv=d;I.jump=false;b.facing=d;b.jam=0;return;}}}
   if(b.thornTry===undefined){b.thornTry=Math.random()<.66;b.thornCd=frame+rnd(50,110);b.thornGot=0;}
   if(!b.thornTry||b.thornCd>frame)return;
-  if(!A){let h=null,hand=-1;const ld=b.facing>0?1:0;for(const q of T){if(q.t0>frame-20||q.no)continue;const arm=thornArm(b,q);for(const i of arm<0?[ld,1-ld]:[1-arm])if(thornHand(b,i)){h=q;hand=i;break;}if(h)break;}
-    if(!h){b.thornTry=T.some(q=>q.t0>frame-20);return;}
-    A=b.thornPl={h,hand,t:0,near:0,tug:0,need:1+((Math.random()*3)|0),fail:Math.random()<.2};if(b.soc.partner)endChat(b);if(!b.thornGot&&reactOn&&b.reactCd<40){bubble(b,pick(THORNGO),85);b.reactCd=90;}}
+  if(!A){let h=null,hand=-1;for(const q of T){if(q.t0>frame-20)continue;const i=thornPick(b,q);if(i>=0){h=q;hand=i;break;}}
+    if(!h){b.thornCd=frame+40;return;}
+    A=b.thornPl={h,hand,t:0,near:0,tug:0,need:h.big?3:1+((Math.random()*3)|0),miss:0};if(b.soc.partner)endChat(b);if(!b.thornGot&&reactOn&&b.reactCd<40){bubble(b,pick(THORNGO),85);b.reactCd=90;}}
   const h=A.h;if(!T.includes(h)||!thornHand(b,A.hand)){b.thornPl=null;b.thornCd=frame+20;return;}
-  h.life=Math.max(h.life,frame-h.t0+90);A.t++;b.thornShow=frame+3;b.jam=0;                                 // it does not drop out by itself while someone has hold of it
+  A.t++;b.thornShow=frame+3;b.jam=0;                                 // (thorns never drop out by themselves: the user asked)
   const q=thornAt(b,h),hip=b.pts[HIP],hd=b.pts[A.hand?HR:HL],leg=thornLeg(b,h);if(A.t===1)A.f=Math.abs(q.x-hip.x)>6*s?(q.x>=hip.x?1:-1):b.facing;b.facing=A.f;
-  I.mv=0;I.jump=false;I.arms='pluck';I.fh=A.hand;I.fout=thornArm(b,h)>=0;I.fmv=8;if(leg){I.crouch=true;I.lean=17;}
+  I.mv=0;I.jump=false;I.arms='pluck';I.fh=A.hand;I.fout=thornArm(b,h)>=0;I.fmv=8;if(leg){I.crouch=true;I.lean=17+Math.min(3,A.miss)*5;}
   const pull=A.near?((A.t-A.near)%34)/34:0,out=pull>.35?Math.min(1,(pull-.35)/.45):0;h.tug=out*2.6+(out?Math.sin(b.t*1.7)*.5:0);
   I.fx=q.x+Math.cos(q.a)*out*4*s;I.fy=q.y+Math.sin(q.a)*out*4*s;
-  if(!A.near){if(hyp(hd.x-q.x,hd.y-q.y)<hd.r+(leg?15:9)*s)A.near=A.t;else if(A.t>100){h.no=true;b.thornPl=null;b.thornCd=frame+25;if(reactOn&&b.reactCd<=0){bubble(b,pick(THORNFAR),90);b.reactCd=100;}}return;}
+  if(!A.near){if(hyp(hd.x-q.x,hd.y-q.y)<hd.r+((leg?15:9)+A.miss*7)*s)A.near=A.t;else if(A.t>70){A.t=1;A.miss++;if(reactOn&&b.reactCd<=0){bubble(b,pick(THORNFAR),80);b.reactCd=100;}}return;}   /* cannot get at it: it stretches further and tries again, and never gives up on one (the user asked) */
   if((A.t-A.near)%34!==33)return;A.tug++;                                                        // the end of a tug
-  if(A.tug<A.need||(A.fail&&A.tug<3)){damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
+  if(A.tug<A.need){damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
   h.tug=0;b.thornPl=null;b.thornCd=frame+24;
-  if(A.fail){h.no=true;b.thornTry=false;if(reactOn){bubble(b,pick(THORNFAIL),100);b.reactCd=110;}return;}           // this one is not coming out: it leaves them alone
-  T.splice(T.indexOf(h),1);b.thornGot++;b.thornHeld={p:hd,l:h.l,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
-  if(reactOn){const last=!T.some(o=>!o.no);bubble(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
+  T.splice(T.indexOf(h),1);b.thornGot++;if(h.big){damage(b,2.5);bleedFx(b,q.x,q.y,12,Math.cos(q.a),Math.sin(q.a)-.3,5);}b.thornHeld={p:hd,l:h.l,big:h.big,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
+  if(reactOn){const last=!T.length;bubble(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;
@@ -1930,7 +1941,7 @@ function tkEnd(b,thrown){const K=b.tk,o=K.o;b.tk=null;if(o.tkBy===b)o.tkBy=null;
   for(const p of o.pts)if(!p.pin){p.px=p.x-dx;p.py=p.y-dy;}
   if(o.kind==='ragdoll'){tumbleStart(o);o.tumbleDmg=0;o.hitGuard=0;o.tkT=frame+110;damage(o,6);if(!o.dead)react(o,'thrown',null,true);}else o.tkShot={by:b,t:frame+34};   // (o.tkT: thrown by telekinesis. What it hits in the next couple of seconds hurts in full, not as a tumble's knocks do)
   sfx('whoosh',1.1);ring(c[0],c[1],60,TKCOL,14,5);const h=b.pts[HEAD];say(h.x,h.y-34,'THROW!','#7df0ff',15);}
-function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,spook:210,jet:340,broccoli:130,serve:380,wrench:a+34,bass:190,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
+function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,stab:a+38,spook:210,jet:340,broccoli:130,serve:380,wrench:a+34,bass:190,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
 /* ---- several special moves on one character (customs) ----
    C.specials: the list, when a custom has more than one (C.special is then the first). hasSp: does it have this one (for the always-on ones: Flight,
    Ultra Instinct). curSp: the move a dummy has up next (b.spSel, an index into the list). spNext: move on to the next (in Possess), or to any (in a fight). */
@@ -2206,6 +2217,7 @@ function special(b,t,player){
       for(const o of bodies){if(o===b||o.remove||o.kind==='anchor')continue;const p=o.pts[o.kind==='ragdoll'?HIP:0],dx=(p.x-hip.x)*f;if(dx<-20||dx>240||Math.abs(p.y-hip.y)>130)continue;
         if(o.kind==='ragdoll'){if(o.burn>0&&o.cid!=='ember')extinguish(o);o.wet=Math.max(o.wet||0,240);}else for(const q of o.pts){q.fire=0;q.heat=0;}}
       for(const fr of fires){const dx=(fr.x-hip.x)*f;if(dx>-20&&dx<240&&Math.abs(fr.y-hip.y)<150)fr.life=0;}sfx('hiss',.8);lbl('FOAM!');break;}
+    case 'stab':if(startAttack(b,'punch',t,{stab:true,pow:1.4,reach:20*C.scale*b.sc,label:pick(['STABBED!','IMPALED!','SHUNK!'])})){b.atk.dur=Math.max(20,Math.round(26/C.rate));b.atkCd=Math.max(b.atkCd,44);sfx('snip',.9);lbl('Spike Stab!');}break;   /* the spike grows out of the fist while the arm is drawn back (drawStab), and is driven in */
     case 'uppercut':if(startAttack(b,'punch',t,{upper:true,pow:2,label:'UPPERCUT!'}))lbl('Uppercut!');break;
     case 'slam':{const y=Math.min(FLOOR,hip.y+b.dim.thigh+b.dim.shin);explode(hip.x,y,215*b.sc,17,10,{skip:b,col:'#ffb37a',by:b});for(let i=0;i<12;i++)smoke(hip.x+rnd(-90,90),y,1);sfx('boom',.7);lbl('GROUND SLAM!');for(const p of P)if(!p.pin&&p.att)p.py+=3;break;}
     case 'whip':if(startAttack(b,'punch',t,{whip:true,pow:1.4,label:'WHIP!'}))lbl('Whip arm!');break;
@@ -3426,7 +3438,7 @@ function applyPose(b,I){
   const vxNow=hip.x-hip.px,sp=C.speed*I.speedMul*Math.sqrt(b.sc)*(hov>20*s?1:legK),armLen=D.uarm+D.farm;
   // ---- attack bookkeeping
   const A=b.atk;let striking=false,winding=false;
-  if(A){A.t++;const u=A.t/A.dur;winding=u<.32;striking=u>=.32&&u<.72;
+  if(A){A.t++;const u=A.t/A.dur;winding=u<.32;striking=u>=.32&&u<.72;if(A.stab&&striking&&!A.lunge){A.lunge=true;for(const p of P)if(p.att&&!p.pin)p.px-=(A.dx>=0?1:-1)*3.2*s;sfx('whoosh',.8);}   /* a lunge behind the spike */
     const org=A.type==='kick'?hip:neck;
     if(winding||!A.aimed){let tx,ty;const T=A.target;
       if(T&&!T.remove){const q=A.type==='kick'?T.pts[HIP]:(A.upper||A.side?T.pts[HEAD]:T.pts[NECK]);tx=q.x;ty=q.y;}else{tx=org.x+f*100;ty=org.y+(A.type==='kick'?-8*s:-4*s);}
@@ -6290,7 +6302,7 @@ function drawRag(g,b){
     if(goreOn&&!SKB){if(p.bruise>.05){g.fillStyle=BR+p.bruise*.6+')';g.fill();}if(FC&&p.gore>.05){g.globalAlpha*=p.gore*.9;g.fillStyle=FC;g.fill();g.globalAlpha=GA;}}
     if(p.tox>.03){g.fillStyle='rgba(140,255,60,'+Math.min(.82,p.tox*.82)+')';g.fill();}if(p.honey>.03){g.fillStyle='rgba('+(p.glue?GLUERGB:'255,186,40')+','+Math.min(.62,p.honey*.62)+')';g.fill();}if(goreOn&&p.bl>.03){g.fillStyle='rgba(179,18,31,'+Math.min(.6,p.bl*.6)+')';g.fill();}};
   const ARM=[[UAL,FAL,EL,HL],[UAR,FAR,ER,HR]],LEG=[[THL,SHL,KL,FL],[THR,SHR,KR,FR]];
-  const arm=(i,d)=>{const a=ARM[i];ln(a[0],d?pal.shirtD:pal.shirt);thorn(P[a[3]],false);ln(a[1],d?pal.skinD:pal.skin);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);if(b.thornHeld&&b.thornHeld.p===P[a[3]]&&!P[a[3]].gone)drawThornHeld(g,b,P[a[3]].r*(sk?.68:1));dot(P[a[3]],P[a[3]].r*(sk?.68:1),sk?BN:d?pal.skinD:pal.skin);thorn(P[a[3]],true);};
+  const arm=(i,d)=>{const a=ARM[i];ln(a[0],d?pal.shirtD:pal.shirt);thorn(P[a[3]],false);ln(a[1],d?pal.skinD:pal.skin);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);if(b.atk&&b.atk.stab&&!b.atk.done&&b.atk.side===i&&!P[a[3]].gone)drawStab(g,b,P[a[3]],P[a[2]],P[a[3]].r*(sk?.68:1));if(b.thornHeld&&b.thornHeld.p===P[a[3]]&&!P[a[3]].gone)drawThornHeld(g,b,P[a[3]].r*(sk?.68:1));dot(P[a[3]],P[a[3]].r*(sk?.68:1),sk?BN:d?pal.skinD:pal.skin);thorn(P[a[3]],true);};
   const leg=(i,d)=>{const a=LEG[i];thorn(P[a[3]],false);ln(a[0],d?pal.pantsD:pal.pants);ln(a[1],d?pal.pantsD:pal.pants);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);dot(P[a[3]],P[a[3]].r*(sk?.68:1.08),sk?BN:pal.shoe);if(C.paintB&&!sk&&!SKB&&!P[a[3]].gone&&!S[a[1]].cut)shoeTex(g,b,P[a[3]],P[a[2]],i);thorn(P[a[3]],true);};
   const back=(turnOn&&b.fs!==undefined&&!b.gun?b.fs:b.facing)>0?0:1;   /* (holding a weapon: the arms change places at once, with the gun. It is always in the leading hand, and following the eased turn left it behind the body for half the turn) */
   arm(back,true);if(b.gun)drawHeldGun(g,b,back,S[ARM[back][1]].skel?BN:pal.skinD);/* a weapon in the far hand goes behind the body, like the arm that holds it */leg(back,true);
@@ -6566,7 +6578,7 @@ function render(a){
   // particles
   for(const p of parts){const t=p.life/p.max;
     if(p.type===7){g.globalAlpha=Math.min(1,t*3);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r,0,6.3);g.fill();}
-    else if(p.type===8){const st=p.y>=FLOOR-3;if(!st)p.a+=paused?0:.12;g.save();g.translate(p.x,p.y);g.rotate(st?0:p.a);g.globalAlpha=Math.min(1,t*4);g.lineCap='round';g.strokeStyle='#e9f3c4';g.lineWidth=1.7;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(p.r*.6,0);g.stroke();g.strokeStyle='#4fae5a';g.lineWidth=2.1;g.beginPath();g.moveTo(p.r*.6,0);g.lineTo(p.r*.7,0);g.stroke();if(p.bl&&goreOn){g.strokeStyle=p.bl;g.lineWidth=2;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(-p.r*.12,0);g.stroke();}g.lineCap='butt';g.restore();}   /* a thorn someone has pulled out */
+    else if(p.type===8){const st=p.y>=FLOOR-3;if(!st)p.a+=paused?0:.12;g.save();g.translate(p.x,p.y);g.rotate(st?0:p.a);g.globalAlpha=Math.min(1,t*4);if(p.big){g.translate(-2.5*p.k,0);thornShape(g,p.k,p.l,goreOn?p.bl:null,true);g.restore();continue;}g.lineCap='round';g.strokeStyle='#e9f3c4';g.lineWidth=1.7;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(p.r*.6,0);g.stroke();g.strokeStyle='#4fae5a';g.lineWidth=2.1;g.beginPath();g.moveTo(p.r*.6,0);g.lineTo(p.r*.7,0);g.stroke();if(p.bl&&goreOn){g.strokeStyle=p.bl;g.lineWidth=2;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(-p.r*.12,0);g.stroke();}g.lineCap='butt';g.restore();}   /* a thorn someone has pulled out */
     else if(p.type===6){g.globalAlpha=.55;g.strokeStyle=p.col;g.lineWidth=1.2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.6,p.y-p.r);g.stroke();}
     else if(p.type===2){g.globalAlpha=t*.45;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(2-t),0,6.3);g.fill();}
     else if(p.type===0||p.type===4){g.globalAlpha=Math.min(1,t*2);g.fillStyle=p.col;if(p.type===4){g.beginPath();g.moveTo(p.x,p.y-p.r);g.lineTo(p.x+p.r*.7,p.y+p.r);g.lineTo(p.x-p.r*.7,p.y+p.r*.4);g.closePath();g.fill();}else g.fillRect(p.x-p.r/2,p.y-p.r/2,p.r,p.r);}}
@@ -6648,7 +6660,7 @@ function loop(now){
    body, stats and special move it gets. A custom character is an ordinary CHARS entry built from that; the painting is a
    picture laid over the head. They are kept in localStorage ('flopworks.customs'). */
 const PAINTK=1.7,PAINTPX=256;let customs=[];                 // PAINTK: the painting covers this many head radii each way, so there is room for hair and hats
-let SPEC=null;function specialList(){if(!SPEC){SPEC={};for(const id in CHARS){const c=CHARS[id];if(c.custom||id==='__mk'||!c.special||SPEC[c.special])continue;SPEC[c.special]={name:c.spName,cd:c.spCd,from:c.name};}SPEC.fly={name:'Flight',cd:90,from:'wings'};SPEC.tk={name:'Telekinesis',cd:130,from:'mind power'};SPEC.ui={name:'Ultra Instinct',cd:170,from:'pure reflex'};
+let SPEC=null;function specialList(){if(!SPEC){SPEC={};for(const id in CHARS){const c=CHARS[id];if(c.custom||id==='__mk'||!c.special||SPEC[c.special])continue;SPEC[c.special]={name:c.spName,cd:c.spCd,from:c.name};}SPEC.needles={name:'Needle Burst',cd:260,from:'Spike'};SPEC.stab={name:'Spike Stab',cd:150,from:'Spike',desc:'the Spike Stab: a long cactus spike grows out of its fist, and it drives that deep into whoever it is fighting. It breaks off and stays in until it is pulled out.'};SPEC.fly={name:'Flight',cd:90,from:'wings'};SPEC.tk={name:'Telekinesis',cd:130,from:'mind power'};SPEC.ui={name:'Ultra Instinct',cd:170,from:'pure reflex'};
   SPEC.wave={name:'Energy Wave',cd:230,from:'anime',desc:'the Energy Wave: it cups its hands, gathers light, and lets it go as a wave that surges out across the arena, its front throwing back whatever it reaches and the rest of it driving back and burning everything in its path.'};
   SPEC.aura={name:'Power Surge',cd:560,from:'anime',desc:'the Power Surge: it bursts into a golden aura, and for ten seconds hits twice as hard and moves much faster.'};
   SPEC.rush={name:'Vanishing Rush',cd:260,from:'anime',desc:'the Vanishing Rush: it flickers round whoever it is fighting, striking from each side in turn, and finishes with a kick that launches them.'};
@@ -6665,6 +6677,7 @@ function customRegister(d){
   Object.assign(C,B,{name:d.name,tag:'Custom',desc:'Made in the character creator. Has the body, stats and special move of '+B.name+'.',col:Object.assign({},B.col,d.col),scale:B.scale*(d.size||1),
     headOf:H?d.head:'_blank',headShape:H?H.headShape:undefined,face:H?H.face:'normal',noFace:!!d.noFace,custom:true,nice:false,mean:false,hidden:!!d.hidden,base:d.base,joint:typeof d.joint==='string'&&d.joint?d.joint:undefined});   /* elbow and knee caps are its own choice: the body's (Bob's black ones, say) are not carried over */
   for(const k in own){if(own[k]===undefined)delete C[k];else C[k]=own[k];}
+  if(d.special||d.fly)delete C.specials;   /* Spike's body brings two moves of its own: a move chosen here replaces both */
   {const S=d.special&&specialList()[d.special];if(S){C.special=d.special;C.spName=S.name;C.spCd=S.cd;C.desc='Made in the character creator. Has the body and stats of '+B.name+(S.desc?', and '+S.desc:d.special==='fly'?', and wings: it flies, and its special move lands and takes off again.':d.special==='ui'?', and Ultra Instinct: nothing lands on it while it is able to move. Now and then it shows off: a backflip, a kick from behind whoever swung at it, a bullet flicked back at the gun. It leans, ducks or steps out of the way of every punch, kick, bite and bullet, of your hammer, saws, blade and bombs, and of anything flying at it (not when it is stunned, frozen, asleep, limp, off its feet or in your hand; slow harm such as fire, lava or drowning still hurts). Its special move puts it behind whoever it is fighting.':d.special==='tk'?', and telekinesis: it lifts people and loose things into the air with its mind and throws them, or hangs someone up by the neck and chokes them. In Possess, E lifts and throws at the cursor; hold S and press E to choke.':', and '+S.from+"'s special move.");}}   // a special move of its own choosing
   {const T=d.traits||{},R=C.res=Object.assign({},B.res),w=k=>T[k]==='weak',im=k=>T[k]==='immune';                                        // weak to / immune to
     if(w('hit'))R.impact=Math.max(R.impact,1)*2.2;if(im('hit')){R.impact=0;C.hitProof=true;}
