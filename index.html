@@ -1509,9 +1509,9 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
   if(b===possessed||b.dead||b.held||b.zombie||b.out||b.gun||b.grip||b.swim||b.sleep>0||b.frozen>0||b.burn>0||b.shock>0||b.stun>0||b.balance<.75||b.grudge||b.atk||b.aid||b.cpr||b.cprNow||b.medic||b.mech||b.bz||b.callT>0||b.react||b.fearOf||b.fleeT>frame||b.cuffT>frame||b.liqType||b.pain>85||!(b.mode==='stand'||isWalk(b)||b.mode==='dance')){if(b.thornPl){b.thornPl.h.tug=0;b.thornPl=null;b.thornCd=frame+60;}return;}
   const s=b.sc*b.C.scale;let A=b.thornPl;
   if(HH&&!thornHand(b,HH.p===b.pts[HR]?1:0)){thornDrop(b,0,0);return;}   // the arm came off
-  if(HH){const f=HH.f,n=b.pts[NECK],arm=(b.dim.uarm+b.dim.farm);HH.t++;HH.seen=frame;b.thornShow=frame+3;b.facing=f;b.jam=0;I.mv=0;I.jump=false;I.arms='pluck';I.fh=HH.p===b.pts[HR]?1:0;I.fout=false;   // it holds the thorn up in front of its face, has a look at it, and tosses it
-    const up=HH.t<46,to=up?-PI/2+f*.45:(f>0?-.15:PI+.15);HH.a+=Math.atan2(Math.sin(to-HH.a),Math.cos(to-HH.a))*(up?.14:.3);
-    I.fx=n.x+f*arm*(up?.62:.95);I.fy=n.y+(up?-1:7)*s;I.fmv=up?6:13;if(HH.t>=54)thornDrop(b,f*rnd(2.6,3.8),-rnd(1.4,2.4));return;}
+  if(HH){const f=HH.f,n=b.pts[NECK],arm=(b.dim.uarm+b.dim.farm);HH.t++;HH.seen=frame;b.thornShow=frame+3;b.facing=f;b.jam=0;I.mv=0;I.jump=false;I.arms='pluck';I.fh=HH.p===b.pts[HR]?1:0;I.fout=false;   // straight out of the flesh and away in one swing: the thorn is only in its hand for the throw (the user did not want it held)
+    const up=HH.t<5,to=up?-PI/2+f*.2:(f>0?-.3:PI+.3);HH.a+=Math.atan2(Math.sin(to-HH.a),Math.cos(to-HH.a))*.4;
+    I.fx=n.x+f*arm*(up?.45:1);I.fy=n.y+(up?-4:4)*s;I.fmv=16;if(HH.t>=13)thornDrop(b,f*rnd(4,5.6),-rnd(1.6,2.6));return;}
   if((!A||!A.near)&&frame-T[T.length-1].t0<240&&!(b.aidBy&&b.aidBy.cid==='spike')){let S=null;for(const o of bodies)if(o.cid==='spike'&&o.kind==='ragdoll'&&!o.remove&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<(o.sc*o.C.scale+s)*38&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<100){S=o;break;}   // everyone who was pierced first takes a few steps away from Spike, or it only gets pierced again
     if(S){const x=b.pts[HIP].x,d=x>=S.pts[HIP].x?1:-1;if(!(d>0?x>XR-50:x<XL+50)&&!trapAhead(b,d)){I.mv=d;I.jump=false;b.facing=d;b.jam=0;return;}}}
   if(b.thornTry===undefined){b.thornTry=Math.random()<.66;b.thornCd=frame+rnd(50,110);b.thornGot=0;}
@@ -1530,7 +1530,7 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
   if(A.tug<A.need||(A.fail&&A.tug<3)){damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
   h.tug=0;b.thornPl=null;b.thornCd=frame+24;
   if(A.fail){h.no=true;b.thornTry=false;if(reactOn){bubble(b,pick(THORNFAIL),100);b.reactCd=110;}return;}           // this one is not coming out: it leaves them alone
-  T.splice(T.indexOf(h),1);b.thornGot++;b.thornHeld={p:hd,l:h.l,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+70;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
+  T.splice(T.indexOf(h),1);b.thornGot++;b.thornHeld={p:hd,l:h.l,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
   if(reactOn){const last=!T.some(o=>!o.no);bubble(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
