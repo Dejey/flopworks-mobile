@@ -1474,14 +1474,16 @@ function thornHit(S,o,p,nx,ny,on,sp){const care=(A,B)=>(A.aid&&A.aid.o===B)||(A.
   if(o.zombie)react(o,'hit',null,true);else bubble(o,pick(o.C.mean?THORNMEAN:THORNSAY).split('{v}').join(S.C.name),95);o.reactCd=100;
   if(calm&&!S.dead&&!S.zombie&&S!==possessed&&!(S.sleep>0)&&S.reactCd<=0&&!S.sayLater&&Math.random()<.55){S.sayLater={t:44,line:pick(THORNSORRY).split('{v}').join(o.C.name)};S.reactCd=130;}}
 /* one thorn, lying along x: its point at -5, its broad end at l */
-function thornShape(g,k,l){
+function thornBlood(b){return goreOn&&!isSkel(b)&&b.C.fluid!=='Air'&&b.C.fluidCol||null;}   // what is on the end that was in the body: its own kind of blood, or nothing
+function thornShape(g,k,l,bl){
   const L=l*k,r=.9*k,c=(l>7?1:-1)*.8*k;g.fillStyle='#e9f3c4';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.arc(L,0,r,-PI/2,PI/2);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.fill();   // the thorn: a slim, slightly bent cactus needle, its point in the flesh
   g.fillStyle='#aec283';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c+r*.2,L,r*.2);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.fill();                                        // its shaded side
-  g.fillStyle='#4fae5a';g.beginPath();g.arc(L-.1*k,0,1.1*k,-PI/2,PI/2);g.closePath();g.fill();}   // and a scrap of Spike's green where it broke off
+  g.fillStyle='#4fae5a';g.beginPath();g.arc(L-.1*k,0,1.1*k,-PI/2,PI/2);g.closePath();g.fill();
+  if(bl){g.save();g.beginPath();g.moveTo(-8*k,-4*k);g.lineTo(1.6*k,-4*k);g.lineTo(.2*k,0);g.lineTo(2.2*k,4*k);g.lineTo(-8*k,4*k);g.closePath();g.clip();g.fillStyle=g.strokeStyle=bl;g.lineWidth=.7*k;g.lineJoin='round';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.closePath();g.fill();g.stroke();g.restore();}}   // the green: a scrap of Spike's green where it broke off
 /* the thorn someone has just pulled out, in the hand that did it: held by its broad end, the point sticking out of the fist. Drawn before the hand, which covers the end it is held by */
-function drawThornHeld(g,b,r){const H=b.thornHeld,k=b.sc*b.C.scale;g.save();g.translate(H.p.rx,H.p.ry);g.rotate(H.a+PI);g.translate(-(r-1.6*k)-H.l*k,0);thornShape(g,k,H.l);g.restore();}
+function drawThornHeld(g,b,r){const H=b.thornHeld,k=b.sc*b.C.scale;g.save();g.translate(H.p.rx,H.p.ry);g.rotate(H.a+PI);g.translate(-(r-1.6*k)-H.l*k,0);thornShape(g,k,H.l,thornBlood(b));g.restore();}
 /* it leaves the hand: tossed away, or just dropped if something came between */
-function thornDrop(b,vx,vy){const H=b.thornHeld,p=H.p,k=b.sc*b.C.scale,d=p.r+H.l*.5*k;b.thornHeld=null;part(p.x+Math.cos(H.a)*d,p.y+Math.sin(H.a)*d,vx,vy,120,H.l*k*1.15,'#e9f3c4',{type:8,a:H.a+PI,g:.22});}
+function thornDrop(b,vx,vy){const H=b.thornHeld,p=H.p,k=b.sc*b.C.scale,d=p.r+H.l*.5*k;b.thornHeld=null;part(p.x+Math.cos(H.a)*d,p.y+Math.sin(H.a)*d,vx,vy,120,H.l*k*1.15,'#e9f3c4',{type:8,a:H.a+PI,g:.22,bl:thornBlood(b)});}
 /* the thorns stuck in one part of a body, drawn along with that part, so they go in behind what is in front of it. on: the bone, or the hand, foot or head. First (mark=false) the thorns, before the limb,
    which then covers their points; after it (mark=true) the little wounds they went in by. A thorn is broad at the end it broke off by, with a scrap of Spike's green on it; it quivers when it goes in and slips out at the end */
 function drawThorns(g,b,on,mark){const T=b.thorns,k=b.sc*b.C.scale;let any=false;for(const h of T)if(h.st===on||h.p===on){any=true;break;}if(!any)return;g.save();const A0=g.globalAlpha;
@@ -1492,7 +1494,7 @@ function drawThorns(g,b,on,mark){const T=b.thorns,k=b.sc*b.C.scale;let any=false
     if(mark){if(goreOn&&!isSkel(b)){g.globalAlpha=A0*.9;g.fillStyle=b.C.fluid==='Air'||!b.C.fluidCol?'rgba(40,30,40,.35)':b.C.fluidCol;}else{g.globalAlpha=A0;g.fillStyle='rgba(30,24,34,.4)';}
       g.beginPath();g.ellipse(-.9*k,0,.9*k,1.6*k,0,0,6.3);g.fill();g.restore();continue;}
     g.rotate((h.a||0)+Math.sin(age*1.15)*.4*Math.exp(-age/7)+(1-out)*.5);g.globalAlpha=A0*out;g.translate(((1-out)*5+Math.max(0,3-age)*2.5+(h.tug||0))*k,0);
-    thornShape(g,k,h.l);g.restore();}
+    thornShape(g,k,h.l,thornBlood(b));g.restore();}
   g.restore();}
 /* pulling the thorns out (the user asked for some of them to try): about two in three have a go, once things are calm. They reach over with a hand that can get there (never the one on the arm the thorn is in,
    which they hold out in front), bend down for one in a leg, and tug: some come out at once, some take a few goes, and now and then one will not budge and they give up. b.thornPl: what it is at; b.thornTry: whether it is one who tries */
@@ -6564,7 +6566,7 @@ function render(a){
   // particles
   for(const p of parts){const t=p.life/p.max;
     if(p.type===7){g.globalAlpha=Math.min(1,t*3);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r,0,6.3);g.fill();}
-    else if(p.type===8){const st=p.y>=FLOOR-3;if(!st)p.a+=paused?0:.12;g.save();g.translate(p.x,p.y);g.rotate(st?0:p.a);g.globalAlpha=Math.min(1,t*4);g.lineCap='round';g.strokeStyle='#e9f3c4';g.lineWidth=1.7;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(p.r*.6,0);g.stroke();g.strokeStyle='#4fae5a';g.lineWidth=2.1;g.beginPath();g.moveTo(p.r*.6,0);g.lineTo(p.r*.7,0);g.stroke();g.lineCap='butt';g.restore();}   /* a thorn someone has pulled out */
+    else if(p.type===8){const st=p.y>=FLOOR-3;if(!st)p.a+=paused?0:.12;g.save();g.translate(p.x,p.y);g.rotate(st?0:p.a);g.globalAlpha=Math.min(1,t*4);g.lineCap='round';g.strokeStyle='#e9f3c4';g.lineWidth=1.7;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(p.r*.6,0);g.stroke();g.strokeStyle='#4fae5a';g.lineWidth=2.1;g.beginPath();g.moveTo(p.r*.6,0);g.lineTo(p.r*.7,0);g.stroke();if(p.bl&&goreOn){g.strokeStyle=p.bl;g.lineWidth=2;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(-p.r*.12,0);g.stroke();}g.lineCap='butt';g.restore();}   /* a thorn someone has pulled out */
     else if(p.type===6){g.globalAlpha=.55;g.strokeStyle=p.col;g.lineWidth=1.2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.6,p.y-p.r);g.stroke();}
     else if(p.type===2){g.globalAlpha=t*.45;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(2-t),0,6.3);g.fill();}
     else if(p.type===0||p.type===4){g.globalAlpha=Math.min(1,t*2);g.fillStyle=p.col;if(p.type===4){g.beginPath();g.moveTo(p.x,p.y-p.r);g.lineTo(p.x+p.r*.7,p.y+p.r);g.lineTo(p.x-p.r*.7,p.y+p.r*.4);g.closePath();g.fill();}else g.fillRect(p.x-p.r/2,p.y-p.r/2,p.r,p.r);}}
