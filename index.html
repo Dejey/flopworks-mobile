@@ -4541,12 +4541,12 @@ function gizmoDestroy(G){
       if(fire)for(const p of b.pts){if(p.gone||Math.abs(p.x-G.x)>18+p.r*.3||p.y>G.y+6||p.y<G.y-155)continue;p.heat+=.13*(1-(G.y-p.y)/155*.6);}}
     return;}
   if(G.type==='turret'){const hx=G.x,hy=G.y-26;let best=null,bd=430;if(G.a===undefined)G.a=-PI/2;
-    for(const b of bodies){if(b.kind!=='ragdoll'||b.dead||b.remove||warded(b)||b.maxx<hx-430||b.minx>hx+430)continue;const q=b.pts[NECK].gone?b.pts[HIP]:b.pts[NECK],d=hyp(q.x-hx,q.y-hy);if(d<bd){bd=d;best=q;}}
+    for(const b of bodies){if(b.kind!=='ragdoll'||b.dead||b.remove||warded(b)||b.maxx<hx-430||b.minx>hx+430)continue;const n=b.pts[NECK],h=b.pts[HIP],u=n.gone?1:h.gone?0:G.hi||0,q={x:n.x+(h.x-n.x)*u,y:n.y+(h.y-n.y)*u},d=hyp(q.x-hx,q.y-hy);if(d<bd){bd=d;best=q;}}   /* G.hi: how far down the body this burst is aimed, from the neck (0) to past the hips, at the legs. (It always aimed at the neck, and all its holes piled up there) */
     if(!best){G.a+=(-PI/2+Math.sin(frame*.025+G.x)*.9-G.a)*.06;G.n=0;G.on=false;return;}                                      /* nobody about: it looks from side to side */
     let da=Math.atan2(best.y-hy,best.x-hx)-G.a;while(da>PI)da-=2*PI;while(da<-PI)da+=2*PI;G.a+=clamp(da,-.14,.14);if(G.a>PI)G.a-=2*PI;else if(G.a<-PI)G.a+=2*PI;G.on=true;
     if(G.cd>0||Math.abs(da)>.16)return;
     gunShoot(TURGUN,hx+Math.cos(G.a)*24,hy+Math.sin(G.a)*24,Math.cos(G.a),Math.sin(G.a),null);G.kick=4;
-    G.n=(G.n||0)+1;if(G.n>=3){G.n=0;G.cd=60;}else G.cd=7;}
+    G.n=(G.n||0)+1;if(G.n>=3){G.n=0;G.cd=60;G.hi=rnd(0,1.5);}else G.cd=7;}
 }
 function drawDestroyGizmo(g,G){const x=G.x,y=G.y;
   if(G.type==='trap'){const k=34/18,sh=G.shut>0;g.save();g.translate(x-12*k,y-21.4*k);g.scale(k,k);g.fillStyle='#3a4670';rr(g,3,18.6,18,2.8,1.4);g.fill();g.fillStyle='#c9d2e3';for(const tx of [7,12,17]){g.beginPath();g.moveTo(tx,18.6);g.lineTo(tx+1.8,14.8);g.lineTo(tx+3.6,18.6);g.closePath();g.fill();}   /* as on its button: a lower jaw, and an upper jaw hinged at one end that is up while it is open */
@@ -5654,7 +5654,7 @@ function meleeAttack(b,t){const o=meleeOpts(b);if(o&&GUNS[b.gun.id].pierce&&!b.i
    facing); p, a, o: a hand or a foot; x, y: the head (of its radius, mirrored too). They stay until that part is bandaged or the dummy is healed (Full Health changes no looks, so it leaves them).
    A bullet into the same spot, or once there are HOLEMAX, widens a hole that is there instead. */
 const HOLEMAX=60;
-function holeAdd(b,p,x,y,ux,uy,dmg){if(b.kind!=='ragdoll')return;const T=b.holes||(b.holes=[]),i=b.pts.indexOf(p),f=b.facing<0?-1:1,h={r:1.05+Math.min(1.1,dmg*.028),t0:frame,z:rnd(0,6.28)};
+function holeAdd(b,p,x,y,ux,uy,dmg){if(b.kind!=='ragdoll')return;const T=b.holes||(b.holes=[]),i=b.pts.indexOf(p),f=b.facing<0?-1:1,h={r:1.35+Math.min(1,dmg*.026),t0:frame,z:rnd(0,6.28)};
   if(i===HEAD){if(p.gone)return;const dp=rnd(.15,.7)*p.r,dx=x+ux*dp-p.x,dy=y+uy*dp-p.y,co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);let lx=(dx*co+dy*si)/p.r,ly=(-dx*si+dy*co)/p.r;const l=hyp(lx,ly);if(l>.78){lx*=.78/l;ly*=.78/l;}h.x=lx*f;h.y=ly;h.sk=!!b.sticks[SN].skel;}
   else if((i===HL||i===HR||i===FL||i===FR)&&!p.gone){const dx=x+ux*p.r*.5-p.x,dy=y+uy*p.r*.5-p.y;h.p=p;h.a=Math.atan2(dy,dx)-thornBase(b,p);h.o=Math.min(.55,hyp(dx,dy)/p.r);h.sk=!!b.sticks[i===HL?FAL:i===HR?FAR:i===FL?SHL:SHR].skel;}
   else{let st=null,bd=1e9;for(let k=0;k<b.sticks.length;k++){const q=b.sticks[k],root=q.src===undefined?k:q.src;if(q.cut||q.gone||q.kind!=='bone'||!q.w||root<SP||root>SHR)continue;const d=distSeg(x,y,q.p.x,q.p.y,q.q.x,q.q.y)-q.w*.5;if(d<bd){bd=d;st=q;}}if(!st)return;
@@ -5673,7 +5673,8 @@ function drawHoles(g,b,on){const T=b.holes,k=b.sc*Math.min(1.25,b.C.scale||1),hd
     if(RB){g.fillStyle='#aeb9c9';g.beginPath();g.arc(x,y,r*1.45,0,6.3);g.fill();g.fillStyle='#12161d';g.beginPath();g.arc(x,y,r*.95,0,6.3);g.fill();continue;}   /* a robot: a punched hole with a bright bent rim */
     if(bone){g.strokeStyle='#5a4f3c';g.lineWidth=.8*k;g.lineCap='round';g.beginPath();for(let j=0;j<3;j++){const a=h.z+j*2.2;g.moveTo(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8);g.lineTo(x+Math.cos(a+.25)*r*2.1,y+Math.sin(a+.25)*r*2.1);}g.stroke();g.fillStyle='#3a3226';g.beginPath();g.arc(x,y,r*.9,0,6.3);g.fill();continue;}   /* bone: a chip with cracks round it */
     if(bleeds){const l=r*(1.2+2.6*clamp((frame-h.t0)/150,0,1))*(.75+.25*Math.sin(h.z*7));g.globalAlpha=A0*.85;g.strokeStyle=CC;g.lineWidth=r*.8;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x,y+l*dn);g.stroke();g.globalAlpha=A0;}   /* the trickle runs down, whichever way the part is turned */
-    g.fillStyle=CC;g.beginPath();g.ellipse(x,y,r*1.5,r*1.3,h.z,0,6.3);g.fill();g.fillStyle='#1b0c10';g.beginPath();g.arc(x,y,r*.85,0,6.3);g.fill();}}
+    g.fillStyle='rgba(38,6,10,.6)';g.beginPath();g.ellipse(x,y,r*1.95,r*1.75,h.z,0,6.3);g.fill();   /* a dark edge round it, or a hole on a bloody shirt cannot be seen (red on red) */
+    g.fillStyle=CC;g.beginPath();g.ellipse(x,y,r*1.5,r*1.35,h.z,0,6.3);g.fill();g.fillStyle='#14080b';g.beginPath();g.arc(x,y,r*.85,0,6.3);g.fill();}}
 function bulletHit(bl,b,p){
   const ux=bl.vx/bl.sp,uy=bl.vy/bl.sp,x=bl.x,y=bl.y;
   if(b.kind==='balloon'){popBalloon(b);return;}
