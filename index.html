@@ -6334,7 +6334,8 @@ function drawRag(g,b){
     else if(b.cid==='chief'){g.fillStyle='#f6f2c4';g.fillRect(L*.2,-w*.5,L*.08,w);g.fillRect(L*.58,-w*.5,L*.08,w);g.fillStyle='#9aa3ad';g.fillRect(L*.23,-w*.5,L*.02,w);g.fillRect(L*.61,-w*.5,L*.02,w);}   // reflective bands on the coat
     else if(b.cid==='astro'){const y0=-b.facing*(w*.5+2.5*b.sc);g.fillStyle='#8a94a8';rr(g,L*.26,y0-3.6*b.sc,L*.6,7.2*b.sc,2);g.fill();g.fillStyle='#2b3442';rr(g,L*.5,-w*.22,L*.24,w*.44,2);g.fill();g.fillStyle='#ff5a5a';g.fillRect(L*.54,-w*.13,L*.06,w*.11);g.fillStyle='#5ad1ff';g.fillRect(L*.64,-w*.13,L*.06,w*.11);}
     else if(b.cid==='puff'||b.cid==='jelly'||b.cid==='boo'){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(L*.65,-w*.22,L*.18,w*.12,0,0,6.3);g.fill();}
-    g.restore();if(tc)g.restore();}
+    g.restore();{const T=S[SP],p=T.p,q=T.q;if(!T.skel){for(const [on,T0,T1,pp] of [[p.band>.05&&p.glue,.1,.36,p],[q.band>.05&&q.glue,.64,.9,q]])if(on)drawGlue(g,p,q,T0,T1,T.w*1.02,pp);if((p.band>.05&&!p.glue)||(q.band>.05&&!q.glue))lnBand(g,T);}}   /* what is on the shirt (the DJ's bars, a badge, buttons) goes under a bandage, not over it: the user found that */
+    if(tc)g.restore();}
   if(!nkOn)ln(SN,pal.skin);
   neckline(g,b,CH,()=>ln(SN,pal.skin));
   leg(1-back,false);
