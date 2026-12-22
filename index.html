@@ -566,7 +566,7 @@ const CHARS={
   col:{skin:'#f1f7ff',shirt:'#e4effc',pants:'#d8e7f8',shoe:'#b5cbe6'},face:'normal'},
  ember:{name:'Ember',tag:'Fire sprite',desc:'Fireproof and at home in lava. Her punches can set things alight. Any water hurts her: a splash stings, rain wears her down, a pool puts her out. When she dies her fire goes out.',scale:.95,mass:.8,speed:2.7,jump:11.5,str:1,rate:1.2,pose:1,poise:.8,grav:1,bounce:.15,hp:90,tear:2.6,gib:.5,res:{impact:1,fire:0,shock:1},special:'fireball',spName:'Fireball',spCd:240,
   col:{skin:'#ffb347',shirt:'#ff6a2a',pants:'#d9411e',shoe:'#7a1f10'},face:'normal'},
- spike:{name:'Spike',tag:'Cactus',desc:'Covered in thorns: hitting him hurts. Water heals him and he never needs air.',scale:1,thick:1.2,mass:1.1,speed:2,jump:9.5,str:1.1,rate:.95,pose:1,poise:1.3,grav:1,bounce:.12,hp:120,tear:3,gib:.4,res:{impact:.8,fire:1.4,shock:1},special:'needles',spName:'Needle Burst',spCd:260,
+ spike:{name:'Spike',tag:'Cactus',desc:'Covered in thorns: anyone who touches him gets pierced, and the thorns stay stuck in for a while. Water heals him and he never needs air.',scale:1,thick:1.2,mass:1.1,speed:2,jump:9.5,str:1.1,rate:.95,pose:1,poise:1.3,grav:1,bounce:.12,hp:120,tear:3,gib:.4,res:{impact:.8,fire:1.4,shock:1},special:'needles',spName:'Needle Burst',spCd:260,
   col:{skin:'#4fae5a',shirt:'#3f9a4c',pants:'#3f9a4c',shoe:'#c96f3b'},face:'normal'},
  boo:{name:'Boo',tag:'Ghost',desc:'Floaty and see-through. Hovers off the ground, can\'t be cut, barely feels a hit, and scares everyone away. Friends with zombies.',hover:13,scale:.95,thick:1.3,head:1.15,mass:.35,speed:2.2,jump:7,str:.6,rate:1,pose:.9,poise:.6,grav:.22,bounce:.2,hp:60,tear:0,gib:0,alpha:.6,res:{impact:.15,fire:.5,shock:1.5},special:'spook',spName:'Spook',spCd:280,
   col:{skin:'#eef1ff',shirt:'#e3e8ff',pants:'#d7defc',shoe:'#c5cef5'},face:'ghost'},
@@ -1166,7 +1166,7 @@ function provoke(o,by){
 }
 // what a character does to whoever hits it, and to whoever it hits
 function charTouch(b,o,q,A){
-  if(o.cid==='spike'&&!o.dead&&b.kind==='ragdoll'&&!b.dead){const h=b.pts[A.type==='kick'?(b.facing>0?FR:FL):(b.facing>0?HR:HL)];blame(b,o);damage(b,2.5);hurtPart(h,.25,.2);bleedFx(b,h.x,h.y,3,-b.facing,-.3,3);if(Math.random()<.5)say(h.x,h.y-16,pick(['OUCH!','PRICKLY!','YOW!']),'#b6ff7a',13);}
+  if(o.cid==='spike'&&!o.dead&&b.kind==='ragdoll'&&!b.dead){const h=b.pts[A.type==='kick'?(b.facing>0?FR:FL):(b.facing>0?HR:HL)];blame(b,o);damage(b,2.5);hurtPart(h,.25,.2);bleedFx(b,h.x,h.y,3,-b.facing,-.3,3);thornStick(b,h,b.facing,0,2);b.thornT=frame+50;b.thornWise=frame+1200;if(Math.random()<.5)say(h.x,h.y-16,pick(['OUCH!','PRICKLY!','YOW!']),'#b6ff7a',13);}
   if(b.cid==='ember'&&!b.dead&&!(b.flame<.5)&&!(o.frozen>0)&&Math.random()<.3){blame(o,b);ignite(o,q);}
 }
 function fireballPop(F){if(F.remove)return;const p=F.pts[0];for(let i=0;i<10;i++)addFlame(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-2,2),rnd(-2.5,.5),rnd(10,18));sparks(p.x,p.y,10,'#ffb347',5);sfx('boom',.22);removeBody(F);}
@@ -1441,10 +1441,44 @@ function stuckPair(A,B){
   const t=frame+50;(A.pass||(A.pass={}))[B.id]=t;(B.pass||(B.pass={}))[A.id]=t;e.s=t;pn[B.id]=frame;(B.passT||(B.passT={}))[A.id]=frame;
 }
 /* and standing dummies keep a little room between them, so nobody ends up inside somebody else */
+/* Spike's thorns (the user asked: anyone who touches him gets pierced). Any part of anyone that comes within a thorn's length of him: it draws blood, hurts more the harder they ran into him,
+   and leaves thorns sticking out of the spot for ten seconds or so (b.thorns). Staying pressed against him only pricks a little more now and then. Someone helping him (or being helped by him) is
+   pricked lightly and carries on, or nobody could ever patch him up. Not while he is in a block of ice. */
+const THORNSAY=['OW! Thorns!','Ouch! You are sharp, {v}!','YOW! I touched {v}!','Ow ow ow! Needles!','I have a thorn in me!','Note to self: do not touch {v}.','Pointy! Very pointy!'],
+  THORNMEAN=['Watch the needles, {v}!','OW! I will prune you, {v}!','Stupid cactus!'],THORNSORRY=['Sorry! I did warn you.','That is why I do not do hugs.','Oh no. Are you okay, {v}?','Careful, {v}. Mind the spikes.','Happens every time.'];
+function thornStick(o,p,nx,ny,n){const T=o.thorns||(o.thorns=[]),i=o.pts.indexOf(p);if(p.gone||i<0)return;let st=null,t=0;
+  if(i!==HEAD){let bd=1e9;for(const q of o.sticks){if(q.kind!=='bone'||q.cut||(q.p!==p&&q.q!==p))continue;const ex=q.q.x-q.p.x,ey=q.q.y-q.p.y,L=hyp(ex,ey)||1,al=Math.abs((ex*nx+ey*ny)/L);if(al<bd){bd=al;st=q;}}if(st)t=st.p===p?.12:.88;}   // (of the bones that meet there, the one the thorn stands out from most squarely)
+  for(let k=0;k<n;k++){if(T.length>=14)T.shift();if(st){const ex=st.q.x-st.p.x,ey=st.q.y-st.p.y;T.push({st,t:clamp(t+(t<.5?1:-1)*(k*.13+rnd(-.05,.1)),.04,.97),sd:(-ey*nx+ex*ny)>=0?1:-1,a:rnd(-.6,.6),l:rnd(5,8),t0:frame,life:rnd(520,760)});}
+    else T.push({p,ang:Math.atan2(ny,nx)+rnd(-.5,.5),l:rnd(5,8),t0:frame,life:rnd(520,760)});}}
+function thornsStep(){
+  for(const S of bodies){if(S.cid!=='spike'||S.kind!=='ragdoll'||S.remove||S.frozen>0)continue;const L=3.6*S.sc*S.C.scale;
+    for(const o of bodies){if(o===S||o.kind!=='ragdoll'||o.cid==='spike'||o.remove||o.frozen>0||o.maxx<S.minx-L-2||o.minx>S.maxx+L+2||o.maxy<S.miny-L-2||o.miny>S.maxy+L+2)continue;
+      let hit=null,hp=null,sq=null,nx=0,ny=0,bd=0;
+      const near=(p,st,mine)=>{const a=st.p,c=st.q,ex=c.x-a.x,ey=c.y-a.y,l2=ex*ex+ey*ey||1e-6,t=clamp(((p.x-a.x)*ex+(p.y-a.y)*ey)/l2,0,1),dx=p.x-a.x-ex*t,dy=p.y-a.y-ey*t,d=hyp(dx,dy),g=d-p.r-st.w*.5-L;if(g>=bd)return;bd=g;const k=(mine?1:-1)/(d||1);nx=dx*k;ny=dy*k;hp=mine?(t<.5?a:c):p;hit=mine?p:(t<.5?a:c);sq=1;};
+      for(const st of S.sticks)if(st.kind==='bone'&&!st.cut)for(const p of o.pts)if(!p.gone)near(p,st,true);
+      for(const st of o.sticks)if(st.kind==='bone'&&!st.cut)for(const p of S.pts)if(!p.gone)near(p,st,false);
+      if(!sq)continue;const on=o.thornL>=frame-6;o.thornL=frame;if(o.thornT>frame)continue;
+      if(warded(o)||uiOn(o))continue;thornHit(S,o,hit,-nx,-ny,on,hyp((hit.x-hit.px)-(hp.x-hp.px),(hit.y-hit.py)-(hp.y-hp.py)));}}}
+/* nx,ny: from the part that was pierced towards Spike. on: it was still touching him from before */
+function thornHit(S,o,p,nx,ny,on,sp){const care=(A,B)=>(A.aid&&A.aid.o===B)||(A.cpr&&A.cpr.o===B)||!!A.medic,soft=care(o,S)||care(S,o),live=!o.dead;
+  o.thornT=frame+(soft?200:50);o.thornWise=frame+1200;thornStick(o,p,nx,ny,on||soft?1:3);const f=on&&!soft;
+  hurtPart(p,f?.05:.16,f?.05:.22);bleedFx(o,p.x+nx*p.r*.7,p.y+ny*p.r*.7,f?2:5,nx,ny-.3,3);if(!on||live)sfx('snip',f?.25:.5);
+  if(!live)return;const dmg=soft?1.5:f?1:3+Math.min(9,sp*.6);damage(o,dmg);if(pasteOn)partHit(o,p,dmg);if(soft||f||o.dead)return;
+  if(!o.held&&!S.held&&!(o.grip&&o.grip.o===S)&&!(S.grip&&S.grip.o===o)&&o.mode!=='fight'){const d=o.pts[HIP].x>=S.pts[HIP].x?1:-1;for(const q of o.pts)if(q.att&&!q.pin)q.px-=d*2.4;if(isWalk(o)&&!o.soc.partner)o.ai.dir=d;}   // a jump back
+  if(!reactOn||o===possessed||o.sleep>0||o.frozen>0||o.balance<.4||o.reactCd>30)return;const calm=S.mode!=='fight'&&o.mode!=='fight';
+  if(o.zombie)react(o,'hit',null,true);else bubble(o,pick(o.C.mean?THORNMEAN:THORNSAY).split('{v}').join(S.C.name),95);o.reactCd=100;
+  if(calm&&!S.dead&&!S.zombie&&S!==possessed&&!(S.sleep>0)&&S.reactCd<=0&&!S.sayLater&&Math.random()<.55){S.sayLater={t:44,line:pick(THORNSORRY).split('{v}').join(o.C.name)};S.reactCd=130;}}
+function drawThorns(g,b){const T=b.thorns;if(!T.length)return;g.save();g.lineCap='round';
+  for(let i=T.length-1;i>=0;i--){const h=T[i],age=frame-h.t0;if(age>h.life||(h.st?h.st.cut:h.p.gone)){T.splice(i,1);continue;}let x,y,a;
+    if(h.st){const A=h.st.p,B=h.st.q,ex=B.rx-A.rx,ey=B.ry-A.ry,l=hyp(ex,ey)||1,ux=-ey/l*h.sd,uy=ex/l*h.sd,w=h.st.w*.42;x=A.rx+ex*h.t+ux*w;y=A.ry+ey*h.t+uy*w;a=Math.atan2(uy,ux)+h.a;}else{a=h.ang+(b.hang||0);x=h.p.rx+Math.cos(a)*h.p.r*.88;y=h.p.ry+Math.sin(a)*h.p.r*.88;}
+    const k=b.sc*b.C.scale,X=x+Math.cos(a)*h.l*k,Y=y+Math.sin(a)*h.l*k;g.globalAlpha=Math.min(1,(h.life-age)/40);if(goreOn&&canBleed(b)){g.fillStyle=b.C.fluidCol;g.beginPath();g.arc(x,y,2.1*k,0,6.3);g.fill();}
+    g.strokeStyle='#2f4d22';g.lineWidth=2.6*k;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();g.strokeStyle='#e9ffd0';g.lineWidth=1.3*k;g.stroke();}
+  g.restore();}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;
-    const a=A.pts[HIP],c=B.pts[HIP],dx=c.x-a.x,min=15*(A.sc*A.C.scale+B.sc*B.C.scale);if(Math.abs(dx)>=min||Math.abs(c.y-a.y)>70)continue;
+    const a=A.pts[HIP],c=B.pts[HIP],dx=c.x-a.x,min=15*(A.sc*A.C.scale+B.sc*B.C.scale)+((A.cid==='spike'&&B.thornWise>frame)||(B.cid==='spike'&&A.thornWise>frame)?20:0);   /* (once pierced, they give Spike more room for a while) */
+    if(Math.abs(dx)>=min||Math.abs(c.y-a.y)>70)continue;
     const dir=dx>0||(dx===0&&A.id<B.id)?1:-1,k=(1-Math.abs(dx)/min)*.55;let ka=A===possessed?0:B===possessed?2*k:k,kb=B===possessed?0:A===possessed?2*k:k;
     if(ka&&warded(A)){ka=0;kb*=2;}if(kb&&warded(B)){kb=0;ka*=2;}                        /* Infinity is not the one who makes room */
     if(ka&&trapAhead(A,-dir)){ka=0;kb*=2;}if(kb&&trapAhead(B,dir)){kb=0;ka*=2;}        /* never nudge someone into a trap to make room */
@@ -5742,7 +5776,7 @@ function step(){
     collideBodies();if(it===ITER-1)handUnstick();solidPaints();infFields(it===ITER-1);
     for(const b of bodies)for(const p of b.pts)collideWorld(p);
   }
-  stillHold();
+  stillHold();thornsStep();
   for(const b of bodies){contactResponse(b);postBody(b);if(b.kind==='ragdoll'&&b.sticks[SN].cut)headSpin(b);}
   gadgetStep();gizmoStep();ambStep();fluidStep();fireStep();flamesStep();
   // cleanup
@@ -6264,6 +6298,7 @@ function drawRag(g,b){
     g.fillStyle='rgba(190,235,255,.55)';g.beginPath();g.arc(hd.rx,hd.ry,hd.r+4,0,6.3);g.fill();g.fillStyle='#fff';for(let i=0;i<4;i++){const p=P[(i*3+1)%11];g.fillRect(p.rx-3+i,p.ry-4,2,2);}}
 }
 function drawRagOverlay(g,b){
+  if(b.thorns)drawThorns(g,b);
   if(b.anime&&(b.anime.k==='sign'||b.anime.k==='clash'))drawSign(g,b);
   if(b.atk&&b.atk.spark&&!b.dead){const h=b.pts[b.atk.side?HR:HL],s=b.sc*b.C.scale;g.save();g.globalCompositeOperation=GLOWOP;const gr=g.createRadialGradient(h.rx,h.ry,1,h.rx,h.ry,24*s);gr.addColorStop(0,'rgba(255,40,60,.8)');gr.addColorStop(1,'rgba(255,0,30,0)');g.fillStyle=gr;g.beginPath();g.arc(h.rx,h.ry,24*s,0,6.3);g.fill();   /* Crimson Spark: the fist burns red, black lightning round it */
     g.globalCompositeOperation='source-over';g.lineCap='round';g.lineJoin='round';for(let i=0;i<4;i++){const a=(frame*1.7+i*1.9)%6.2832,L=(13+((frame*7+i*13)%10))*s,mx=h.rx+Math.cos(a)*L*.5+Math.sin(frame*3+i)*4*s,my=h.ry+Math.sin(a)*L*.5+Math.cos(frame*2+i)*4*s;g.beginPath();g.moveTo(h.rx,h.ry);g.lineTo(mx,my);g.lineTo(h.rx+Math.cos(a)*L,h.ry+Math.sin(a)*L);g.strokeStyle='rgba(255,30,50,.9)';g.lineWidth=3.8;g.stroke();g.strokeStyle='#0a0003';g.lineWidth=1.9;g.stroke();}g.restore();}
