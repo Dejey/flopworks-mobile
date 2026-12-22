@@ -963,7 +963,7 @@ function zombify(b){if(!canRise(b)||potOn(b,'immortal'))return;   /* the immorta
     b.stun=0;b.tumble=0;b.wasAir=false;}                                                                                                                                    // whatever was holding it up lets go: it drops the little way to the floor and is on its feet within a second (a hard slam left it lying stunned for a second and a half, which spoiled the moment)
   else{b.stun=Math.max(b.stun,26);for(const p of b.pts)if(!p.pin){p.px+=rnd(-3,3);p.py+=rnd(-1,3);}}                                                                      // bitten on its feet: a convulsion as it goes over
   if(selected===b)syncModeUI();}
-function revive(b){b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
+function revive(b){b.holes=null;b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
   if(b.zombie&&b.cid!=='zed'){b.zombie=false;b.mode=b.prevMode&&b.prevMode!=='zombie'?b.prevMode:'stand';}else if(b.cid==='zed')b.infect=1;
   if(b.sticks.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;b.sticks.length=SOFT+1;b.pts.length=FR+1;}
   b.sinew=null;for(const p of b.pts){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;}b.pts[HEAD].cuts=null;b.pts[HEAD].cutA=0;for(const s of b.sticks){s.cut=false;s.gone=false;s.hp=undefined;s.subs=null;s.cuts=null;}refreshAttach(b);b.calm=25;repal(b);if(selected===b)syncModeUI();
@@ -1291,7 +1291,7 @@ function mechLife(b,I){if(b===possessed||b.dead||b.out||b.sleep>0||b.held||b.fro
   const wx=oh.x-b.facing*4,wy=Math.min(oh.y,o.pts[NECK].y+10)-4;I.mv=0;I.jump=false;I.kneel=o.dead||oh.y>hip.y+10||o.balance<.5;I.arms='five';I.fx=wx;I.fy=wy;I.fmv=6;b.wrenchShow=frame+4;
   (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;   // no bumping while he works
   if(A.t%9===0){sparks(wx,wy,4,'#ffd24a',4);sfx('click',.5);}A.t++;
-  if(A.t>=100){if(o.dead)revive(o);else{o.hp=o.maxHp;o.bleed=0;if(limbsMissing(o))regrowLimbs(o);}const h=o.pts[HEAD];say(h.x,h.y-46,'REPAIRED!','#7df0ff',15);sfx('heal',.6);
+  if(A.t>=100){if(o.dead)revive(o);else{o.hp=o.maxHp;o.bleed=0;o.holes=null;if(limbsMissing(o))regrowLimbs(o);}const h=o.pts[HEAD];say(h.x,h.y-46,'REPAIRED!','#7df0ff',15);sfx('heal',.6);
     bubble(b,pick(MECHDONE),90);b.reactCd=120;if(o!==possessed)o.sayLater={t:50,line:(o.cid==='bolt'?pick(BOLTTHANK):pick(ROBOTTHANK)).split('{m}').join(b.C.name.toUpperCase()),force:true};b.mech=null;b.mechCd=frame+180;}}
 /* Ember and Frost (the user asked): they keep a little apart, stepping away when they get close (not while either is fighting, and never far), and Ember's flame melts
    any part of Frost that touches or comes right up against him: the part heats up, and Frost's own melting (meltStep) takes it from there: steam, shrinking, a puddle */
@@ -2462,7 +2462,7 @@ function aidOk(b,o,busy){if(b.cid==='spike'&&o.cid!=='spike')return false;   /* 
 function woundOf(o,p){let v=p.bruise+p.gore*1.5+(p.burnt||0)*1.2;if(o.bleed>0)for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(st.cut&&(st.p.att?st.p:st.q)===p){v+=1;break;}}return v;}
 /* the worst hurt part that still needs a bandage, preferring one the helper can reach from where it stands. Nothing hurt: nothing to wrap. A part already wrapped counts again only if it has been hurt a good deal more since. */
 function aidWound(o,hx){let best=null,bs=-1e9;for(let i=0;i<=FR;i++){const p=o.pts[i];if(!p.att||p.gone)continue;const v=woundOf(o,p);if(v<.28||(p.band>.05&&v<(p.bandV||0)+.35))continue;const a=v-(hx!==undefined&&Math.abs(p.x-hx)>55?.7:0);if(a>bs){bs=a;best=p;}}return best;}
-function bandage(o,p){const v=woundOf(o,p),open=p.gore>.2||v-p.bruise-p.gore*1.5-(p.burnt||0)*1.2>.5,gl=glueOn(o);p.band=1;p.glue=gl?1:0;p.bandBurn=0;p.bruise*=.4;p.gore*=.3;o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(.06+.08*Math.min(1,v)));   /* the worse the wound, the more a bandage on it helps */
+function bandage(o,p){holeHeal(o,p);const v=woundOf(o,p),open=p.gore>.2||v-p.bruise-p.gore*1.5-(p.burnt||0)*1.2>.5,gl=glueOn(o);p.band=1;p.glue=gl?1:0;p.bandBurn=0;p.bruise*=.4;p.gore*=.3;o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(.06+.08*Math.min(1,v)));   /* the worse the wound, the more a bandage on it helps */
   if(open){o.bleed*=.35;if(o.bleed<.004)o.bleed=0;}p.bandV=woundOf(o,p);o.pain=Math.max(0,o.pain-15);
   for(let i=0;i<6;i++)part(p.x+rnd(-7,7),p.y+rnd(-7,7),rnd(-.6,.6),rnd(-1,-.2),rnd(18,30),rnd(2,3.5),gl?'#eef2e4':'#fff7e6',{type:1,g:gl?.05:-.01});sfx(gl?'pop':'snip',gl?.3:.35);}
 function aidFinish(b,o){bubble(b,customLine(b,'aiddone',o.C.name)||pick(glueOn(o)?GLUEDONE:AIDDONE).replace('{v}',o.C.name),100);b.reactCd=110;if(!o.dead&&o!==possessed)o.sayLater={t:45,line:customLine(o,'thanks',b.C.name)||pick(AIDTHANKS).replace('{v}',b.C.name),force:true};b.aid=null;b.aidCd=240;o.aidBy=null;}
@@ -3223,7 +3223,7 @@ function bodyFigDraw(b){const host=$('vfigc');if(!host)return;if(!figCv){figCv=d
   for(let i=0;i<=SHR;i++){S[i].cut=lost[i];S[i].subs=null;S[i].skel=b.sticks[i].skel;S[i].cuts=b.sticks[i].cuts||null;}
   for(let i=0;i<P.length;i++){const q=b.pts[i],p=P[i];p.burnt=q.burnt;p.bruise=q.bruise;p.brA=q.brA;p.gore=q.gore;p.band=q.band;p.bandBurn=q.bandBurn;p.tox=q.tox;p.honey=q.honey;p.glue=q.glue;p.gone=true;}
   for(let i=0;i<=SHR;i++)if(!lost[i]){S[i].p.gone=false;S[i].q.gone=false;}
-  P[HEAD].cuts=b.pts[HEAD].cuts;
+  P[HEAD].cuts=b.pts[HEAD].cuts;f.holes=b.holes&&b.holes.map(h=>{if(h.s){const i=b.sticks.indexOf(h.s);return i<0||i>SHR?null:Object.assign({},h,{s:S[i]});}return h.p?Object.assign({},h,{p:P[b.pts.indexOf(h.p)]}):h;}).filter(Boolean);
   let hw=0;for(const p of P)hw=Math.max(hw,Math.abs(p.x)+p.r);const top=-(D.torso+D.neck+D.headR)-13,bot=D.thigh+D.shin+9,sc=Math.min((FIGH-8)/(bot-top),(FIGW-6)/(hw*2+4));
   const cap=i=>{const s=S[i];g.beginPath();if(i===SN){g.arc(P[HEAD].x,P[HEAD].y,P[HEAD].r,0,6.3);return;}const a=s.p,q=s.q,an=Math.atan2(q.y-a.y,q.x-a.x),h=s.w/2;g.arc(a.x,a.y,h,an+PI/2,an-PI/2);g.arc(q.x,q.y,h,an-PI/2,an+PI/2);g.closePath();};
   g.save();g.translate(FIGW/2,4-top*sc);g.scale(sc,sc);const nh=noHelm;noHelm=true;try{drawRag(g,f);}finally{noHelm=nh;}
@@ -4471,7 +4471,7 @@ function gizmoStep(){
         fatten(b);b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.1);b.fanT=frame+160;say(h.x,h.y-34,b.fat>=FATMAX?'STUFFED!':'YUM!','#ffb347',16);for(let k=0;k<8;k++)part(G.x+rnd(-8,8),G.y-8,rnd(-1.5,1.5),-rnd(1,3),rnd(20,34),2.4,pick(foodOf(G).c),{type:1,g:.12});sfx('bite',.7);
         if(b!==possessed){bubble(b,customLine(b,'eat')||pick(isZombie(b)&&b.fat<FATMAX?['Mmmrrgh. '+foodOf(G).n+'.','Not brains. Still good.','Nom… nom…']:b.fat>=FATMAX?['I cannot eat another bite.','So… full…','No more. Please.']:b.fat>=3?['*burp*','One more could not hurt.','My belt!']:['Mmm, '+foodOf(G).n.toLowerCase()+'.','Tasty!',G.food===4?'Got any ketchup?':'Got any fries?']),100);b.reactCd=110;}used=true;break;}
       else if(G.type==='kit'){if(b.kind!=='ragdoll'||b.dead||b.hp>=b.maxHp*.98)continue;const h=b.pts[HIP];let touch=false;for(const p of b.pts)if(Math.abs(p.x-G.x)<16+p.r&&p.y+p.r>G.y-18&&p.y-p.r<G.y+4){touch=true;break;}if(!touch)continue;
-        b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.5);b.bleed=0;b.pain=Math.max(0,b.pain-40);for(const p of b.pts){p.bruise*=.4;p.gore*=.4;}sparks(G.x,G.y-12,14,'#9bff8a',5);say(h.x,h.y-44,'+50%','#9bff8a',16);sfx('heal',.7);used=true;break;}
+        b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.5);b.bleed=0;b.pain=Math.max(0,b.pain-40);for(const p of b.pts){p.bruise*=.4;p.gore*=.4;}b.holes=null;sparks(G.x,G.y-12,14,'#9bff8a',5);say(h.x,h.y-44,'+50%','#9bff8a',16);sfx('heal',.7);used=true;break;}
       else if(G.type==='peel'){if(b.kind!=='ragdoll'||b.dead||G.cd>0||!b.sup||b.mode==='limp')continue;const h=b.pts[HIP],vx=h.x-h.px;let on=false;for(const fi of [FL,FR]){const p=b.pts[fi];if(Math.abs(p.x-G.x)<13&&Math.abs(p.y+p.r-G.y)<14)on=true;}if(!on||Math.abs(vx)<.5)continue;
         const d=Math.sign(vx);tumbleStart(b);b.stun=Math.max(b.stun,45);for(const p of b.pts)if(!p.pin)p.px-=d*3.5;for(const fi of [FL,FR]){b.pts[fi].px-=d*8;b.pts[fi].py+=5;}b.pts[HEAD].px+=d*4;
         say(h.x,h.y-44,'WHOOPS!','#ffe066',16);sfx('whoosh',.8);react(b,'hit');G.cd=90;G.x=clamp(G.x+d*rnd(25,55),XL+16,XR-16);G.y=groundBelow(G.x,G.y-20,true);}}
@@ -4819,6 +4819,7 @@ function sliceLimb(b,s,x1,y1,x2,y2,dx,dy,pw,tf){if(warded(b))return;   // tf: cu
       const face=(o,sg)=>({nx:nx*sg,ny:ny*sg,d:sg*nx*(tL-o),x1:tL-o-ny*h/nx,y1:h,x2:tL-o+ny*h/nx,y2:-h});
       s1.cuts=old.concat(face(0,1));s1.extQ=true;s2.cuts=old.map(c=>shiftCut(c,o2)).concat(face(o2,-1));s2.extP=true;}
     else if(old.length){s1.cuts=old.slice();s2.cuts=old.map(c=>shiftCut(c,o2));}}
+  holeSplit(b,s,t,L,s1,s2);
   const live=s.p.att||s.q.att;
   sfx('snip');mayhem+=10;confetti(cx,cy,10,b.pal.shirt);bleedFx(b,cx,cy,12,0,-1,4);
   if(root===SP)b.sticks[SOFT].cut=true;refreshAttach(b);if(b.frozen>0){b.ice=null;b.frozen=1;}
@@ -5629,6 +5630,31 @@ function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=b.gun&&GUNS[b.gun.id]&
 function meleeOpts(b){const G=b.gun&&GUNS[b.gun.id];if(!G||!G.melee)return null;const h=gunHand(b);if(!h)return null;return{side:h===b.pts[HR]?1:0,pow:G.pow,label:G.label,reach:G.reach*b.sc,cut:G.cut||0,daze:G.daze||0,weapon:true};}
 function meleeAttack(b,t){const o=meleeOpts(b);if(o&&GUNS[b.gun.id].pierce&&!b.impale&&Math.random()<PIERCEP){o.thrust=true;o.label='PIERCE!';o.pow*=1.1;o.cut=.02;}   /* a thrust: it runs them through (no limbs lopped off this time) */
   if(!o||!startAttack(b,'punch',t,o))return false;const q=GUNS[b.gun.id].quick||1;b.atk.dur=Math.max(7,Math.round(b.atk.dur*q));b.atkCd*=q;return true;}   // a swing of the weapon: heavy ones are slow, a knife is quick
+/* ---- bullet holes (the user asked for them) ----
+   b.holes: where each bullet went in, kept in the coordinates of the part it hit, so that it moves with it: s, t, o: the bone, how far along it, how far to the side (of its width, mirrored with the
+   facing); p, a, o: a hand or a foot; x, y: the head (of its radius, mirrored too). They stay until that part is bandaged or the dummy is healed (Full Health changes no looks, so it leaves them).
+   A bullet into the same spot, or once there are HOLEMAX, widens a hole that is there instead. */
+const HOLEMAX=60;
+function holeAdd(b,p,x,y,ux,uy,dmg){if(b.kind!=='ragdoll')return;const T=b.holes||(b.holes=[]),i=b.pts.indexOf(p),f=b.facing<0?-1:1,h={r:1.05+Math.min(1.1,dmg*.028),t0:frame,z:rnd(0,6.28)};
+  if(i===HEAD){if(p.gone)return;const dp=rnd(.15,.7)*p.r,dx=x+ux*dp-p.x,dy=y+uy*dp-p.y,co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);let lx=(dx*co+dy*si)/p.r,ly=(-dx*si+dy*co)/p.r;const l=hyp(lx,ly);if(l>.78){lx*=.78/l;ly*=.78/l;}h.x=lx*f;h.y=ly;h.sk=!!b.sticks[SN].skel;}
+  else if((i===HL||i===HR||i===FL||i===FR)&&!p.gone){const dx=x+ux*p.r*.5-p.x,dy=y+uy*p.r*.5-p.y;h.p=p;h.a=Math.atan2(dy,dx)-thornBase(b,p);h.o=Math.min(.55,hyp(dx,dy)/p.r);h.sk=!!b.sticks[i===HL?FAL:i===HR?FAR:i===FL?SHL:SHR].skel;}
+  else{let st=null,bd=1e9;for(let k=0;k<b.sticks.length;k++){const q=b.sticks[k],root=q.src===undefined?k:q.src;if(q.cut||q.gone||q.kind!=='bone'||!q.w||root<SP||root>SHR)continue;const d=distSeg(x,y,q.p.x,q.p.y,q.q.x,q.q.y)-q.w*.5;if(d<bd){bd=d;st=q;}}if(!st)return;
+    const ex=st.q.x-st.p.x,ey=st.q.y-st.p.y,L=hyp(ex,ey)||1,dp=rnd(.15,.75)*st.w,dx=x+ux*dp-st.p.x,dy=y+uy*dp-st.p.y;h.s=st;h.t=clamp((dx*ex+dy*ey)/L/L,.05,.95);h.o=clamp((-dx*ey+dy*ex)/L/st.w,-.33,.33)*f;h.sk=!!st.skel;}
+  let near=null,nd=1e9;for(const q of T){if(q.s!==h.s||q.p!==h.p||(q.x===undefined)!==(h.x===undefined))continue;const d=h.s?hyp((q.t-h.t)*h.s.len,(q.o-h.o)*h.s.w):h.p?hyp(q.o*Math.cos(q.a)-h.o*Math.cos(h.a),q.o*Math.sin(q.a)-h.o*Math.sin(h.a))*p.r:hyp(q.x-h.x,q.y-h.y)*p.r;if(d<nd){nd=d;near=q;}}
+  if(near&&(nd<(near.r+h.r)*.55*b.sc||T.length>=HOLEMAX)){near.r=Math.min(3,Math.sqrt(near.r*near.r+h.r*h.r*.25));return;}if(T.length<HOLEMAX)T.push(h);}
+function holeHeal(b,p){if(b.holes)b.holes=b.holes.filter(h=>h.s?(h.t<.5?h.s.p:h.s.q)!==p:h.p?h.p!==p:p!==b.pts[HEAD]);}   /* a bandage on a joint covers the holes on its side of the bones that meet there */
+function holeSplit(b,s,t,L,s1,s2){if(!b.holes)return;const a=t*L-1,z=t*L+1;for(const h of b.holes)if(h.s===s){const d=h.t*L;if(d<t*L){h.s=s1;h.t=clamp(d/Math.max(1,a),.05,.95);}else{h.s=s2;h.t=clamp((d-z)/Math.max(1,L-z),.05,.95);}}}   /* a limb sliced in two: each piece keeps its own */
+/* on: the bone, the hand or foot, or the head */
+function drawHoles(g,b,on){const T=b.holes,k=b.sc*Math.min(1.25,b.C.scale||1),hd=b.pts[HEAD],f=turnOn&&b.fs!==undefined?b.fs:b.facing,SKB=isSkel(b),bleeds=canBleed(b)&&!SKB,CC=cutCol(b),RB=b.cid==='bolt'||b.C.base==='bolt',dn=upDir();
+  for(const h of T){if((h.s||h.p||hd)!==on)continue;let x,y;
+    if(h.s){if(!!on.skel!==h.sk)continue;const ex=on.q.rx-on.p.rx,ey=on.q.ry-on.p.ry,L=hyp(ex,ey)||1,o=h.o*f*on.w*(h.sk?.4:1);x=on.p.rx+ex*h.t-ey/L*o;y=on.p.ry+ey*h.t+ex/L*o;}
+    else if(h.p){const P=b.pts,q=on===P[HL]?P[EL]:on===P[HR]?P[ER]:on===P[FL]?P[KL]:P[KR],a=h.a+Math.atan2(on.ry-q.ry,on.rx-q.rx);x=on.rx+Math.cos(a)*h.o*on.r;y=on.ry+Math.sin(a)*h.o*on.r;}
+    else{if(!!b.sticks[SN].skel!==h.sk)continue;const lx=h.x*f*on.r,ly=h.y*on.r,co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);if(on.cuts&&on.cuts.some(c=>c.nx*lx+c.ny*ly>c.d-1))continue;x=on.rx+lx*co-ly*si;y=on.ry+lx*si+ly*co;}
+    const r=h.r*k,bone=SKB||h.sk,A0=g.globalAlpha;
+    if(RB){g.fillStyle='#aeb9c9';g.beginPath();g.arc(x,y,r*1.45,0,6.3);g.fill();g.fillStyle='#12161d';g.beginPath();g.arc(x,y,r*.95,0,6.3);g.fill();continue;}   /* a robot: a punched hole with a bright bent rim */
+    if(bone){g.strokeStyle='#5a4f3c';g.lineWidth=.8*k;g.lineCap='round';g.beginPath();for(let j=0;j<3;j++){const a=h.z+j*2.2;g.moveTo(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8);g.lineTo(x+Math.cos(a+.25)*r*2.1,y+Math.sin(a+.25)*r*2.1);}g.stroke();g.fillStyle='#3a3226';g.beginPath();g.arc(x,y,r*.9,0,6.3);g.fill();continue;}   /* bone: a chip with cracks round it */
+    if(bleeds){const l=r*(1.2+2.6*clamp((frame-h.t0)/150,0,1))*(.75+.25*Math.sin(h.z*7));g.globalAlpha=A0*.85;g.strokeStyle=CC;g.lineWidth=r*.8;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x,y+l*dn);g.stroke();g.globalAlpha=A0;}   /* the trickle runs down, whichever way the part is turned */
+    g.fillStyle=CC;g.beginPath();g.ellipse(x,y,r*1.5,r*1.3,h.z,0,6.3);g.fill();g.fillStyle='#1b0c10';g.beginPath();g.arc(x,y,r*.85,0,6.3);g.fill();}}
 function bulletHit(bl,b,p){
   const ux=bl.vx/bl.sp,uy=bl.vy/bl.sp,x=bl.x,y=bl.y;
   if(b.kind==='balloon'){popBalloon(b);return;}
@@ -5646,7 +5672,7 @@ function bulletHit(bl,b,p){
   if(head&&b.dead&&b.C.tear!==0&&!b.sticks[SN].gone&&(b.headHits=(b.headHits||0)+1)>=6){headBurst(b,ux,uy);bl.dead=true;return;}   // and a dead dummy's head gives way after six bullets from any gun
   if(!p.pin){p.px-=ux*bl.push*p.im;p.py-=uy*bl.push*p.im;}
   if(b.frozen>0&&dmg>30)thaw(b,true);
-  hurtPart(p,.22,.3);bleedFx(b,x,y,4,-ux,-uy,3);bleedFx(b,x,y,5,ux,uy,6);b.bleed+=.004*b.C.bleedK;
+  holeAdd(b,p,x,y,ux,uy,bl.dmg);hurtPart(p,.22,.3);bleedFx(b,x,y,4,-ux,-uy,3);bleedFx(b,x,y,5,ux,uy,6);b.bleed+=.004*b.C.bleedK;
   if(!b.dead&&head&&dmg>20)b.stun=Math.max(b.stun,50);
   if(b.C.fly){b.flyDodge=frame+70;b.flyScare=frame+180;}                                               // a flyer that is shot heads for the sky
   damage(b,dmg);partHit(b,p,dmg*1.3);sfx('hit',.5);
@@ -5796,6 +5822,7 @@ function potionStep(b){const T=b.pot,P=b.pts;let any=false;
       if(!b.remove){const h=P[HEAD];say(h.x,h.y-34,POTIONS[k].name+' wore off','#93a4cf',12);}continue;}
     any=true;if((b.t+k.length*7)%8===0){const p=pick(P);if(!p.gone)part(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-.3,.3),-rnd(.4,1.1),rnd(22,36),rnd(1.6,3),POTIONS[k].col,{type:1,g:-.02});}
     if(b.dead)continue;
+    if((k==='regen'||k==='regrow')&&b.holes&&b.holes.length&&b.t%45===0)b.holes.shift();   /* its bullet holes close one after the other */
     if(k==='regen'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0022);b.bleed*=.9;b.pain=Math.max(0,b.pain-.3);if(b.blood<100)b.blood=Math.min(100,b.blood+.05);if(b.t%6===0)for(const p of P)if(p.bruise>0){p.bruise=Math.max(0,p.bruise-.012);p.brA=(p.brA||0)+90;}}
     else if(k==='regrow'){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.0045);b.bleed*=.8;b.pain=Math.max(0,b.pain-.6);if(b.blood<100)b.blood=Math.min(100,b.blood+.12);if(b.t%4===0)for(const p of P)if(p.bruise>0){p.bruise=Math.max(0,p.bruise-.02);p.brA=(p.brA||0)+90;}
       if(limbsMissing(b)){if((b.regrowT=(b.regrowT||0)+1)>=150){b.regrowT=0;regrowLimbs(b);}}else b.regrowT=0;}   // and a lost part grows back after two and a half seconds
@@ -6367,7 +6394,8 @@ function drawRag(g,b){
   const CH='rgba(20,15,13,',FC=C.fluid==='Air'?null:C.fluidCol,GA=(C.alpha||1)*IV;
   const RB=b.cid==='bolt'||C.base==='bolt',BN=RB?METAL:BONE,SKB=isSkel(b);   // RB: a robot. Stripped down it shows steel, not bone. SKB: all bone, so it shows cracks where others show bruises and blood
   const TH=b.thorns&&b.thorns.length,thorn=(on,mark)=>{if(TH)drawThorns(g,b,on,mark);};
-  const ln=(i,col)=>{if(TH&&!S[i].cut)thorn(S[i],false);lnBare(i,col);if(TH&&!S[i].cut)thorn(S[i],true);};
+  const HO=goreOn&&b.holes&&b.holes.length,hole=on=>{if(HO)drawHoles(g,b,on);};
+  const ln=(i,col)=>{if(TH&&!S[i].cut)thorn(S[i],false);lnBare(i,col);if(HO){if(!S[i].cut){if(i!==SP)hole(S[i]);}else if(S[i].subs)for(const u of S[i].subs)if(!u.cut)hole(u);}   /* (the body's own go on after what is on the shirt) */if(TH&&!S[i].cut)thorn(S[i],true);};
   const lnBare=(i,col)=>{const s=S[i],sk=s.skel,wk=sk?(RB?.52:.42):1;if(sk)col=BN;                               /* stripped by acid: a thin pale bone with a knob at each end, and nothing of the flesh (bruises, blood, bandages) left on it */
     if(s.cut){if(s.subs)for(const u of s.subs){if(u.cut)continue;const uc=u.cuts?stickClip(g,u):false;g.strokeStyle=col;g.lineWidth=u.w*wk;g.lineCap='butt';g.beginPath();if(uc)stickLine(g,u);else{g.moveTo(u.p.rx,u.p.ry);g.lineTo(u.q.rx,u.q.ry);}g.stroke();const c=(u.p.burnt+u.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
         g.lineCap='round';for(const e of [u.p,u.q]){if(e.stub){if(goreOn&&FC&&!sk&&!SKB)stubFace(g,b,e,u.w,e===u.p?u.q:u.p,u);}else{g.fillStyle=col;g.beginPath();g.arc(e.rx,e.ry,u.w*.5,0,6.3);g.fill();}}if(uc){stickRims(g,b,u);g.restore();}}
@@ -6392,8 +6420,8 @@ function drawRag(g,b){
     if(goreOn&&!SKB){if(p.bruise>.05){g.fillStyle=brCol(b,p)+bruiseWash(brV(b,p))+')';g.fill();}if(FC&&p.gore>.05){g.globalAlpha*=p.gore*.9;g.fillStyle=FC;g.fill();g.globalAlpha=GA;}}
     if(p.tox>.03){g.fillStyle='rgba(140,255,60,'+Math.min(.82,p.tox*.82)+')';g.fill();}if(p.honey>.03){g.fillStyle='rgba('+(p.glue?GLUERGB:'255,186,40')+','+Math.min(.62,p.honey*.62)+')';g.fill();}if(goreOn&&p.bl>.03){g.fillStyle='rgba(179,18,31,'+Math.min(.6,p.bl*.6)+')';g.fill();}};
   const ARM=[[UAL,FAL,EL,HL],[UAR,FAR,ER,HR]],LEG=[[THL,SHL,KL,FL],[THR,SHR,KR,FR]];
-  const arm=(i,d)=>{const a=ARM[i];ln(a[0],d?pal.shirtD:pal.shirt);thorn(P[a[3]],false);ln(a[1],d?pal.skinD:pal.skin);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);if(b.atk&&b.atk.stab&&!b.atk.done&&b.atk.side===i&&!P[a[3]].gone)drawStab(g,b,P[a[3]],P[a[2]],P[a[3]].r*(sk?.68:1));if(b.thornHeld&&b.thornHeld.p===P[a[3]]&&!P[a[3]].gone)drawThornHeld(g,b,P[a[3]].r*(sk?.68:1));dot(P[a[3]],P[a[3]].r*(sk?.68:1),sk?BN:d?pal.skinD:pal.skin);thorn(P[a[3]],true);};
-  const leg=(i,d)=>{const a=LEG[i];thorn(P[a[3]],false);ln(a[0],d?pal.pantsD:pal.pants);ln(a[1],d?pal.pantsD:pal.pants);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);dot(P[a[3]],P[a[3]].r*(sk?.68:1.08),sk?BN:pal.shoe);if(C.paintB&&!sk&&!SKB&&!P[a[3]].gone&&!S[a[1]].cut)shoeTex(g,b,P[a[3]],P[a[2]],i);thorn(P[a[3]],true);};
+  const arm=(i,d)=>{const a=ARM[i];ln(a[0],d?pal.shirtD:pal.shirt);thorn(P[a[3]],false);ln(a[1],d?pal.skinD:pal.skin);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);if(b.atk&&b.atk.stab&&!b.atk.done&&b.atk.side===i&&!P[a[3]].gone)drawStab(g,b,P[a[3]],P[a[2]],P[a[3]].r*(sk?.68:1));if(b.thornHeld&&b.thornHeld.p===P[a[3]]&&!P[a[3]].gone)drawThornHeld(g,b,P[a[3]].r*(sk?.68:1));dot(P[a[3]],P[a[3]].r*(sk?.68:1),sk?BN:d?pal.skinD:pal.skin);if(!P[a[3]].gone)hole(P[a[3]]);thorn(P[a[3]],true);};
+  const leg=(i,d)=>{const a=LEG[i];thorn(P[a[3]],false);ln(a[0],d?pal.pantsD:pal.pants);ln(a[1],d?pal.pantsD:pal.pants);const sk=S[a[1]].skel;if(C.joint&&!S[a[0]].skel)dot(P[a[2]],S[a[0]].w*.45,C.joint);dot(P[a[3]],P[a[3]].r*(sk?.68:1.08),sk?BN:pal.shoe);if(C.paintB&&!sk&&!SKB&&!P[a[3]].gone&&!S[a[1]].cut)shoeTex(g,b,P[a[3]],P[a[2]],i);if(!P[a[3]].gone)hole(P[a[3]]);thorn(P[a[3]],true);};
   const back=(turnOn&&b.fs!==undefined&&!b.gun?b.fs:b.facing)>0?0:1;   /* (holding a weapon: the arms change places at once, with the gun. It is always in the leading hand, and following the eased turn left it behind the body for half the turn) */
   arm(back,true);if(b.gun)drawHeldGun(g,b,back,S[ARM[back][1]].skel?BN:pal.skinD);/* a weapon in the far hand goes behind the body, like the arm that holds it */leg(back,true);
   drawXArms(g,b);if(C.fly&&!C.noWings&&!S[SP].cut)drawWings(g,b);                                                              // wings, behind the body
@@ -6422,11 +6450,11 @@ function drawRag(g,b){
     else if(b.cid==='astro'){const y0=-b.facing*(w*.5+2.5*b.sc);g.fillStyle='#8a94a8';rr(g,L*.26,y0-3.6*b.sc,L*.6,7.2*b.sc,2);g.fill();g.fillStyle='#2b3442';rr(g,L*.5,-w*.22,L*.24,w*.44,2);g.fill();g.fillStyle='#ff5a5a';g.fillRect(L*.54,-w*.13,L*.06,w*.11);g.fillStyle='#5ad1ff';g.fillRect(L*.64,-w*.13,L*.06,w*.11);}
     else if(b.cid==='puff'||b.cid==='jelly'||b.cid==='boo'){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(L*.65,-w*.22,L*.18,w*.12,0,0,6.3);g.fill();}
     g.restore();{const T=S[SP],p=T.p,q=T.q;if(!T.skel){for(const [on,T0,T1,pp] of [[p.band>.05&&p.glue,.1,.36,p],[q.band>.05&&q.glue,.64,.9,q]])if(on)drawGlue(g,p,q,T0,T1,T.w*1.02,pp);if((p.band>.05&&!p.glue)||(q.band>.05&&!q.glue))lnBand(g,T);}}   /* what is on the shirt (the DJ's bars, a badge, buttons) goes under a bandage, not over it: the user found that */
-    if(tc)g.restore();}
+    if(!(b.fat>0))hole(S[SP]);if(tc)g.restore();}
   if(!nkOn)ln(SN,pal.skin);
   neckline(g,b,CH,()=>ln(SN,pal.skin));
   leg(1-back,false);
-  if(b.fat>0)drawBelly(g,b);
+  if(b.fat>0){drawBelly(g,b);if(!S[SP].cut)hole(S[SP]);}
   const hd=P[HEAD];if(!S[SN].cut)b.hang=Math.atan2(hd.ry-P[NECK].ry,hd.rx-P[NECK].rx)+PI/2;
   if(!hd.gone)thorn(hd,false);
   if(!hd.gone){if(S[SN].skel){const C0=b.C,p0=b.pal;                                                                 /* a bare head: a skull, drawn the way Bones' is, with no hair, hat or painted face */
@@ -6441,6 +6469,7 @@ function drawRag(g,b){
   if(goreOn&&hd.bl>.03&&!hd.gone)headTint(g,b,hd,'rgba(179,18,31,'+Math.min(.62,hd.bl*.62)+')');   /* a head that has been in blood is red with it */
   if(C.paintC&&!CLOTHBACK[C.clothAt||'neck'])drawCloth(g,b);   /* cloth held in a hand: over the body */
   if(C.paintB&&!S[SN].cut&&!S[SN].skel&&!SKB&&!hd.gone)bodyTex(g,b,S[SN],SN);   /* a painted collar: over the neck and the lower edge of the head */
+  if(!hd.gone)hole(hd);
   if(brutalOn&&(goreOn||isSkel(b)))drawWounds(g,b);
   if((S[SN].skel||SKB)&&!hd.gone){if(hd.bruise>.05)skullCracks(g,b,hd);}                                    // a skull cracks; it has no eye to blacken or nose to bleed
   else if(goreOn&&!hd.gone&&(hd.bruise>.05||hd.gore>.05)){const u=hd.r/13,ca=Math.cos(b.hang),sa=Math.sin(b.hang),at=(lx,ly)=>[hd.rx+lx*ca-ly*sa,hd.ry+lx*sa+ly*ca];
