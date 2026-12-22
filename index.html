@@ -26,18 +26,22 @@ try{if(localStorage.getItem('flopworksM.perf')==='0'){MOBV.perf=false;MOBV.dpr=2
 MOBV.lock=false;MOBV.rot=false;try{MOBV.lock=localStorage.getItem('flopworksM.sidelock')==='1';}catch(e){}
 MOBV.w=function(){return MOBV.rot?window.innerHeight:window.innerWidth;};
 MOBV.h=function(){return MOBV.rot?window.innerWidth:window.innerHeight;};
-MOBV.pt=function(e){return MOBV.rot?[e.clientY,window.innerWidth-e.clientX]:[e.clientX,e.clientY];};
+/* (measured from where the canvas really is on the glass: an iPhone can leave the page shifted after the keyboard or its address bar moved, and every touch then landed that far off) */
+MOBV.pt=function(e){var c=document.getElementById('c'),r=c&&c.getBoundingClientRect();if(!r)return [e.clientX,e.clientY];return MOBV.rot?[e.clientY-r.top,r.right-e.clientX]:[e.clientX-r.left,e.clientY-r.top];};
+/* which finger is working the tool in the arena (0: none): another one coming up, off the stick or a button, must not let go of it */
+MOBV.pid=0;MOBV.mine=function(e){return e.pointerType!=='touch'||!MOBV.pid||e.pointerId===MOBV.pid;};
 MOBV.vec=function(dx,dy){return MOBV.rot?[dy,-dx]:[dx,dy];};
 /* (the vitals card is a small one on a phone now, so it starts switched on. The old '0' was only the old starting value, so it is forgotten once) */
 try{if(!localStorage.getItem('flopworksM.vit2')){localStorage.setItem('flopworksM.vit2','1');localStorage.removeItem('flopworksM.vitals');}}catch(e){}
 /* Upright, the four main buttons sit in a bar along the bottom, where a thumb reaches (MOBV.dock: how tall it is, with room for an iPhone's home line); the arena ends above it. Sideways there is no such bar. */
 MOBV.dock=0;MOBV.pad=false;MOBV.room=0;/* pad: the Possess controls are up. Upright they get a strip of their own (room: how tall) and the floor stands on top of it, or the buttons would cover the dummy being driven */
-MOBV.safeB=function(){var p=document.getElementById('mSafe');if(!p){p=document.createElement('div');p.id='mSafe';p.setAttribute('style','position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)');document.documentElement.appendChild(p);}return parseFloat(getComputedStyle(p).paddingBottom)||0;};
+/* the notch and the home line: how much each edge of the PAGE loses to them [top,right,bottom,left]. With the sideways lock the page is turned, so its top is the right side of the glass (env() in the styles only knows the glass) */
+MOBV.safe=function(){var p=document.getElementById('mSafe');if(!p){p=document.createElement('div');p.id='mSafe';p.setAttribute('style','position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)');document.documentElement.appendChild(p);}var s=getComputedStyle(p),t=parseFloat(s.paddingTop)||0,r=parseFloat(s.paddingRight)||0,b=parseFloat(s.paddingBottom)||0,l=parseFloat(s.paddingLeft)||0;return MOBV.rot?[r,b,l,t]:[t,r,b,l];};
 MOBV.sync=function(){var b=document.body,d=document.documentElement,want=MOBV.lock&&window.innerHeight>window.innerWidth;MOBV.rot=want;if(!b)return;
   d.className=want?(d.className.indexOf('mrot')<0?(d.className+' mrot'):d.className):d.className.replace(/\s*mrot/g,'');
   if(want){b.style.width=window.innerHeight+'px';b.style.height=window.innerWidth+'px';b.style.transform='translateX('+window.innerWidth+'px) rotate(90deg)';}else{b.style.width='';b.style.height='';b.style.transform='';}
   d.style.setProperty('--mw',MOBV.w()+'px');d.style.setProperty('--mh',MOBV.h()+'px');
-  var up=MOBV.h()>MOBV.w(),sb=up?MOBV.safeB():0;MOBV.dock=up?58+sb:0;MOBV.room=up&&MOBV.pad?158:0;MOBV.b=14+MOBV.dock+MOBV.room;d.style.setProperty('--dock',MOBV.dock+'px');d.style.setProperty('--sb',sb+'px');
+  var up=MOBV.h()>MOBV.w(),sf=MOBV.safe(),sb=up?sf[2]:0;MOBV.t=42+sf[0];d.style.setProperty('--st',sf[0]+'px');d.style.setProperty('--sr',sf[1]+'px');d.style.setProperty('--sl',sf[3]+'px');MOBV.dock=up?58+sb:0;MOBV.room=up&&MOBV.pad?158:0;MOBV.b=14+MOBV.dock+MOBV.room;d.style.setProperty('--dock',MOBV.dock+'px');d.style.setProperty('--sb',sb+'px');
   if(d.classList){d.classList.toggle('mup',up);d.classList.toggle('mroom',MOBV.room>0);d.classList.toggle('mnarrow',!up&&MOBV.w()<780);d.classList.toggle('mlow',MOBV.h()<350);}};
 </script>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -232,18 +236,19 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;
 /* (the page itself is not pinned with position:fixed: Safari on iPhone can draw nothing at all for a pinned page. The older spelling of inset:0, for iPhones before iOS 14.5:) */
 #help,#maker{top:0;left:0;right:0;bottom:0}
 canvas#c{touch-action:none}
-#top{height:42px;gap:5px;justify-content:space-between;padding:0 max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;z-index:9}
+#top{height:calc(42px + var(--st,0px));box-sizing:border-box;gap:5px;justify-content:space-between;padding:var(--st,0px) max(6px,var(--sr,0px)) 0 max(6px,var(--sl,0px));overflow:hidden;touch-action:none!important;z-index:9}/* (it always fits now, so it no longer scrolls: a tap with a slight wobble was taken for a scroll and lost) */
+.tb *,.ib *,.mc *,.tc *,#mQuick button *,#mBtns button *{pointer-events:none}/* the button itself is what is touched, not the picture in it (a picture swapped mid-tap lost the tap) */
 #top::-webkit-scrollbar{display:none}
 #stats{display:none}
 #top h1.logo{order:-1;margin:0 1px 0 0}#top h1.logo .lw{display:none}#top h1.logo .lgi{width:30px;height:30px}
 #help h1.logo.big{font-size:28px;gap:11px}#help h1.logo.big .lgi{width:48px;height:48px;border-radius:12px}
 #help .card button#mInstall{display:flex;align-items:center;gap:9px;width:100%;margin:4px 0 8px;padding:9px 12px;border-radius:10px;border:1px solid #ff9a3c;background:#2a1e14;color:#ffe2b8;font:inherit;font-size:14px;font-weight:700;text-align:left}#mInstall img{width:30px;height:30px;border-radius:8px;flex:none}#mInstall small{display:block;font-weight:400;font-size:11.5px;color:#d9c3a6;margin-top:2px}#mInstallSheet{position:fixed;inset:0;z-index:10000;background:rgba(5,8,18,.72);display:flex;align-items:center;justify-content:center;padding:14px}#mInstallSheet .mis{width:100%;max-width:340px;max-height:100%;overflow:auto;background:#141c33;border:1px solid #33427a;border-radius:14px;padding:14px 14px 12px;color:#dfe7ff;font-size:13.5px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.5)}#mInstallSheet .mist{display:block;font-size:15.5px;margin-bottom:10px;color:#ffe2b8}#mInstallSheet .misr{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid #222d52}#mInstallSheet .misr i{flex:none;width:20px;height:20px;border-radius:50%;background:#ff9a3c;color:#1a1206;font-style:normal;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}#mInstallSheet .misr svg{flex:none}#mInstallSheet .misb{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#mInstallSheet .misb button{font:inherit;font-weight:700;font-size:13.5px;padding:8px 16px;border-radius:9px;border:1px solid #ff9a3c;background:#2a1e14;color:#ffe2b8}#mInstallSheet .misb .misc{border-color:#33427a;background:#1c2748;color:#dfe7ff}#mInstallRow .si svg{width:20px;height:20px}
 #top h1.logo,#bHelp{display:none!important}
-#info{position:fixed;flex:none;left:50%;top:50px;transform:translate(-50%,-8px);width:max-content;max-width:min(440px,calc(var(--mw,100vw) - 330px));z-index:7;padding:7px 13px;border-radius:12px;background:rgba(14,20,38,.95);border:1px solid #33427a;color:#c3d0f2;font-size:12.5px;line-height:1.3;white-space:normal;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#info{position:fixed;flex:none;left:50%;top:calc(50px + var(--st,0px));transform:translate(-50%,-8px);width:max-content;max-width:min(440px,calc(var(--mw,100vw) - 330px));z-index:7;padding:7px 13px;border-radius:12px;background:rgba(14,20,38,.95);border:1px solid #33427a;color:#c3d0f2;font-size:12.5px;line-height:1.3;white-space:normal;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #info>div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 #info.full{text-align:left;max-width:min(560px,calc(var(--mw,100vw) - 130px));max-height:calc(var(--mh,100vh) - 130px);overflow:auto}#info.full>div{display:block}
 #info.on{pointer-events:auto;opacity:1;transform:translate(-50%,0)}
-.mup #info{top:104px;max-width:calc(var(--mw,100vw) - 76px);left:calc(50% + 24px)}
+.mup #info{top:calc(104px + var(--st,0px));max-width:calc(var(--mw,100vw) - 76px);left:calc(50% + 24px)}
 .tb{padding:6px 10px;font-size:14px;min-width:38px;min-height:34px;flex:none}
 #top .tb{flex:1 1 36px;min-width:32px;max-width:66px;height:36px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;overflow:hidden}
 #top .tb svg{flex:none}
@@ -263,23 +268,23 @@ canvas#c{touch-action:none}
 #mDock .tb small{font-size:10.5px;line-height:1;color:#c3d0f2}
 #mDock .tb.on small{color:#fff}
 /* ----- quick swap, down the left side ----- */
-#mQuick{position:fixed;left:max(7px,env(safe-area-inset-left));top:49px;z-index:6;display:flex;flex-direction:column;gap:5px}
+#mQuick{position:fixed;left:max(7px,var(--sl,0px));top:calc(49px + var(--st,0px));z-index:6;display:flex;flex-direction:column;gap:5px;padding:7px;margin:-7px}
 #mQuick button{width:40px;height:40px;padding:0;border-radius:11px;border:1px solid #2c3960;background:rgba(18,26,48,.72);color:#fff;font:inherit;font-size:20px;line-height:0;display:flex;align-items:center;justify-content:center}
 #mQuick button svg{width:23px;height:23px}
 #mQuick button.on{background:rgba(58,91,208,.92);border-color:#8fa6ff}
 .mposs.mlow #mQuick{display:none}
 .mtb{font-size:17px;padding:4px 8px}
 .mtb.on{background:#3a5bd0;border-color:#6f8cff}
-.panel{top:42px;bottom:var(--dock,0px);width:min(264px,calc(var(--mw,100vw)*.78));z-index:8;touch-action:pan-y;padding:8px 8px 26px;transition:transform .18s ease;box-shadow:0 0 30px rgba(0,0,0,.55);background:rgba(9,13,24,.96)}
-#tools{left:0;padding-left:max(8px,env(safe-area-inset-left));transform:translateX(-106%)}
-#powers{right:0;padding-right:max(8px,env(safe-area-inset-right));transform:translateX(106%)}
+.panel{top:calc(42px + var(--st,0px));bottom:var(--dock,0px);width:min(264px,calc(var(--mw,100vw)*.78));z-index:8;touch-action:pan-y;padding:8px 8px 26px;transition:transform .18s ease;box-shadow:0 0 30px rgba(0,0,0,.55);background:rgba(9,13,24,.96)}
+#tools{left:0;padding-left:max(8px,var(--sl,0px));transform:translateX(-106%)}
+#powers{right:0;padding-right:max(8px,var(--sr,0px));transform:translateX(106%)}
 #tools.open,#powers.open{transform:none}
 .panel .grid{grid-template-columns:repeat(4,1fr);gap:5px}
 .ib{height:54px;font-size:22px}
 .ib small{font-size:9px}
 .psearch{font-size:16px!important;padding:6px 10px}/* (under 16px an iPhone zooms the page in when you type) */
 .flow input{height:26px}
-#bottom{height:128px;bottom:var(--dock,0px);z-index:8;touch-action:pan-x;transform:translateY(calc(106% + var(--dock,0px)));transition:transform .18s ease;padding:7px max(10px,env(safe-area-inset-right)) 9px max(10px,env(safe-area-inset-left));box-shadow:0 0 30px rgba(0,0,0,.55);scrollbar-width:none}
+#bottom{height:128px;bottom:var(--dock,0px);z-index:8;touch-action:pan-x;transform:translateY(calc(106% + var(--dock,0px)));transition:transform .18s ease;padding:7px max(10px,var(--sr,0px)) 9px max(10px,var(--sl,0px));box-shadow:0 0 30px rgba(0,0,0,.55);scrollbar-width:none}
 #bottom::-webkit-scrollbar{display:none}
 #bottom.open{transform:none}
 /* the sheet shows the characters (👥) or the modes and teams (🎭), never both: the modes used to be off to the right of twenty characters */
@@ -291,21 +296,27 @@ canvas#c{touch-action:none}
 .cc canvas{width:44px;height:46px;margin-top:20px}
 .cc.new{justify-content:center}
 .cc .cct{display:flex;top:1px;gap:3px}
-.cct i{width:21px;height:19px;font-size:11px;line-height:17px}
+.cct i{width:23px;height:24px;font-size:12px;line-height:22px}
+#setClose{width:40px!important;height:38px!important;font-size:15px!important}
+.mstar{font-size:21px!important;padding:8px 10px!important;top:0!important;right:0!important}
 #modes{grid-template-columns:repeat(5,92px)}
 .mup #bottom.mchars{height:auto}.mup #chars{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,92px);gap:5px}/* upright there is room for three rows of characters */
 .mc{height:44px}
 .tc{width:36px;height:36px}
-#vit{top:48px;right:max(6px,env(safe-area-inset-right));transform:scale(.78);transform-origin:top right}
+#vit{top:calc(48px + var(--st,0px));right:max(6px,var(--sr,0px));transform:scale(.78);transform-origin:top right}
 #vit h3{pointer-events:auto}#vit h3::after{content:"▴";float:right;margin-top:-1.2em;color:#8ea0c8}#vit.vmin h3::after{content:"▾";margin-top:0}
 #vit.vmin{width:186px;pointer-events:auto;padding:7px 10px 6px}
 #vit.vmin h3 small,#vit.vmin>*{display:none}
 #vit.vmin>h3,#vit.vmin>p{display:block}#vit.vmin>h3+.vr,#vit.vmin>h3+.vr+.vr{display:flex}#vit.vmin .vr>span{width:42px}
 #settings,#mapMenu,#help .card{scrollbar-width:none}#settings::-webkit-scrollbar,#mapMenu::-webkit-scrollbar,#help .card::-webkit-scrollbar{display:none}
 html:not(.mup) #mapMenu{width:620px}html:not(.mup) #mapMenu[style*="display: block"]{display:grid!important;grid-template-columns:1fr 1fr;align-items:start}#mapMenu .mhint,#mapMenu #czbox{grid-column:1/-1}
-#settings,#mapMenu{touch-action:pan-y;top:46px;max-width:calc(var(--mw,100vw) - 20px);max-height:calc(var(--mh,100vh) - 54px - var(--dock,0px))}
+#settings,#mapMenu{touch-action:pan-y;top:calc(46px + var(--st,0px));max-width:calc(var(--mw,100vw) - 20px);max-height:calc(var(--mh,100vh) - 54px - var(--dock,0px) - var(--st,0px))}
 #mapMenu{left:8px!important}
 #maker{touch-action:pan-x pan-y}
+#maker .mkend{position:sticky;bottom:-12px;margin:8px -14px -12px;padding:8px 14px 10px;background:#0f1730;border-top:1px solid #33427a;z-index:3;display:flex;align-items:center;gap:9px}#maker .mkend canvas{width:42px;height:44px}#maker .mkend button{min-height:40px}
+#maker input:not([type=range]):not([type=checkbox]):not([type=color]),#maker select,#maker textarea{font-size:16px!important}/* (under 16px an iPhone zooms the page in when you type, and may leave it so) */
+.mup #maker .mkL{flex:1 1 100%}.mup #maker .mkpaint{margin:0 auto 6px}.mup #maker .mkR{min-width:0}
+#mkSw *{min-width:27px;min-height:27px}
 #maker .mk{padding:12px 14px;width:min(770px,calc(var(--mw,100vw)*.96));max-height:calc(var(--mh,100vh)*.96)}
 #help .card{width:min(560px,calc(var(--mw,100vw)*.92));max-height:calc(var(--mh,100vh)*.94);overflow:auto;padding:16px 20px;touch-action:pan-y}
 #help h1{font-size:22px}
@@ -315,18 +326,19 @@ html:not(.mup) #mapMenu{width:620px}html:not(.mup) #mapMenu[style*="display: blo
 #mPad{position:fixed;left:0;right:0;bottom:var(--dock,0px);height:0;z-index:6;pointer-events:none}
 .mroom #mPad{height:158px;background:#0b101d;border-top:1px solid #26304d;pointer-events:auto}
 .mroom #mLeave{bottom:170px!important}
-#mStick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:20px;width:124px;height:124px;border-radius:50%;background:rgba(40,56,110,.34);border:2px solid rgba(125,152,255,.55);pointer-events:auto;touch-action:none}
+#mStick{position:absolute;left:max(18px,var(--sl,0px));bottom:20px;width:124px;height:124px;border-radius:50%;background:rgba(40,56,110,.34);border:2px solid rgba(125,152,255,.55);pointer-events:auto;touch-action:none}
+#mStick::before{content:"";position:absolute;left:-16px;top:-16px;right:-16px;bottom:-16px;border-radius:50%}/* a thumb that lands just beside it still steers */
 #mStick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(125,152,255,.75);border:2px solid #dfe7ff;pointer-events:none}
 #mStick b{position:absolute;left:0;right:0;font-size:9.5px;font-weight:600;color:rgba(223,231,255,.75);text-align:center;pointer-events:none;letter-spacing:.5px}
 #mStick b.u{top:5px}#mStick b.d{bottom:5px}
-#mBtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:16px;display:grid;grid-template-columns:repeat(3,58px);gap:8px;pointer-events:auto}
+#mBtns{position:absolute;right:max(14px,var(--sr,0px));bottom:16px;display:grid;grid-template-columns:repeat(3,58px);gap:8px;pointer-events:auto}
 #mBtns button{height:58px;border-radius:50%;border:2px solid rgba(125,152,255,.6);background:rgba(28,40,84,.6);color:#fff;font:inherit;font-size:21px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
 #mBtns button small{font-size:8.5px;margin-top:3px;color:#cdd8f5;max-width:54px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #mBtns button.dn{background:rgba(74,104,220,.9);border-color:#fff}
 #mBtns button.cd{opacity:.42}
 #mBtns button.big{border-color:rgba(255,210,74,.8)}
-#mLeave{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:218px;pointer-events:auto;background:rgba(60,20,26,.8);border:1px solid #ff8a8a;color:#ffd0d0;border-radius:16px;font:inherit;font-size:12px;padding:6px 12px}
-#mChips{position:fixed;left:calc(max(7px,env(safe-area-inset-left)) + 47px);top:50px;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#mLeave{position:absolute;right:max(14px,var(--sr,0px));bottom:218px;pointer-events:auto;background:rgba(60,20,26,.8);border:1px solid #ff8a8a;color:#ffd0d0;border-radius:16px;font:inherit;font-size:12px;padding:6px 12px}
+#mChips{position:fixed;left:calc(max(7px,var(--sl,0px)) + 47px);top:calc(50px + var(--st,0px));z-index:8;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #mChips button{background:rgba(18,26,48,.9);border:1px solid #33427a;color:#dfe7ff;border-radius:16px;font:inherit;font-size:12.5px;padding:7px 12px}
 #mAlt.on{background:#7a5a12;border-color:#ffd24a;color:#fff}
 #mCancel{border-color:#ff8a8a!important;color:#ffd0d0!important}
@@ -334,7 +346,7 @@ html:not(.mup) #mapMenu{width:620px}html:not(.mup) #mapMenu[style*="display: blo
 #info svg{display:inline-block!important;vertical-align:-4px;height:17px;width:auto}
 /* ----- the sideways lock: the page turned a quarter on an upright screen (its size and turn are set by MOBV.sync). Sizes above use --mw/--mh, the page's own width and height, because vw and vh still measure the upright screen ----- */
 html.mrot body{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
-html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot #mapMenu,html.mrot #help .card,html.mrot #maker{touch-action:pan-x pan-y}
+html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.mrot #help .card,html.mrot #maker{touch-action:pan-x pan-y}
 #mTurn b{display:block;margin-top:5px;padding:6px 10px;border-radius:10px;background:#ffd24a;color:#201800;font-weight:800}
 #mTurn i{font-style:normal;opacity:.7;font-size:11px}
 
@@ -471,7 +483,7 @@ function fitWorld(){XL=VL;CEIL=VT;if(worldSize){XR=XL+worldSize[0];FLOOR=CEIL+wo
 /* Settings: Low-end mode, for a slow phone or computer. lowEnd is read here, before the canvas is first sized: it caps the sharpness the canvas is drawn at (resize),
    thins sparks (part), flames (addFlame) and fireworks (fwK), and draws liquid on the coarse grid (drawFluid), whatever the Fast liquid switch says. */
 let lowEnd=false,lowN=0;try{lowEnd=localStorage.getItem('flopworksM.low')==='1';}catch(e){}
-function resize(){MOBV.sync();DPR=Math.min(lowEnd?1:MOBV.dpr,window.devicePixelRatio||1);W=MOBV.w();H=MOBV.h();cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';/* keep the canvas the size of the window at any browser zoom or screen scaling */VR=W-MOBV.r;VB=H-MOBV.b;fitWorld();}
+function resize(){MOBV.sync();DPR=Math.min(lowEnd?1:MOBV.dpr,window.devicePixelRatio||1);W=MOBV.w();H=MOBV.h();cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';/* keep the canvas the size of the window at any browser zoom or screen scaling */VR=W-MOBV.r;VT=MOBV.t;VB=H-MOBV.b;fitWorld();}
 /* The window can change size after the map was built (Chrome often sizes an app window a moment after the page loads, or the player maximizes it). The map was cut to the old window, so the background
    no longer matched. A scene nobody has touched yet is simply rebuilt at the new size (once the resizing settles); a scene in use keeps everything and only the view is refitted. */
 let sceneFresh=true,rsT=0;
@@ -7520,9 +7532,9 @@ cv.addEventListener('pointermove',e=>{mpos(e);if(MID.on&&!(e.buttons&4)){MID.on=
   if(cur.move)cur.move();});
 cv.addEventListener('pointerdown',e=>{if(e.button!==1)return;e.preventDefault();e.stopImmediatePropagation();cvHeld=true;audioKick();mpos(e);if(!mouse.inside)return;MID.on=true;MID.self={};if(midLast==='bolt')ZF.t=0;try{cv.setPointerCapture(e.pointerId);}catch(_){}},true);   /* the middle button: its own thing, never a click of the tool in hand */
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});   // (no auto-scroll)
-addEventListener('pointerup',e=>{if(!(e.buttons&7))cvHeld=false;if(MID.on&&!(e.buttons&4)){MID.on=false;ZF.t=0;if(e.button===1&&!mouse.down)e.stopImmediatePropagation();}},true);   /* (with two buttons held the browser reports only the last one to come up: the stream used to run on by itself) */
-addEventListener('pointercancel',()=>{cvHeld=false;MID.on=false;if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
-addEventListener('pointerup',e=>{if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
+addEventListener('pointerup',e=>{if(!(e.buttons&7)&&MOBV.mine(e))cvHeld=false;if(MID.on&&!(e.buttons&4)){MID.on=false;ZF.t=0;if(e.button===1&&!mouse.down)e.stopImmediatePropagation();}},true);   /* (with two buttons held the browser reports only the last one to come up: the stream used to run on by itself) */
+addEventListener('pointercancel',e=>{if(!MOBV.mine(e))return;cvHeld=false;MID.on=false;if(!mouse.down)return;mouse.down=false;aim=null;wallA=null;fanA=null;if(cur.up)cur.up();});
+addEventListener('pointerup',e=>{if(!mouse.down||!MOBV.mine(e))return;mouse.down=false;if(cur.up)cur.up();});
 cv.addEventListener('pointerleave',()=>{if(!mouse.down)mouse.inside=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 let wheelAcc=0,wheelT=0;
@@ -7929,7 +7941,7 @@ $('mGive').onclick=()=>{audioKick();giveGun();};$('mDet').onclick=()=>{audioKick
   .replace(/\s*(Pressing )?H does the same for the dummy under the cursor, with any tool selected\./g,'').replace(/Hold right-click \(or Shift\) and move/g,'Switch '+AL+' on, then hold and move').replace(/([;,] )Backspace\b/g,'$1the '+ICO.svg(ICO.T.grab,15,true)+' Give button')
   .replace(/Right-click \(or Shift-click\) sends it/g,'Switch '+AL+' on to send it').replace(/Right-click \(or Shift-click\) to /g,'Switch '+AL+' on to ').replace(/right-click \(or Shift-click\) for /g,'switch '+AL+' on for ')
   .replace(/right-click soaks it back up/g,'switch '+AL+' on to soak it back up').replace(/Right-click brushes it away/g,'Switch '+AL+' on to brush it away').replace(/Right-click cancels/g,'Tap ✕ Cancel to start again')
-  .replace(/Hold the mouse down/g,'Hold your finger down').replace(/\s*\(or (the )?mouse wheel\)/g,'').replace(/\s*\(or Shift-click\)/g,'')
+  .replace(/ \([A-Z]\)(?=[.,])/g,'').replace(/Hold the mouse down/g,'Hold your finger down').replace(/\s*\(or (the )?mouse wheel\)/g,'').replace(/\s*\(or Shift-click\)/g,'')
   .replace(/\b(the|your) cursor\b/g,'your finger'));};}
 /* ---- tips: what a tool does used to be squeezed into the top bar, three words of it. Now it pops up under the bar for as long as it takes to read, and a tap anywhere sends it away ---- */
 const tip=$('info');document.body.appendChild(tip);let tipT=0;
@@ -7943,7 +7955,12 @@ vit.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();vi
 $('mCancel').onclick=()=>{ropeA=null;wallA=null;aim=null;fanA=null;};
 
 /* ---- the camera: two fingers ---- */
-const touches=new Map();let gest=null,swallow=false;
+const touches=new Map();let gest=null,swallow=false,hold=null,passing=false;
+/* a tool that acts the moment it is pressed (meteor, hammer, crate...) waits a blink first, in case the finger is the first of two: zooming used to set it off every time */
+const autoGun=()=>!!GUNS[curId]&&!!GUNS[curId].auto,tapTool=()=>!!cur.down&&(!cur.up&&!cur.step&&!cur.move&&!cur.paint||curId==='sand'||curId==='concrete'||curId==='bolt'||autoGun());
+function holdDrop(){if(hold){clearTimeout(hold.t);hold=null;}}
+function holdGo(){const h=hold;if(!h)return;clearTimeout(h.t);hold=null;passing=true;try{cv.dispatchEvent(new PointerEvent('pointerdown',h.o));}finally{passing=false;}}
+
 function gPts(){const v=[...touches.values()],a=v[0],b=v[1];return{cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1};}
 /* possessing somebody brings the camera up close (the whole map in view made them tiny), and letting go gives the old view back. Your own pinch or the zoom button wins over both */
 let zTo=0,zBack=0;
@@ -7951,15 +7968,16 @@ let zTo=0,zBack=0;
 function closeUp(on){if(on){if(zoom<.98){zBack=zoom;zTo=Math.max(minZoom(),1.1);}else zBack=0;}else if(zBack){zTo=Math.max(minZoom(),zBack);zBack=0;}}
 function gStart(){zTo=0;zBack=0;const g=gPts(),vc=viewC();gest={d:g.d,z:zoom,wx:(g.cx-vc[0])/zoom+camX,wy:(g.cy-vc[1])/zoom+camY};}
 function gMove(){const g=gPts(),vc=viewC(),z=clamp(gest.z*g.d/gest.d,minZoom(),5);zoom=z;camX=gest.wx-(g.cx-vc[0])/z;camY=gest.wy-(g.cy-vc[1])/z;clampCam();mouseWorld();}
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary){touches.clear();gest=null;swallow=false;}   /* the first finger of a new touch: nothing else is on the glass, so a finger whose lifting was never reported (a call, a notification, a swipe from the edge) no longer counts. It used to make every later touch a pinch, and nothing poured */
+addEventListener('pointerdown',e=>{if(passing)return;if(e.pointerType==='touch'&&e.isPrimary){holdDrop();touches.clear();gest=null;swallow=false;}   /* the first finger of a new touch: nothing else is on the glass, so a finger whose lifting was never reported (a call, a notification, a swipe from the edge) no longer counts. It used to make every later touch a pinch, and nothing poured */
   if(e.target!==cv)return;
   if(anyOpen()){drawer(null);swallow=true;if(e.pointerType==='touch')touches.set(e.pointerId,MOBV.pt(e));e.stopImmediatePropagation();e.preventDefault();return;}   /* a tap on the arena with a drawer open only shuts the drawer */
   dirty=true;if(e.pointerType!=='touch')return;touches.set(e.pointerId,MOBV.pt(e));
-  if(touches.size===2){cur.tapT=0;if(mouse.down){mouse.down=false;if(cur.up)cur.up();}gStart();swallow=true;e.stopImmediatePropagation();e.preventDefault();return;}
-  if(touches.size>2||swallow){e.stopImmediatePropagation();e.preventDefault();}},true);
+  if(touches.size===2){holdDrop();cur.tapT=0;gun=null;aim=null;wallA=null;fanA=null;if(mouse.down){mouse.down=false;if(cur.up)cur.up();}gStart();swallow=true;e.stopImmediatePropagation();e.preventDefault();return;}
+  if(touches.size>2||swallow){e.stopImmediatePropagation();e.preventDefault();return;}
+  MOBV.pid=e.pointerId;if(tapTool()){audioKick();hold={o:{pointerType:'touch',pointerId:e.pointerId,isPrimary:e.isPrimary,clientX:e.clientX,clientY:e.clientY,button:0,buttons:1,bubbles:true,cancelable:true},t:setTimeout(holdGo,85)};e.stopImmediatePropagation();e.preventDefault();}},true);
 addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;touches.set(e.pointerId,MOBV.pt(e));
   if(gest&&touches.size>=2){gMove();e.stopImmediatePropagation();return;}if(swallow)e.stopImmediatePropagation();},true);
-function tEnd(e){if(e.pointerType==='touch')touches.delete(e.pointerId);if(touches.size<2)gest=null;if(touches.size===0)swallow=false;}
+function tEnd(e){if(hold&&hold.o.pointerId===e.pointerId){if(e.type==='pointerup'){holdGo();if(mouse.down&&autoGun()&&cur.step)cur.step();/* (a quick tap still gets its one shot) */}else holdDrop();}if(e.pointerType==='touch')touches.delete(e.pointerId);if(touches.size<2)gest=null;if(touches.size===0)swallow=false;}
 addEventListener('pointerup',tEnd,true);addEventListener('pointercancel',tEnd,true);
 bFit.onclick=()=>{audioKick();zTo=0;const mz=minZoom();if(zoom>mz+.02){zoom=mz;}else{zoom=Math.min(5,Math.max(1.2,mz*1.9));const r=possessed||selected||bodies.find(b=>b.kind==='ragdoll');if(r&&r.pts){camX=r.pts[HIP].x;camY=r.pts[HIP].y-30;}}clampCam();mouseWorld();};
 bFull.onclick=()=>{audioKick();const d=document,el=d.documentElement;
@@ -7994,6 +8012,30 @@ function fitNow(){if(typing()){clearTimeout(fitT);fitT=setTimeout(fitNow,600);re
 addEventListener('resize',()=>{const mz=minZoom();if(zoom<mz||Math.abs(zoom-lastMin)<.02)zoom=mz;lastMin=mz;clampCam();mouseWorld();turnNote();   /* (it was showing the whole map: it still does) */
   clearTimeout(fitT);fitT=setTimeout(fitNow,90);});   /* a turn sends several of these in a row: the map is fitted once they stop */
 
+/* ---- taps that count. A finger is wide: a tap that lands in the gap beside a button, or slides a little off it, means that button. The browser only clicks when both ends of the tap are exactly on it, so where it did not click, the nearest button is clicked here ---- */
+function rectGap(r,x,y){return Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));}
+function nearBtn(box,x,y,max){let best=null,bd=max;for(const b of box.querySelectorAll('button')){if(b.disabled||b.style.visibility==='hidden')continue;const r=b.getBoundingClientRect();if(!r.width)continue;const d=rectGap(r,x,y);if(d<bd){bd=d;best=b;}}return best;}
+const TAPBOX='#top,#mDock,#mQuick,#mChips,.panel,#bottom,#settings,#mapMenu,#maker,#help,#mInstallSheet';let tap=null,clickAt=-1e9,fakeB=null,fakeAt=-1e9;
+addEventListener('pointerdown',e=>{tap=null;if(e.pointerType!=='touch'||!e.target.closest)return;const box=e.target.closest(TAPBOX);if(!box)return;const d=e.target.closest('button')||e.target.closest('input,select,textarea,label,a,canvas');
+  if(d&&d.tagName!=='BUTTON'||e.target.closest('.cct,.mstar'))return;const b=d||nearBtn(box,e.clientX,e.clientY,12);if(b)tap={b,id:e.pointerId,x:e.clientX,y:e.clientY,s:box.scrollTop+box.scrollLeft,box};},true);
+addEventListener('pointercancel',()=>{tap=null;},true);
+addEventListener('pointerup',e=>{const t=tap;if(!t||e.pointerId!==t.id)return;tap=null;if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>16||rectGap(t.b.getBoundingClientRect(),e.clientX,e.clientY)>16||Math.abs(t.box.scrollTop+t.box.scrollLeft-t.s)>3)return;const at=performance.now();
+  setTimeout(()=>{if(clickAt>=at||!t.b.isConnected||t.b._drag)return;fakeB=t.b;fakeAt=performance.now();t.b.click();},45);},true);
+addEventListener('click',e=>{if(!e.isTrusted)return;clickAt=performance.now();if(fakeB&&clickAt-fakeAt<400&&fakeB.contains(e.target)){fakeB=null;e.stopImmediatePropagation();e.preventDefault();}},true);   /* (the browser's own click, late: it has been done) */
+/* things in the arena: a finger covers more than a cursor does, so when the view is zoomed out you may miss a dummy by as much as you could zoomed in (the nearest one is still the one that is taken) */
+{const fp=window.findPoint;window.findPoint=function(x,y,m,ok){if(m>=26&&m<=90&&x===mouse.x&&y===mouse.y)m=Math.max(m,Math.min(90,28/zoom));return fp.call(this,x,y,m,ok);};}
+/* the page stays put: an iPhone can leave it scrolled or stretched after the keyboard, a turn or its address bar, with the buttons drawn in one place and felt in another. Put back whenever that can have happened, and looked at now and then */
+function settle(){if(typing())return;const de=document.documentElement,b=document.body;if(window.scrollX||window.scrollY)window.scrollTo(0,0);for(const n of [de,b]){if(n.scrollTop)n.scrollTop=0;if(n.scrollLeft)n.scrollLeft=0;}
+  if(MOBV.w()!==W||MOBV.h()!==H||(MOBV.lock&&innerHeight>innerWidth)!==MOBV.rot)window.dispatchEvent(new Event('resize'));}
+const settleSoon=()=>{for(const t of [60,300,900])setTimeout(settle,t);};
+for(const ev of ['orientationchange','pageshow','focusout','scroll'])addEventListener(ev,settleSoon);
+if(window.visualViewport)for(const ev of ['resize','scroll'])visualViewport.addEventListener(ev,settleSoon);setInterval(settle,1500);
+for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});   /* an iPhone zooms the whole page whatever the page says, and then nothing is where it is drawn */
+/* the character creator is a very long page on a phone: Save and Cancel stay in sight at the bottom of it */
+{const me=document.querySelector('#maker .mkend');if(me)document.querySelector('#maker .mk').appendChild(me);}
+/* a menu opening puts an open drawer away */
+for(const id of ['bSet','mapBtn'])$(id).addEventListener('click',()=>drawer(null));
+
 /* ---- Possess: the stick and the buttons ---- */
 const stick=$('mStick'),knob=stick.querySelector('i');let stickId=null;
 function stickSet(dx,dy){const R=42,l=Math.hypot(dx,dy)||1,k=l>R?R/l:1;knob.style.transform='translate('+(dx*k)+'px,'+(dy*k)+'px)';keys.KeyA=dx<-13;keys.KeyD=dx>13;keys.KeyW=dy<-26;keys.KeyS=dy>26;}
@@ -8005,6 +8047,8 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEven
 for(const b of document.querySelectorAll('#mBtns button')){const k=b.dataset.k,up=()=>{keys[k]=false;b.classList.remove('dn');};
   b.addEventListener('pointerdown',e=>{audioKick();keys[k]=true;pressed[k]=true;b.classList.add('dn');try{b.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);b.addEventListener('contextmenu',e=>e.preventDefault());}
+/* between two buttons: the nearer one is meant */
+$('mBtns').addEventListener('pointerdown',e=>{if(e.target!==e.currentTarget)return;const b=nearBtn(e.currentTarget,e.clientX,e.clientY,22);if(b)b.dispatchEvent(new PointerEvent('pointerdown',{pointerType:e.pointerType,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,cancelable:true}));e.preventDefault();});
 $('mLeave').onclick=()=>{const b=possessed;if(b&&!b.remove){setMode(b,'stand');syncModeUI();}};
 let padOn=false;
 setInterval(()=>{const b=possessed&&!possessed.remove&&!possessed.dead?possessed:null,on=!!b;
@@ -8074,7 +8118,7 @@ addEventListener('contextmenu',e=>{if(e.target===cv||(e.target.closest&&e.target
   window.__mInstall={get,sheet,steps};}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});   // offline copy (only on the real site)
 place();syncCur();syncModeUI();turnNote();window.MOBREADY=true;   /* the game and the touch layer both got all the way here: no start-up error box */
-window.__flopMobile={closeUp,get zTo(){return zTo;},get quick(){return qs;},setSideLock,fitNow,worldResize,wantWorld,get dirty(){return dirty;},drawer,anyOpen,setAlt,setPerf,stickSet,stickEnd,touches,get gest(){return gest;}};
+window.__flopMobile={closeUp,settle,nearBtn,get hold(){return hold;},get zTo(){return zTo;},get quick(){return qs;},setSideLock,fitNow,worldResize,wantWorld,get dirty(){return dirty;},drawer,anyOpen,setAlt,setPerf,stickSet,stickEnd,touches,get gest(){return gest;}};
 })();
 </script>
 </body>
