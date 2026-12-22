@@ -334,7 +334,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
   <h4>Ragdolls</h4>
   <div class="sgroup">
     <label class="srow"><span class="si">💬</span><span class="st"><b>Socializing</b><small>They wave, chat, laugh and high-five each other</small></span><input type="checkbox" id="setSoc" checked><i class="sw"></i></label>
-    <label class="srow"><span class="si">🩹</span><span class="st"><b>First aid</b><small>Dummies bandage wounds, try in vain to revive the dead, then call an ambulance. Never for someone they hurt themselves</small></span><input type="checkbox" id="setAid" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si">🩹</span><span class="st"><b>First aid</b><small>Dummies bandage wounds, try in vain to revive the dead, then call an ambulance. Never for someone they hurt themselves, but Spike does call one if his spikes kill someone</small></span><input type="checkbox" id="setAid" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🤳</span><span class="st"><b>Influencers film</b><small>Influencers film the hurt and the helpers instead of helping; their phone screens show top left</small></span><input type="checkbox" id="setFilm" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👮</span><span class="st"><b>Police arrest</b><small>Custom characters with the Police officer role taser and handcuff anyone they see starting a fight</small></span><input type="checkbox" id="setArrest" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🪰</span><span class="st"><b>Rotting</b><small>A body left dead for a while slowly turns green and draws flies. Water washes it clean</small></span><input type="checkbox" id="setRot" checked><i class="sw"></i></label>
@@ -892,7 +892,7 @@ function destroyPart(b,i,acid){if(warded(b))return;                        /* ac
   if(!left){if(acid)say(mx,my-20,'DISSOLVED','#b6ff5a',16);else{say(mx,my-20,'PASTE!','#ffb3c0',16);bloodBurst(b,mx,my,2.3);}removeBody(b);}                                  // nothing left of them but paste
 }
 function damage(b,amt){if(b.kind!=='ragdoll'||b.dead||!(amt>0)||b.shield>0||b.uiT>=frame)return;if(infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(amt>=1.5&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: a hit (not slow harm such as fire, acid or drowning) misses */if(!potOn(b,'immortal'))b.hp-=amt;   /* immortal: it still feels it (pain, bleeding), but its health stays full (the user asked) */b.hurt=14;b.hurtShow=200;mayhem+=amt;b.pain=Math.min(100,b.pain+amt*1.6);if(amt>3&&b.sleep>0&&(b.sleep<300||frame-(b.sleepAt||0)>120))b.sleep=0;/* a real whack wakes a sleeper; slumping to the floor does not */if(amt>12)b.bleed+=.003*b.C.bleedK;if(b.hp<=0){if(potOn(b,'immortal'))b.hp=1;else kill(b);}}
-function kill(b){if(b.dead||warded(b)||potOn(b,'immortal'))return;b.dead=true;b.hp=0;b.balance=0;b.atk=null;kos++;mayhem+=50;const h=b.pts[HEAD];/* (the big red K.O. that floated up over a death is gone: the user asked) */witness(h.x,h.y,'seeKO',b,null,b.C.name,'gasp');
+function kill(b){if(b.dead||warded(b)||potOn(b,'immortal'))return;b.dead=true;b.spikeK=0;{const H=b.spikeHit;if(H&&frame-H.t<900){b.spikeK=H.id;for(const S of bodies)if(S.id===H.id)S.spikeGuilt=true;}}   /* it died of someone's spikes: see spikeCall */b.hp=0;b.balance=0;b.atk=null;kos++;mayhem+=50;const h=b.pts[HEAD];/* (the big red K.O. that floated up over a death is gone: the user asked) */witness(h.x,h.y,'seeKO',b,null,b.C.name,'gasp');
   if(b.infect>0&&!b.zombie&&canRise(b))b.rise=150;else if(riseOn&&!b.zombie&&canRise(b))b.rise=240;   /* the 'Dead rise' setting: anyone who dies with their head still on gets back up as a zombie four seconds later */
   if(b.cid==='puff'){b.deflate=80;sfx('pop');}
   if(b.cid==='ember'){repal(b);for(const p of b.pts)if(p.att)smoke(p.x,p.y,1);for(let i=0;i<6;i++)wisp(h.x+rnd(-6,6),h.y-h.r);sfx('hiss',.7);}}
@@ -945,7 +945,7 @@ function zombify(b){if(!canRise(b)||potOn(b,'immortal'))return;   /* the immorta
     b.stun=0;b.tumble=0;b.wasAir=false;}                                                                                                                                    // whatever was holding it up lets go: it drops the little way to the floor and is on its feet within a second (a hard slam left it lying stunned for a second and a half, which spoiled the moment)
   else{b.stun=Math.max(b.stun,26);for(const p of b.pts)if(!p.pin){p.px+=rnd(-3,3);p.py+=rnd(-1,3);}}                                                                      // bitten on its feet: a convulsion as it goes over
   if(selected===b)syncModeUI();}
-function revive(b){b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
+function revive(b){b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
   if(b.zombie&&b.cid!=='zed'){b.zombie=false;b.mode=b.prevMode&&b.prevMode!=='zombie'?b.prevMode:'stand';}else if(b.cid==='zed')b.infect=1;
   if(b.sticks.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;b.sticks.length=SOFT+1;b.pts.length=FR+1;}
   b.sinew=null;for(const p of b.pts){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;}b.pts[HEAD].cuts=null;b.pts[HEAD].cutA=0;for(const s of b.sticks){s.cut=false;s.gone=false;s.hp=undefined;s.subs=null;s.cuts=null;}refreshAttach(b);b.calm=25;repal(b);if(selected===b)syncModeUI();
@@ -1363,7 +1363,7 @@ function stabHit(b,o,q,dx,dy){const k=b.sc*b.C.scale;sfx('thud',.8);sfx('snip',1
   if(airBall(o)){popBall(o);return;}
   if(o.kind!=='ragdoll'){for(let i=0;i<7;i++)part(q.x,q.y,rnd(-3,3),rnd(-4,0),rnd(16,28),rnd(2,3.5),pick(['#e9f3c4','#aec283','#4fae5a']),{type:4,g:.25});return;}   // (into a crate: it splinters)
   const n=o.thorns?o.thorns.length:0,last=n?o.thorns[n-1]:null;thornStick(o,q,-dx,-dy,1,20);const h=o.thorns&&o.thorns[o.thorns.length-1];if(h&&h!==last){h.big=true;h.l=14;h.a=0;if(h.p)h.ang=Math.atan2(-dy,-dx)-thornBase(o,q);}
-  o.thornT=frame+50;o.thornWise=frame+1200;hurtPart(q,.2,.4);if(o.C.bleedK)o.bleed+=.008*o.C.bleedK;bleedFx(o,q.x,q.y,14,-dx,-dy-.3,5);damage(o,8);if(pasteOn)partHit(o,q,8);
+  if(!o.dead)o.spikeHit={id:b.id,t:frame};o.thornT=frame+50;o.thornWise=frame+1200;hurtPart(q,.2,.4);if(o.C.bleedK)o.bleed+=.008*o.C.bleedK;bleedFx(o,q.x,q.y,14,-dx,-dy-.3,5);damage(o,8);if(pasteOn)partHit(o,q,8);
   o.stun=Math.max(o.stun,14/o.C.poise);shake=Math.max(shake,5);ring(q.x,q.y,26*k,'#e9ffd0',10,3);}
 function strike(b,o,q,A){
   if(o.kind==='ragdoll'&&o.shield>0)return;   /* (no ring where the blow is stopped: Infinity is invisible) */
@@ -1495,7 +1495,7 @@ function thornsStep(){
       if(warded(o)||uiOn(o))continue;thornHit(S,o,hit,-nx,-ny,on,hyp((hit.x-hit.px)-(hp.x-hp.px),(hit.y-hit.py)-(hp.y-hp.py)));}}}
 /* nx,ny: from the part that was pierced towards Spike. on: it was still touching him from before */
 function thornHit(S,o,p,nx,ny,on,sp){const care=(A,B)=>(A.aid&&A.aid.o===B)||(A.cpr&&A.cpr.o===B)||!!A.medic,soft=care(o,S)||care(S,o),live=!o.dead;
-  o.thornT=frame+(soft?200:50);o.thornWise=frame+1200;thornStick(o,p,nx,ny,on||soft?1:3);const f=on&&!soft;
+  if(!o.dead)o.spikeHit={id:S.id,t:frame};o.thornT=frame+(soft?200:50);o.thornWise=frame+1200;thornStick(o,p,nx,ny,on||soft?1:3);const f=on&&!soft;
   hurtPart(p,f?.05:.16,f?.05:.22);bleedFx(o,p.x+nx*p.r*.7,p.y+ny*p.r*.7,f?2:5,nx,ny-.3,3);if(!on||live)sfx('snip',f?.25:.5);
   if(!live)return;const dmg=soft?1.5:f?1:3+Math.min(9,sp*.6);damage(o,dmg);if(pasteOn)partHit(o,p,dmg);if(soft||f||o.dead)return;
   if(!o.held&&!S.held&&!(o.grip&&o.grip.o===S)&&!(S.grip&&S.grip.o===o)&&o.mode!=='fight'){const d=o.pts[HIP].x>=S.pts[HIP].x?1:-1;for(const q of o.pts)if(q.att&&!q.pin)q.px-=d*2.4;if(isWalk(o)&&!o.soc.partner)o.ai.dir=d;}   // a jump back
@@ -2281,6 +2281,7 @@ function special(b,t,player){
       const fb=makeBone(h.x+f*6,h.y-6,vx,vy,b),fp=fb.pts[0];fb.fireb=true;fb.ms=.8;fp.m=.9;fp.im=1/.9;fp.r=8;sfx('whoosh',1.1);lbl('Fireball!');break;}
     case 'needles':{const cy=(hip.y+neck.y)/2;for(let i=0;i<30;i++){const a=i/30*6.283+rnd(-.1,.1),v=rnd(9,14);part(hip.x+Math.cos(a)*14,cy+Math.sin(a)*14,Math.cos(a)*v,Math.sin(a)*v,rnd(9,15),1.6,'#f1ffc4',{type:1,g:0,drag:.97});}
       for(const o of bodies.slice())if(hyp(o.pts[0].x-hip.x,o.pts[0].y-cy)<165*b.sc+o.pts[0].r){if(airBall(o))popBall(o);else if(o.kind==='balloon'&&!o.remove&&o.owner!==b)popBalloon(o);}   /* the needles pop balls and balloons too */
+      for(const o of bodies)if(o!==b&&o.kind==='ragdoll'&&!o.dead&&o.pts.some(p=>!p.gone&&hyp(p.x-hip.x,p.y-cy)<165*b.sc+p.r))o.spikeHit={id:b.id,t:frame};
       explode(hip.x,cy,165*b.sc,4,17,{skip:b,soft:true,col:'#c8ff9a',by:b});sfx('snip',1.3);lbl('NEEDLES!');break;}
     case 'spook':{for(let i=0;i<18;i++){const a=rnd(0,6.3);part(hip.x,neck.y,Math.cos(a)*5,Math.sin(a)*5,26,6,'#dfe6ff',{type:2,g:0});}
       witness(hip.x,neck.y,'seeGhost',b,null,C.name,'run',270);ring(hip.x,neck.y,230,'#dfe6ff',20,6);   /* the calm ones run for it; anyone in a fight is startled and shoved back */
@@ -2438,7 +2439,7 @@ function aidFinish(b,o){bubble(b,customLine(b,'aiddone',o.C.name)||pick(glueOn(o
 const CPRSAY=['Hold on, {v}!','{v}! Can you hear me?','Stay with me, {v}!'],CPRMID=['Come on… breathe!','One, two, three…','Please, {v}!','Do not do this, {v}!'],CPRFAIL=['No… {v}…','I could not save {v}.','{v} is gone…','I was too late.'],SADSAY=['*sniff*','Poor {v}…','Why, {v}?','I miss {v} already.','…'];
 // a body someone would still try to bring back: in one piece enough, not burning, frozen, in a pool or already going off
 function cprOk(b,o){
-  if(o===b||o.kind!=='ragdoll'||!o.dead||o.remove||o.zombie||o.frozen>0||o.burn>0||o.held||o.liqType||rivals(b,o)||hurtThem(b,o)||!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3)return false;
+  if(o===b||o.kind!=='ragdoll'||!o.dead||o.remove||o.zombie||o.frozen>0||o.burn>0||o.held||o.liqType||rivals(b,o)||hurtThem(b,o)||o.spikeK===b.id||!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3)return false;
   const a=b.pts[HIP],c=o.pts[HIP];return Math.abs(c.x-a.x)<460&&Math.abs(c.y-a.y)<110;}
 /* a calm dummy hurries to someone who has been knocked out for good, kneels and pumps the chest. It never works: after a few seconds it gives up and grieves. Each dummy tries once per body, and a body gets two tries at most. */
 /* a medic goes to any body that is not burning, frozen, held or in a pool, however long it has lain there and however many have already given up on it; if it is past saving he says so, once */
@@ -2479,10 +2480,30 @@ function cprCarry(b,o,A,I){const hip=b.pts[HIP],sc=b.C.scale*b.sc;
   const far=Math.abs(c.x-C.x0),wall=(C.dir>0&&hip.x>XR-70)||(C.dir<0&&hip.x<XL+70);
   if((far>150&&C.t%10===0&&!cprDanger(b,o))||wall||C.still>90||C.t>720){cprDrop(b);A.t=0;A.dir=0;A.walk=0;if(reactOn&&far>60){bubble(b,pick(CPRSAFE),80);b.reactCd=100;}return false;}
   return true;}
+/* Spike and those his spikes killed (the user: "why doesent spike call an ambulance for someone his spikes killed"). After an attack he did nothing at all, since nobody helps someone they hurt themselves; after an accident he gave CPR first, which only pierced them more. Now he keeps his hands off and phones straight away, however it happened, as soon as he is calm */
+const SPIKECALL=['Oh no. My spikes did that to {v}!','{v}? I did not mean to! I am calling for help.','I had better not touch {v}. I will call someone.','Not again… Hang on, {v}!'];
+function spikeCall(b){if(!b.spikeGuilt||(b.t+b.id*7)%15)return false;let any=false,best=null,bd=1e9;
+  for(const o of bodies){if(o.kind!=='ragdoll'||!o.dead||o.remove||o.zombie||o.spikeK!==b.id)continue;any=true;   /* (the guilt lasts until they are back up: he waits for the ambulance with it, see spikeWait) */
+    if(o.ambCalled||o.rise>0||o.frozen>0||o.burn>0||o.held||o.liqType||rivals(b,o)||!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3||bodies.some(q=>q!==b&&q.callT>0&&q.callFor===o))continue;   // past saving, being looked after, or somebody is on the phone already
+    const d=Math.abs(o.pts[HIP].x-b.pts[HIP].x);if(d<bd){bd=d;best=o;}}
+  if(!any){b.spikeGuilt=false;return false;}if(!best||ambulances.length>=2)return false;
+  b.cpr=null;b.aid=null;if(b.soc.partner)endChat(b);b.facing=best.pts[HIP].x>=b.pts[HIP].x?1:-1;b.callT=230;b.callFor=best;b.sadT=1200;b.sadFor=best;
+  bubble(b,customLine(b,'sorry',best.C.name)||pick(SPIKECALL).replace('{v}',best.C.name),95);b.reactCd=110;return true;}
+/* ...and until the ambulance is done he stands well clear, on the far side from it: pacing about, he shoved the bodies along with him and pierced the paramedics */
+function spikeWait(b,I){if(!b.spikeGuilt||b===possessed||b.dead||b.held||b.swim||b.liqType||b.tumble||b.zombie||b.burn>0||b.sleep>0||b.grudge||b.fearOf||b.atk||b.balance<.8||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'))return;let a=null,x0=1e9,x1=-1e9;
+  for(const A of ambulances)if(A.state!=='leave'&&!A.done&&A.o&&(A.o.spikeK===b.id||(A.o===b.spikeSaw&&A.medic))){a=A;break;}
+  if(!a&&b.callT>0&&b.callFor&&b.callFor.spikeK===b.id)a={o:b.callFor,door:b.callFor.pts[HIP].x<(XL+XR)/2?XL:XR};   /* on the phone already: it will come from the nearer edge */
+  if(!a){b.spikeSaw=null;return;}b.spikeSaw=a.o;
+  for(const o of bodies)if(o.kind==='ragdoll'&&!o.remove&&((o.dead&&o.spikeK===b.id&&!(o.rot>.3))||o===a.o)){const x=o.pts[HIP].x;if(x<x0)x0=x;if(x>x1)x1=x;}
+  if(x1<x0)return;const x=b.pts[HIP].x,L=x0-110,R=x1+110,okL=L>XL+45,okR=R<XR-45,away=a.door>(x0+x1)/2?-1:1;
+  const side=away<0?(okL||!okR?-1:1):(okR||!okL?1:-1),tx=clamp(side<0?L:R,XL+45,XR-45),d=tx-x;
+  if(Math.abs(d)<(b.spikeStill?40:12)||trapAhead(b,Math.sign(d))){b.spikeStill=true;I.mv=0;I.jump=false;b.facing=side<0?1:-1;return;}
+  b.spikeStill=false;I.mv=Math.sign(d);I.speedMul=1.15;I.jump=false;b.facing=I.mv;
+  for(const o of bodies)if(o!==b&&o.kind==='ragdoll'&&!o.remove&&Math.abs(o.pts[HIP].x-x)<100){(b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;}}   // stepping past them, not shoving them
 function cprThink(b,I){
   const P=b.pts,hip=P[HIP];
   if(!canAid(b)){cprDrop(b);b.cpr=null;return;}
-  let A=b.cpr;
+  if(spikeCall(b))return;let A=b.cpr;
   if(!A){if(b.aidCd>0||(b.t+b.id*7)%30!==15)return;let best=null,bd=1e9;const med=b.cid==='medic'||b.C.role==='medic';
     for(const o of bodies){if((med?!medOk(b,o):!cprOk(b,o)||(o.cprN||0)>=2||(o.cprBy&&o.cprBy.has(b.id)))||(o.cprNow&&o.cprNow!==b&&o.cprT>=frame-3&&!(med&&!o.cprNow.medic)))continue;const c=o.pts[HIP];if(hyp(c.x-c.px,c.y-c.py)>3)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best)return;if(b.cid==='medic'||b.C.role==='medic'){b.medic={amb:null,o:best,state:'go',t:0,walk:0};b.broc=null;if(b.soc.partner)endChat(b);return;}A=b.cpr={o:best,t:0,walk:0,bad:0};if(b.soc.partner)endChat(b);}
@@ -3371,7 +3392,7 @@ function ragThink(b){
   if(b.fat>0){I.speedMul*=1/(1+.13*b.fat);if(b.fat>=2&&I.mv)I.lean+=Math.sin(b.t*.28)*1.5*b.fat;}
   if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy)cprThink(b,I);else b.cpr=null;}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
-  if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);if(b.cid==='dj'){if(curMap==='party'&&b.mode==='dance'&&b!==possessed&&!b.held){const h=b.pts[HIP],w=XR-XL,dx=XL+w*.9-h.x,up=FLOOR-190*Math.min(1,(FLOOR-CEIL)/560);if(h.y<up&&Math.abs(dx)<w*.1)I.mv=Math.abs(dx)>12?Math.sign(dx)*.55:0;}djLife(b);}   /* (at the Party the DJ stays behind the decks) */
+  if(b.callT>0)callThink(b,I);if(b.spikeGuilt)spikeWait(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);if(b.cid==='dj'){if(curMap==='party'&&b.mode==='dance'&&b!==possessed&&!b.held){const h=b.pts[HIP],w=XR-XL,dx=XL+w*.9-h.x,up=FLOOR-190*Math.min(1,(FLOOR-CEIL)/560);if(h.y<up&&Math.abs(dx)<w*.1)I.mv=Math.abs(dx)>12?Math.sign(dx)*.55:0;}djLife(b);}   /* (at the Party the DJ stays behind the decks) */
  teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);if(b.thorns)thornThink(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
