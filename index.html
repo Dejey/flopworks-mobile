@@ -202,7 +202,7 @@ select.tb option{background:#18213a;color:#dfe7ff}
 .mkgrp{border:1px solid #232d4d;border-radius:8px;margin:0 0 6px;background:#0e1528}.mkgrp summary{cursor:pointer;padding:6px 9px;font-size:12px;color:#cfd9f5;user-select:none}.mkgrp summary b{color:#ffd27a;font-weight:600;margin-left:6px}.mkgrp .mklines{padding:2px 9px 9px}
 .mklines input{background:#0c1222;border:1px solid #2c3960;color:#fff;border-radius:6px;padding:4px 7px;font:inherit;font-size:12px;min-width:0}
 .cc.new{border-style:dashed;color:#ffd24a;justify-content:center;font-size:22px;line-height:1}
-#setLight,#setDefChar{background:#0c1222;border:1px solid #2c3960;color:#fff;border-radius:6px;padding:4px 6px;font:inherit;font-size:12px;max-width:118px}
+#curPrev{object-fit:contain;flex:none}#curOwn{margin-top:5px;gap:5px;align-items:center;flex-wrap:wrap}#curTip,#setCursor,#setLight,#setDefChar{background:#0c1222;border:1px solid #2c3960;color:#fff;border-radius:6px;padding:4px 6px;font:inherit;font-size:12px;max-width:118px}
 #help{position:fixed;inset:0;background:rgba(5,8,16,.82);z-index:20;display:flex;align-items:center;justify-content:center}
 #help .card{width:min(560px,92vw);background:#121a30;border:1px solid #33427a;border-radius:14px;padding:22px 26px;box-shadow:0 20px 60px #000a}
 #help h1{margin:0 0 4px;color:#ffd24a;letter-spacing:3px;font-size:26px}
@@ -292,6 +292,8 @@ html.mrot body{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
 html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot #mapMenu,html.mrot #help .card,html.mrot #maker{touch-action:pan-x pan-y}
 #mTurn b{display:block;margin-top:5px;padding:6px 10px;border-radius:10px;background:#ffd24a;color:#201800;font-weight:800}
 #mTurn i{font-style:normal;opacity:.7;font-size:11px}
+
+#curRow{display:none}/* no mouse on a phone, so no cursor to choose */
 </style>
 </head>
 <body>
@@ -319,6 +321,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
   <h4>Display</h4>
   <div class="sgroup">
     <div class="srow" style="cursor:default"><span class="si">🌗</span><span class="st"><b>Background</b><small>Dark or light walls behind the dummies, on every map</small></span><select id="setLight" tabindex="-1"><option value="0">Dark</option><option value="1">Light</option></select></div>
+    <div class="srow" id="curRow" style="cursor:default"><span class="si">🖱️</span><span class="st"><b>Cursor</b><small>Your mouse in the arena</small><span id="curOwn" style="display:none"><button class="tb" id="curPick" tabindex="-1">Change picture</button> <select id="curTip" tabindex="-1" title="Which spot of the picture does the clicking"><option value="tip">Clicks with its tip</option><option value="mid">Clicks with its middle</option></select></span></span><img id="curPrev" alt="" width="26" height="26"><select id="setCursor" tabindex="-1"><option value="cross">Default cross</option><option value="arrow">New cursor</option><option value="bob">Bob's hand</option><option value="glove">Glove</option><option value="ring">Ring and dot</option><option value="own">My own picture…</option></select><input type="file" id="curFile" accept="image/*" style="display:none"></div>
     <label class="srow"><span class="si">📊</span><span class="st"><b>Vitals panel</b><small>Health, blood, pain, pulse and body parts, top-right</small></span><input type="checkbox" id="setVit" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🧍</span><span class="st"><b>Body figure</b><small>Show the body parts in the vitals panel as a picture of the dummy, with the missing ones marked. Off: a list of the parts</small></span><input type="checkbox" id="setFig" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🩸</span><span class="st"><b>Blood and bruises</b><small>Blood spray, stains, wounds and bruising</small></span><input type="checkbox" id="setGore" checked><i class="sw"></i></label>
@@ -344,7 +347,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <label class="srow"><span class="si"></span><span class="st"><b>Low-end mode</b><small>For a slow phone or computer: a softer picture, far fewer sparks and flames, thinner fireworks, and liquid drawn the fast way. Switch it on if the game runs slowly; nothing about how things behave changes</small></span><input type="checkbox" id="setLow"><i class="sw"></i></label>
     <label class="srow"><span class="si">😱</span><span class="st"><b>Reactions</b><small>They shout, gasp, run and duck at what happens, disasters included</small></span><input type="checkbox" id="setReact" checked><i class="sw"></i></label><label class="srow"><span class="si"></span><span class="st"><b>Trauma</b><small>Seeing a dead body shakes them: they tremble, keep away from it, cover their eyes, talk about it and take a while to get over it</small></span><input type="checkbox" id="setTrauma" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👀</span><span class="st"><b>Watch your finger</b><small>Standing dummies turn to face your finger and wave when it comes near. Off: they take no notice of it</small></span><input type="checkbox" id="setWatch" checked><i class="sw"></i></label>
-    <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall: everyone drifts down slowly and lands softly</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
+    <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall: everyone drifts down slowly, always the right way up, and a fall never hurts</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
     <label class="srow"><span class="si">🫠</span><span class="st"><b>Full destruction</b><small>Every body part can be smashed, until the dummy is paste</small></span><input type="checkbox" id="setPaste"><i class="sw"></i></label>
   </div>
   <div class="sfoot"><span>Saved automatically</span><button class="tb" id="setReset" tabindex="-1">Restore defaults</button></div>
@@ -1392,7 +1395,15 @@ function strike(b,o,q,A){
 const FEATHERV=4,FEATHERK=.25;
 function featherAir(b){const d=upDir();if(!d||b.held)return;let m=0,v=0;for(const p of b.pts)if(!p.pin&&p.att&&!p.gone){m+=p.m;v+=(p.y-p.py)*p.m;}
   const cut=m?Math.max(0,v/m*d-FEATHERV)*FEATHERK*d:0;
-  for(const p of b.pts){if(p.pin)continue;if(p.att)p.py+=cut;else p.py+=Math.max(0,(p.y-p.py)*d-FEATHERV)*FEATHERK*d;}}
+  for(const p of b.pts){if(p.pin)continue;if(p.att)p.py+=cut;else p.py+=Math.max(0,(p.y-p.py)*d-FEATHERV)*FEATHERK*d;}
+  if(m&&v/m*d>.4)featherUp(b,d,m);}
+/* ...and always the right way up, head up and feet down, thrown, limp or dead (the user: "feather falling was the person falling always faced up and never took injury from fall"). The body as a whole is turned about its middle, and head and feet are drawn apart a little so it hangs straight. Not while any of it is on the ground */
+function featherUp(b,d,m){const P=b.pts,hip=P[HIP],nk=P[NECK];if(!nk.att||nk.gone||hip.gone)return;let cx=0,cy=0,vx=0,vy=0;
+  for(const p of P){if(!p.att||p.gone)continue;if(p.pin||p.gr)return;cx+=p.x*p.m;cy+=p.y*p.m;vx+=(p.x-p.px)*p.m;vy+=(p.y-p.py)*p.m;}cx/=m;cy/=m;vx/=m;vy/=m;
+  let L=0,J=0;for(const p of P){if(!p.att||p.gone)continue;const rx=p.x-cx,ry=p.y-cy;L+=(rx*(p.y-p.py-vy)-ry*(p.x-p.px-vx))*p.m;J+=(rx*rx+ry*ry)*p.m;}
+  const err=Math.atan2((nk.x-hip.x)*d,(hip.y-nk.y)*d),w=clamp((clamp(-err*.1,-.14,.14)-L/(J||1))*.3,-.05,.05);   // how far it leans, and the turn that puts it right without swinging past
+  for(const p of P){if(!p.att||p.gone)continue;p.px+=w*(p.y-cy);p.py-=w*(p.x-cx);}
+  const hd=P[HEAD],pull=.3*d;if(hd.att&&!hd.gone){hd.py+=pull;let n=0,fm=0;for(const i of [FL,FR])if(P[i].att&&!P[i].gone){n++;fm+=P[i].m;}if(n)for(const i of [FL,FR])if(P[i].att&&!P[i].gone)P[i].py-=pull*hd.m/fm;}}
 function integrate(){
   for(const b of bodies){const g=gravity*b.grav,damp=b.calm>0?.55:AIR;if(!realFall&&b.kind==='ragdoll')featherAir(b);
     for(const p of b.pts){p.rs=hyp(p.x-p.lx,p.y-p.ly);/* how far it really moved last step */p.lx=p.x;p.ly=p.y;p.hit=0;p.bump=false;p.hb=false;p.gr=false;
@@ -1739,6 +1750,7 @@ function postBody(b){
     if(b.held)for(let i=3;i<b.pts.length;i++){const p=b.pts[i];p.hc=p.hit?(p.hc||0)+1:0;if(p.hc!==1||p.gone||!p.att)continue;const dv=Math.min(hyp((p.x-p.px)-p.vx0,(p.y-p.py)-p.vy0),p.rs+3)*.6;if(p.gr&&dv<13)continue;if(dv>mx){mx=dv;mp=p;}}   /* in the hand, an arm or leg smacked into a wall counts as well (p.hc: frames in contact, so only the moment it lands), for less than a head or body would. Held by a hand or a foot, or swung limb first, a bash used to do nothing */
     {let tc=false;for(let i=0;i<3;i++)if(b.pts[i].hit||b.pts[i].bump)tc=true;b.pressT=tc?(b.pressT||0)+1:0;if(b.held&&b.pressT>1)mx=Math.min(mx,4);if(b.dizzy>0&&mx<22)mx=Math.min(mx,6.9);}   /* held and already resting against something: that is a squeeze, not a crash */
     if(mx>7&&mp&&mp.hit&&!mp.hb&&!b.held){const f=softFall(b,mp);if(f<1)mx=7+(mx-7)*f;}   /* flopping over is not a fall: see SOFTFALL */
+    const softLand=!realFall&&!b.held&&mp&&mp.hit&&!mp.hb&&mp.ny*upDir()<-.5;if(softLand)mx=Math.min(mx,4);   /* feather fall: coming down on the ground never hurts, nor knocks anyone off their feet */
     if(pasteOn&&b.dead&&mx>9&&mp)partHit(b,mp,(mx-9)*2.6);                          /* full destruction: a body that is already dead can still have its head and torso smashed */
     if(b.impaledBy)mx=Math.min(mx,4);
     if(mp&&mp!==b.pts[HIP]&&mp.gr&&!mp.hb&&b.sup&&mx<10&&!b.held)mx=Math.min(mx,4);   /* the head or neck bumping the floor while it is on its feet getting up is not a crash (that knocked a fat dummy back down every time it tried) */   /* held on a sword: being moved about on it is not a crash */
@@ -1749,7 +1761,7 @@ function postBody(b){
         damage(b,dm);if(dm>10)b.hitGuard=34;partHit(b,mp,dm);hurtPart(mp,(mx-7)*.05,mx>11?.18:0);if(mx>11)bleedFx(b,mp.x,mp.y,3,0,-1,3);}}}
     if(pasteOn&&(b.balance<.5||!b.sup)){const h=b.pts[HIP];for(let i=EL;i<=FR;i++){const p=b.pts[i];if(p.gone||!(p.hit||p.hb||(b.held&&p.bump)))continue;   /* limbs get crushed too */
         if(b.held){const dv=Math.min(hyp((p.x-p.px)-p.vx0,(p.y-p.py)-p.vy0),p.rs+3);if(dv>13)partHit(b,p,(dv-13)*2.4);}                                         // in the hand: bashed against something
-        else if(p.hit&&!p.hb){const vn=-(p.vx0*p.nx+p.vy0*p.ny);if(vn>LIMBCRUSH)partHit(b,p,(vn-LIMBCRUSH)*2.4*softFall(b,p));}   /* driven into the floor or a wall: by how fast it was really heading in, and less when the body as a whole was hardly falling (a flopping arm whips about fast on its own) */
+        else if(p.hit&&!p.hb&&(realFall||p.ny*upDir()>=-.5)){const vn=-(p.vx0*p.nx+p.vy0*p.ny);if(vn>LIMBCRUSH)partHit(b,p,(vn-LIMBCRUSH)*2.4*softFall(b,p));}   /* driven into the floor or a wall: by how fast it was really heading in, and less when the body as a whole was hardly falling (a flopping arm whips about fast on its own) */
         else{const dv=hyp((p.x-p.px)-p.vx0,(p.y-p.py)-p.vy0);if(dv>LIMBCRUSH-3)partHit(b,p,(dv-(LIMBCRUSH-3))*2.4);}}}                                             // a hard knock from something else
     if(mx>6&&frame-thudT>4){thudT=frame;sfx('thud',Math.min(1.4,mx/12));if(mp.hit)smoke(mp.x,mp.y+mp.r,2);}
   }else if(b.kind==='shot'||b.kind==='bone'){if(--b.life<=0)removeBody(b,true);if(b.kind==='bone'){b.rot+=.4;if(b.fireb&&!b.remove)fireballFly(b);if(b.chili&&!b.remove)chiliFly(b);}}
@@ -6533,6 +6545,28 @@ function drawRope(g,l){if(l.grip)return;if(l.p.b&&l.p.b.kind==='balloon'&&l.p.b.
    GLOWOP: glows add light to the picture, which on a pale background only washes them out, so there they are painted normally. INK: fine lines and writing straight on the background, white on dark and navy on light */
 let lightBg=false,GLOWOP='lighter';const LTH={};
 function INK(a){return lightBg?'rgba(34,44,82,'+Math.min(1,a+.18).toFixed(3)+')':'rgba(255,255,255,'+a+')';}
+/* ---- the cursor in the arena (the user asked: the cross, or a new one). Drawn as small pictures (svg), each with the spot that does the clicking; 'own' is a picture the player picked, shrunk and kept in this browser ---- */
+const CURSORS={
+  cross:{css:'crosshair',svg:'<path d="M16 3V29M3 16H29" stroke="#fff" stroke-width="2" fill="none"/>'},
+  arrow:{x:3,y:3,svg:'<path d="M3 3V25L9 19.6L13 28.6L17.8 26.4L13.8 17.8L22 17.2Z" fill="#ffd24a" stroke="#1a1400" stroke-width="2.2" stroke-linejoin="round"/><path d="M5.6 8.4V18.6L8.4 16" fill="none" stroke="#fff3bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'},
+  glove:{x:11,y:2,svg:'<path d="M8.6 5A2.6 2.6 0 0 1 13.8 5V13.2A2.4 2.4 0 0 1 18.2 13.4A2.4 2.4 0 0 1 22.2 14.4A2.3 2.3 0 0 1 26 16V21.6C26 25 24 27 21.4 27H14.4C12 27 10.6 25.6 9.4 23.6L4.8 16.8C3.6 14.8 6 13 7.6 14.6L8.6 15.6Z" fill="#fff" stroke="#1c2340" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.8 13.2V17.4M18.2 13.6V17.6M22.2 14.6V18" stroke="#1c2340" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 26.4H23.2V30.4H12.6Z" fill="#ff5a6e" stroke="#1c2340" stroke-width="1.9" stroke-linejoin="round"/>'},
+  bob:{x:11,y:2,svg:'<path d="M12 25H23V31H12Z" fill="#f5c430" stroke="#1c1c22" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.6 5A2.6 2.6 0 0 1 13.8 5V13.2A2.4 2.4 0 0 1 18.2 13.4A2.4 2.4 0 0 1 22.2 14.4A2.3 2.3 0 0 1 26 16V21.6C26 25 24 27 21.4 27H14.4C12 27 10.6 25.6 9.4 23.6L4.8 16.8C3.6 14.8 6 13 7.6 14.6L8.6 15.6Z" fill="#f5c430" stroke="#1c1c22" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.8 13.2V15.6M18.2 13.6V15.8M22.2 14.6V16.4" stroke="#1c1c22" stroke-width="1.5" stroke-linecap="round"/><circle cx="17" cy="21" r="4" fill="#f5c430" stroke="#1c1c22" stroke-width="1.3"/><path d="M17 21V17A4 4 0 0 1 21 21ZM17 21V25A4 4 0 0 1 13 21Z" fill="#1c1c22"/>'},   /* Bob's hand: his yellow, with the crash test mark on the back of it (the user asked) */
+  ring:{x:16,y:16,svg:'<circle cx="16" cy="16" r="10" fill="none" stroke="#10162a" stroke-width="5"/><circle cx="16" cy="16" r="10" fill="none" stroke="#4fd8ff" stroke-width="2.4"/><circle cx="16" cy="16" r="3.2" fill="#ff5a6e" stroke="#10162a" stroke-width="1.6"/>'}};
+let curKind='cross',curPic=null,curTip='tip';   /* curPic: {src,w,h,x,y}, x and y being its tip */
+function curUrl(k){return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'+CURSORS[k].svg+'</svg>');}
+function setCursorKind(k){if(k==='own'?!curPic:!CURSORS[k])k='cross';curKind=k;
+  if(k==='own'){const mid=curTip==='mid';cv.style.cursor='url("'+curPic.src+'") '+(mid?curPic.w>>1:curPic.x)+' '+(mid?curPic.h>>1:curPic.y)+', crosshair';}
+  else cv.style.cursor=CURSORS[k].css||'url("'+curUrl(k)+'") '+CURSORS[k].x+' '+CURSORS[k].y+', crosshair';
+  $('setCursor').value=k;$('curPrev').src=k==='own'?curPic.src:curUrl(k);$('curOwn').style.display=k==='own'?'flex':'none';$('curTip').value=curTip;
+  try{localStorage.setItem('flopworksM.cursor',k);localStorage.setItem('flopworksM.curtip',curTip);}catch(e){}}
+/* a picture from the player: shrunk to at most 48 across, and its tip is the drawn spot nearest its top left corner, as on an arrow */
+function curLoad(f){if(!f)return;const bad=()=>setInfo('That file could not be used as a cursor. Try a PNG or JPG picture.'),u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);bad();};
+  im.onload=()=>{URL.revokeObjectURL(u);const iw=im.naturalWidth||48,ih=im.naturalHeight||48,z=Math.min(1,48/Math.max(iw,ih)),w=Math.max(1,Math.round(iw*z)),h=Math.max(1,Math.round(ih*z)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);
+    try{const d=g.getImageData(0,0,w,h).data;let x=0,y=0,b=1e9;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>90&&i+j<b){b=i+j;x=i;y=j;}curPic={src:c.toDataURL('image/png'),w,h,x,y};}catch(e){bad();return;}
+    try{localStorage.setItem('flopworksM.curpic',JSON.stringify(curPic));}catch(e){}setCursorKind('own');setInfo('Your picture is the cursor now.');};im.src=u;}
+function cursorInit(){const S=$('setCursor'),F=$('curFile');S.onchange=()=>{const k=S.value;S.blur();if(k==='own'&&!curPic){S.value=curKind;F.click();}else setCursorKind(k);};   /* no picture yet: ask for one, and change nothing until there is */
+  $('curPick').onclick=e=>{e.preventDefault();F.click();$('curPick').blur();};$('curTip').onchange=e=>{curTip=e.target.value;e.target.blur();setCursorKind(curKind);};F.onchange=()=>{curLoad(F.files[0]);F.value='';};
+  let k='cross';try{k=localStorage.getItem('flopworksM.cursor')||'cross';curTip=localStorage.getItem('flopworksM.curtip')==='mid'?'mid':'tip';const q=JSON.parse(localStorage.getItem('flopworksM.curpic')||'null');if(q&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(q.src))curPic={src:q.src,w:q.w|0,h:q.h|0,x:q.x|0,y:q.y|0};}catch(e){}setCursorKind(k);}
 function setLightBg(v){lightBg=!!v;GLOWOP=lightBg?'source-over':'lighter';const e=$('setLight');if(e)e.value=lightBg?'1':'0';try{localStorage.setItem('flopworksM.lightbg',lightBg?'1':'0');}catch(e){}}
 function lightTheme(T){const k=T.grid+T.top;if(LTH[k])return LTH[k];const c=T.grid.split(',').map(Number);
   return LTH[k]=Object.assign({},T,{top:css(mixc(c,[255,255,255],.68)),bot:css(mixc(c,[250,251,255],.46)),grid:mixc(c,[20,28,60],.6).map(Math.round).join(','),floor:css(mixc(c,[112,122,150],.6)),edge:css(mixc(c,[36,44,76],.6)),stripe:'255,214,80',stars:false});}
@@ -6996,7 +7030,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')!=='1')showVit=false;}catch(e){}
@@ -7034,7 +7068,7 @@ function buildUI(){
   $('setFall').onchange=e=>{setRealFall(e.target.checked);e.target.blur();};
   try{realFall=localStorage.getItem('flopworksM.fallreal')!=='0';}catch(e){}
   setRealFall(realFall);
-  $('setLight').onchange=e=>{setLightBg(e.target.value==='1');e.target.blur();};try{lightBg=localStorage.getItem('flopworksM.lightbg')==='1';}catch(e){}setLightBg(lightBg);
+  cursorInit();$('setLight').onchange=e=>{setLightBg(e.target.value==='1');e.target.blur();};try{lightBg=localStorage.getItem('flopworksM.lightbg')==='1';}catch(e){}setLightBg(lightBg);
   $('setFilm').onchange=e=>{setFilmOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.film')==='0')filmOn=false;}catch(e){}
   setFilmOn(filmOn);
@@ -7636,7 +7670,7 @@ const ICO=(()=>{
     setFilm:M.influencer,
     setArrest:p('M12 2.4 L20.2 5.8 V12 Q20.2 18.6 12 21.8 Q3.8 18.6 3.8 12 V5.8Z',BL)+p(star(12,11.6,4.6,2,5),YE),
     setRot:e(7.6,9.6,3.8,2.3,LB)+e(16.4,9.6,3.8,2.3,LB)+e(12,13.4,3.6,5,'#46527c')+c(10.6,9.4,1.3,RD)+c(13.4,9.4,1.3,RD)+s('M8.6 14 L6.4 15.6 M15.4 14 L17.6 15.6 M9 17 L7.4 19 M15 17 L16.6 19',GY,1.1),
-    setLight:c(12,12,9,WH)+p('M12 3 A9 9 0 0 1 12 21Z',DK),setRise:P.zombie,setFastLiq:T.water,setTurn:U.reset,setSmooth:P.wave,setReact:M.flee,
+    setCursor:p('M5 2.6 V18.6 L9.4 14.8 L12.4 21.2 L15.8 19.6 L12.8 13.4 L18.6 12.8Z',YE),setLight:c(12,12,9,WH)+p('M12 3 A9 9 0 0 1 12 21Z',DK),setRise:P.zombie,setFastLiq:T.water,setTurn:U.reset,setSmooth:P.wave,setReact:M.flee,
     setWatch:p('M2.4 12 Q12 3.4 21.6 12 Q12 20.6 2.4 12Z',WH)+c(12,12,4.2,BL)+c(12,12,1.9,BK),
     setFall:p('M3.4 11 A8.6 8.6 0 0 1 20.6 11Z',OR)+s('M3.8 11 L11 18.6 M20.2 11 L13 18.6 M12 11 V18',GY,1.1)+r(10.5,18.2,3,3.6,BR,.7),
     setPaste:P.blast,
