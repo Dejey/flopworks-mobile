@@ -1507,7 +1507,7 @@ function drawThorns(g,b,on,mark){const T=b.thorns,k=b.sc*b.C.scale;let any=false
     g.rotate((h.a||0)+Math.sin(age*1.15)*.4*Math.exp(-age/7));g.translate((Math.max(0,3-age)*2.5+(h.tug||0))*k,0);
     thornShape(g,k,h.l,thornBlood(b),h.big);g.restore();}
   g.restore();}
-/* pulling the thorns out (the user asked for some of them to try): about two in three have a go, once things are calm. They reach over with a hand that can get there (never the one on the arm the thorn is in,
+/* pulling the thorns out (the user asked for some of them to try, and then for everyone): they all do, once things are calm. They reach over with a hand that can get there (never the one on the arm the thorn is in,
    which they hold out in front), bend down for one in a leg, and tug: some come out at once, some take a few goes; they never give up on one. b.thornPl: what it is at; b.thornTry: whether it is one who tries */
 const THORNGO=['Right. This is coming out.','Hold still, me…','Okay. Three, two, one…','Let me get this out.','I can do this. It is only a thorn.'],THORNTUG=['Nngh…','Come… on…','It is stuck!','Ow ow ow…','Almost…'],
   THORNOUT=['Got it!','Ow! It is out!','Out! Finally.','That one was deep.','Ha! Got you.'],THORNDONE=['All out. Phew!','That is the last one.','Never again.','Much better.'],
@@ -1520,15 +1520,17 @@ function thornHand(b,i){const S=b.sticks,p=b.pts[i?HR:HL],u=S[i?UAR:UAL],f=S[i?F
 function thornPick(b,h){const arm=thornArm(b,h),ld=b.facing>0?1:0;for(const i of arm<0?[ld,1-ld]:[1-arm])if(thornHand(b,i))return i;return -1;}   // the hand that can get at it, or -1
 function thornsFirst(b){return !!(b.thorns&&b.thornTry!==false&&b.thorns.some(h=>thornPick(b,h)>=0));}   // it gets its own thorns out before it sees to anyone else's scratches
 function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH){if(b.thornPl||b.thornTry!==undefined){b.thornPl=null;b.thornTry=undefined;}return;}
-  if(b===possessed||b.dead||b.held||b.zombie||b.out||b.gun||b.grip||b.swim||b.sleep>0||b.frozen>0||b.burn>0||b.shock>0||b.stun>0||b.balance<.75||b.grudge||b.atk||b.aid||b.cpr||b.cprNow||b.medic||b.mech||b.bz||b.callT>0||b.react||b.fearOf||b.fleeT>frame||b.cuffT>frame||b.liqType||b.pain>85||!(b.mode==='stand'||isWalk(b)||b.mode==='dance')){if(b.thornPl){b.thornPl.h.tug=0;b.thornPl=null;b.thornCd=frame+60;}return;}
+  if(b.aid&&b!==possessed&&!b.dead&&thornsFirst(b)){b.aid=null;b.aidCd=60;}   // pierced on the way to help someone: its own thorns first
+  if(b===possessed||b.dead||b.held||(b.zombie&&b.cid!=='zed')||b.out||b.gun||b.grip||b.swim||b.sleep>0||b.frozen>0||b.burn>0||b.shock>0||b.stun>0||b.balance<.75||b.grudge||b.atk||b.aid||b.cpr||b.cprNow||b.medic||b.mech||b.bz||b.callT>0||b.react||b.fearOf||b.fleeT>frame||b.cuffT>frame||b.liqType||b.pain>85||!(b.mode==='stand'||isWalk(b)||b.mode==='dance')){if(b.thornPl){b.thornPl.h.tug=0;b.thornPl=null;b.thornCd=frame+60;}return;}
   const s=b.sc*b.C.scale;let A=b.thornPl;
   if(HH&&!thornHand(b,HH.p===b.pts[HR]?1:0)){thornDrop(b,0,0);return;}   // the arm came off
   if(HH){const f=HH.f,n=b.pts[NECK],arm=(b.dim.uarm+b.dim.farm);HH.t++;HH.seen=frame;b.thornShow=frame+3;b.facing=f;b.jam=0;I.mv=0;I.jump=false;I.arms='pluck';I.fh=HH.p===b.pts[HR]?1:0;I.fout=false;   // straight out of the flesh and away in one swing: the thorn is only in its hand for the throw (the user did not want it held)
     const up=HH.t<5,to=up?-PI/2+f*.2:(f>0?-.3:PI+.3);HH.a+=Math.atan2(Math.sin(to-HH.a),Math.cos(to-HH.a))*.4;
     I.fx=n.x+f*arm*(up?.45:1);I.fy=n.y+(up?-4:4)*s;I.fmv=16;if(HH.t>=13)thornDrop(b,f*rnd(4,5.6),-rnd(1.6,2.6));return;}
-  if((!A||!A.near)&&frame-T[T.length-1].t0<240&&!(b.aidBy&&b.aidBy.cid==='spike')){let S=null;for(const o of bodies)if(o.cid==='spike'&&o.kind==='ragdoll'&&!o.remove&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<(o.sc*o.C.scale+s)*38&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<100){S=o;break;}   // everyone who was pierced first takes a few steps away from Spike, or it only gets pierced again
-    if(S){const x=b.pts[HIP].x,d=x>=S.pts[HIP].x?1:-1;if(!(d>0?x>XR-50:x<XL+50)&&!trapAhead(b,d)){I.mv=d;I.jump=false;b.facing=d;b.jam=0;return;}}}
-  if(b.thornTry===undefined){b.thornTry=Math.random()<.66;b.thornCd=frame+rnd(50,110);b.thornGot=0;}
+  {let S=null;const room=A&&A.near?34:A?46:54;for(const o of bodies)if(o.cid==='spike'&&o.kind==='ragdoll'&&!o.remove&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<(o.sc*o.C.scale+s)*room&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<100){S=o;break;}   // whoever has thorns in keeps clear of Spike until they are out, or it only gets pierced again
+    if(S){const x=b.pts[HIP].x,d=x>=S.pts[HIP].x?1:-1;if(!(d>0?x>XR-50:x<XL+50)&&!trapAhead(b,d)){I.mv=d;I.jump=false;I.crouch=false;b.facing=d;b.jam=0;b.thornAway=frame+4;for(const o of bodies){if(o===b||o===S||o.kind!=='ragdoll'||o.remove||Math.abs(o.pts[HIP].x-x)>90)continue;(b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;}   /* past the others: those behind it used to block the way and push it back into Spike */
+      if(b.soc.partner)endChat(b);if(A){A.h.tug=0;b.thornPl=null;}return;}}}
+  if(b.thornTry===undefined){b.thornTry=true;b.thornCd=frame+rnd(50,150);b.thornGot=0;}
   if(!b.thornTry||b.thornCd>frame)return;
   if(!A){let h=null,hand=-1;for(const q of T){if(q.t0>frame-20)continue;const i=thornPick(b,q);if(i>=0){h=q;hand=i;break;}}
     if(!h){b.thornCd=frame+40;return;}
@@ -1548,6 +1550,7 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;
+    if((A.thornAway>frame||B.thornAway>frame)&&A.cid!=='spike'&&B.cid!=='spike')continue;   /* on its way past, clear of Spike */
     const a=A.pts[HIP],c=B.pts[HIP],dx=c.x-a.x,min=15*(A.sc*A.C.scale+B.sc*B.C.scale)+((A.cid==='spike'&&B.thornWise>frame)||(B.cid==='spike'&&A.thornWise>frame)?20:0);   /* (once pierced, they give Spike more room for a while) */
     if(Math.abs(dx)>=min||Math.abs(c.y-a.y)>70)continue;
     const dir=dx>0||(dx===0&&A.id<B.id)?1:-1,k=(1-Math.abs(dx)/min)*.55;let ka=A===possessed?0:B===possessed?2*k:k,kb=B===possessed?0:A===possessed?2*k:k;
@@ -2399,7 +2402,7 @@ function needsAid(o){return !o.dead&&!o.remove&&!!aidWound(o);}                 
 function aidDone(o){return o.dead||o.remove||!aidWound(o);}
 function canAid(b){return !b.dead&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk;}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
-function aidOk(b,o,busy){if(b.cid==='spike'&&o.thornWise>frame)return false;   /* Spike leaves those he has just pierced to the others: bandaging them, he only pierced them again */
+function aidOk(b,o,busy){if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
  
   if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||(b.cid==='mechanic'&&isRobot(o))||o.burn>0||o.frozen>0||o.shock>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.fearOf===b||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidBy!==b&&o.aidT>=frame-3))return false;
   const a=b.pts[HIP],c=o.pts[HIP];return busy?Math.abs(c.x-a.x)<540&&Math.abs(c.y-a.y)<120:Math.abs(c.x-a.x)<(b.C.nice?950:460)&&Math.abs(c.y-a.y)<(b.C.nice?140:75)&&hyp(c.x-c.px,c.y-c.py)<3;}   /* busy: already on the job, so a wobble or a nudge from the helping hand does not call it off */
