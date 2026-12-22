@@ -344,7 +344,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #top,html.mrot #settings,html.mrot 
     <label class="srow"><span class="si"></span><span class="st"><b>Low-end mode</b><small>For a slow phone or computer: a softer picture, far fewer sparks and flames, thinner fireworks, and liquid drawn the fast way. Switch it on if the game runs slowly; nothing about how things behave changes</small></span><input type="checkbox" id="setLow"><i class="sw"></i></label>
     <label class="srow"><span class="si">😱</span><span class="st"><b>Reactions</b><small>They shout, gasp, run and duck at what happens, disasters included</small></span><input type="checkbox" id="setReact" checked><i class="sw"></i></label><label class="srow"><span class="si"></span><span class="st"><b>Trauma</b><small>Seeing a dead body shakes them: they tremble, keep away from it, cover their eyes, talk about it and take a while to get over it</small></span><input type="checkbox" id="setTrauma" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👀</span><span class="st"><b>Watch your finger</b><small>Standing dummies turn to face your finger and wave when it comes near. Off: they take no notice of it</small></span><input type="checkbox" id="setWatch" checked><i class="sw"></i></label>
-    <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
+    <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall: everyone drifts down slowly and lands softly</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
     <label class="srow"><span class="si">🫠</span><span class="st"><b>Full destruction</b><small>Every body part can be smashed, until the dummy is paste</small></span><input type="checkbox" id="setPaste"><i class="sw"></i></label>
   </div>
   <div class="sfoot"><span>Saved automatically</span><button class="tb" id="setReset" tabindex="-1">Restore defaults</button></div>
@@ -1387,8 +1387,14 @@ function strike(b,o,q,A){
 }
 
 /* ============================== physics ============================== */
+/* feather fall (realistic falling off): the air holds up the body itself, so everyone drifts down. It used to be only the pose of a dummy that was awake and balanced, and one that was thrown, limp, stunned, knocked out or dead dropped like a stone (the user: "the featherfalling/old falling in settings doesent work").
+   Taken off the fall of the body as a whole, so its limbs still flop; a part that has come off drifts by itself. Up and sideways nothing changes, nor while the hand is carrying it */
+const FEATHERV=4,FEATHERK=.25;
+function featherAir(b){const d=upDir();if(!d||b.held)return;let m=0,v=0;for(const p of b.pts)if(!p.pin&&p.att&&!p.gone){m+=p.m;v+=(p.y-p.py)*p.m;}
+  const cut=m?Math.max(0,v/m*d-FEATHERV)*FEATHERK*d:0;
+  for(const p of b.pts){if(p.pin)continue;if(p.att)p.py+=cut;else p.py+=Math.max(0,(p.y-p.py)*d-FEATHERV)*FEATHERK*d;}}
 function integrate(){
-  for(const b of bodies){const g=gravity*b.grav,damp=b.calm>0?.55:AIR;
+  for(const b of bodies){const g=gravity*b.grav,damp=b.calm>0?.55:AIR;if(!realFall&&b.kind==='ragdoll')featherAir(b);
     for(const p of b.pts){p.rs=hyp(p.x-p.lx,p.y-p.ly);/* how far it really moved last step */p.lx=p.x;p.ly=p.y;p.hit=0;p.bump=false;p.hb=false;p.gr=false;
       if(p.pin){p.px=p.x;p.py=p.y;p.vx0=p.vy0=0;continue;}
       let vx=(p.x-p.px)*damp,vy=(p.y-p.py)*damp+g;const sp=hyp(vx,vy);if(sp>MAXV){vx*=MAXV/sp;vy*=MAXV/sp;}
