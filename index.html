@@ -1481,11 +1481,46 @@ function drawThorns(g,b,on,mark){const T=b.thorns,k=b.sc*b.C.scale;let any=false
     const out=Math.min(1,(h.life-age)/18);g.save();g.translate(x,y);g.rotate(a);g.translate(w,0);
     if(mark){if(goreOn&&!isSkel(b)){g.globalAlpha=A0*.9;g.fillStyle=b.C.fluid==='Air'||!b.C.fluidCol?'rgba(40,30,40,.35)':b.C.fluidCol;}else{g.globalAlpha=A0;g.fillStyle='rgba(30,24,34,.4)';}
       g.beginPath();g.ellipse(-.9*k,0,.9*k,1.6*k,0,0,6.3);g.fill();g.restore();continue;}
-    g.rotate((h.a||0)+Math.sin(age*1.15)*.4*Math.exp(-age/7)+(1-out)*.5);g.globalAlpha=A0*out;g.translate(((1-out)*5+Math.max(0,3-age)*2.5)*k,0);
+    g.rotate((h.a||0)+Math.sin(age*1.15)*.4*Math.exp(-age/7)+(1-out)*.5);g.globalAlpha=A0*out;g.translate(((1-out)*5+Math.max(0,3-age)*2.5+(h.tug||0))*k,0);
     const L=h.l*k,r=.9*k,c=(h.l>7?1:-1)*.8*k;g.fillStyle='#e9f3c4';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c-r*.7,L,-r);g.arc(L,0,r,-PI/2,PI/2);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.fill();   // the thorn: a slim, slightly bent cactus needle, its point in the flesh
     g.fillStyle='#aec283';g.beginPath();g.moveTo(-5*k,0);g.quadraticCurveTo(L*.45,c+r*.2,L,r*.2);g.lineTo(L,r);g.quadraticCurveTo(L*.45,c+r*.9,-5*k,0);g.fill();                                        // its shaded side
     g.fillStyle='#4fae5a';g.beginPath();g.arc(L-.1*k,0,1.1*k,-PI/2,PI/2);g.closePath();g.fill();g.restore();}   // and a scrap of Spike's green where it broke off
   g.restore();}
+/* pulling the thorns out (the user asked for some of them to try): about two in three have a go, once things are calm. They reach over with a hand that can get there (never the one on the arm the thorn is in,
+   which they hold out in front), bend down for one in a leg, and tug: some come out at once, some take a few goes, and now and then one will not budge and they give up. b.thornPl: what it is at; b.thornTry: whether it is one who tries */
+const THORNGO=['Right. This is coming out.','Hold still, me…','Okay. Three, two, one…','Let me get this out.','I can do this. It is only a thorn.'],THORNTUG=['Nngh…','Come… on…','It is stuck!','Ow ow ow…','Almost…'],
+  THORNOUT=['Got it!','Ow! It is out!','Out! Finally.','That one was deep.','Ha! Got you.'],THORNDONE=['All out. Phew!','That is the last one.','Never again.','Much better.'],THORNFAIL=['It will not budge!','I give up. It lives there now.','Nope. It is staying in.','Somebody else do it. I cannot look.'],
+  THORNFAR=['I cannot reach it!','It is right where I cannot get to it!'];
+function thornAt(b,h){const on=h.st||h.p,k=b.sc*b.C.scale;let x,y,a,w;if(h.st){const A=on.p,B=on.q,ex=B.x-A.x,ey=B.y-A.y,l=hyp(ex,ey)||1;w=on.w*.5;x=A.x+ex*h.t;y=A.y+ey*h.t;a=Math.atan2(ex/l*h.sd,-ey/l*h.sd);}
+  else{w=on.r;x=on.x;y=on.y;a=h.ang+thornBase(b,on);}w+=h.l*.7*k;return{x:x+Math.cos(a)*w,y:y+Math.sin(a)*w,a};}
+function thornArm(b,h){const S=b.sticks,P=b.pts;return h.st===S[UAL]||h.st===S[FAL]||h.p===P[HL]?0:h.st===S[UAR]||h.st===S[FAR]||h.p===P[HR]?1:-1;}   // the arm it is in: 0 left, 1 right, -1 neither
+function thornLeg(b,h){const S=b.sticks,P=b.pts;return h.p===P[FL]||h.p===P[FR]||S.indexOf(h.st)>=THL;}
+function thornHand(b,i){const S=b.sticks,p=b.pts[i?HR:HL],u=S[i?UAR:UAL],f=S[i?FAR:FAL];return !p.gone&&p.att&&!p.pin&&!u.cut&&!f.cut;}
+function thornsFirst(b){return !!(b.thorns&&b.thornTry!==false&&b.thorns.some(h=>!h.no));}   // it gets its own thorns out before it sees to anyone else's scratches
+function thornThink(b,I){const T=b.thorns;if(!T||!T.length){if(b.thornPl||b.thornTry!==undefined){b.thornPl=null;b.thornTry=undefined;}return;}
+  if(b===possessed||b.dead||b.held||b.zombie||b.out||b.gun||b.grip||b.swim||b.sleep>0||b.frozen>0||b.burn>0||b.shock>0||b.stun>0||b.balance<.75||b.grudge||b.atk||b.aid||b.cpr||b.cprNow||b.medic||b.mech||b.bz||b.callT>0||b.react||b.fearOf||b.fleeT>frame||b.cuffT>frame||b.liqType||b.pain>85||!(b.mode==='stand'||isWalk(b)||b.mode==='dance')){if(b.thornPl){b.thornPl.h.tug=0;b.thornPl=null;b.thornCd=frame+60;}return;}
+  const s=b.sc*b.C.scale;let A=b.thornPl;
+  if((!A||!A.near)&&frame-T[T.length-1].t0<240&&!(b.aidBy&&b.aidBy.cid==='spike')){let S=null;for(const o of bodies)if(o.cid==='spike'&&o.kind==='ragdoll'&&!o.remove&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<(o.sc*o.C.scale+s)*38&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<100){S=o;break;}   // everyone who was pierced first takes a few steps away from Spike, or it only gets pierced again
+    if(S){const x=b.pts[HIP].x,d=x>=S.pts[HIP].x?1:-1;if(!(d>0?x>XR-50:x<XL+50)&&!trapAhead(b,d)){I.mv=d;I.jump=false;b.facing=d;b.jam=0;return;}}}
+  if(b.thornTry===undefined){b.thornTry=Math.random()<.66;b.thornCd=frame+rnd(50,110);b.thornGot=0;}
+  if(!b.thornTry||b.thornCd>frame)return;
+  if(!A){let h=null,hand=-1;const ld=b.facing>0?1:0;for(const q of T){if(q.t0>frame-20||q.no)continue;const arm=thornArm(b,q);for(const i of arm<0?[ld,1-ld]:[1-arm])if(thornHand(b,i)){h=q;hand=i;break;}if(h)break;}
+    if(!h){b.thornTry=T.some(q=>q.t0>frame-20);return;}
+    A=b.thornPl={h,hand,t:0,near:0,tug:0,need:1+((Math.random()*3)|0),fail:Math.random()<.2};if(b.soc.partner)endChat(b);if(!b.thornGot&&reactOn&&b.reactCd<40){bubble(b,pick(THORNGO),85);b.reactCd=90;}}
+  const h=A.h;if(!T.includes(h)||!thornHand(b,A.hand)){b.thornPl=null;b.thornCd=frame+20;return;}
+  h.life=Math.max(h.life,frame-h.t0+90);A.t++;b.thornShow=frame+3;b.jam=0;                                 // it does not drop out by itself while someone has hold of it
+  const q=thornAt(b,h),hip=b.pts[HIP],hd=b.pts[A.hand?HR:HL],leg=thornLeg(b,h);if(A.t===1)A.f=Math.abs(q.x-hip.x)>6*s?(q.x>=hip.x?1:-1):b.facing;b.facing=A.f;
+  I.mv=0;I.jump=false;I.arms='pluck';I.fh=A.hand;I.fout=thornArm(b,h)>=0;I.fmv=8;if(leg){I.crouch=true;I.lean=17;}
+  const pull=A.near?((A.t-A.near)%34)/34:0,out=pull>.35?Math.min(1,(pull-.35)/.45):0;h.tug=out*2.6+(out?Math.sin(b.t*1.7)*.5:0);
+  I.fx=q.x+Math.cos(q.a)*out*4*s;I.fy=q.y+Math.sin(q.a)*out*4*s;
+  if(!A.near){if(hyp(hd.x-q.x,hd.y-q.y)<hd.r+(leg?15:9)*s)A.near=A.t;else if(A.t>100){h.no=true;b.thornPl=null;b.thornCd=frame+25;if(reactOn&&b.reactCd<=0){bubble(b,pick(THORNFAR),90);b.reactCd=100;}}return;}
+  if((A.t-A.near)%34!==33)return;A.tug++;                                                        // the end of a tug
+  if(A.tug<A.need||(A.fail&&A.tug<3)){damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
+  h.tug=0;b.thornPl=null;b.thornCd=frame+24;
+  if(A.fail){h.no=true;b.thornTry=false;if(reactOn){bubble(b,pick(THORNFAIL),100);b.reactCd=110;}return;}           // this one is not coming out: it leaves them alone
+  T.splice(T.indexOf(h),1);b.thornGot++;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
+  part(q.x,q.y,Math.cos(q.a)*2.4,Math.sin(q.a)*2.4-2.2,110,h.l*s,'#e9f3c4',{type:8,a:q.a,g:.22});
+  if(reactOn){const last=!T.some(o=>!o.no);bubble(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;
@@ -2339,7 +2374,8 @@ function needsAid(o){return !o.dead&&!o.remove&&!!aidWound(o);}                 
 function aidDone(o){return o.dead||o.remove||!aidWound(o);}
 function canAid(b){return !b.dead&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk;}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
-function aidOk(b,o,busy){
+function aidOk(b,o,busy){if(b.cid==='spike'&&o.thornWise>frame)return false;   /* Spike leaves those he has just pierced to the others: bandaging them, he only pierced them again */
+ 
   if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||(b.cid==='mechanic'&&isRobot(o))||o.burn>0||o.frozen>0||o.shock>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.fearOf===b||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidBy!==b&&o.aidT>=frame-3))return false;
   const a=b.pts[HIP],c=o.pts[HIP];return busy?Math.abs(c.x-a.x)<540&&Math.abs(c.y-a.y)<120:Math.abs(c.x-a.x)<(b.C.nice?950:460)&&Math.abs(c.y-a.y)<(b.C.nice?140:75)&&hyp(c.x-c.px,c.y-c.py)<3;}   /* busy: already on the job, so a wobble or a nudge from the helping hand does not call it off */
 /* how badly a body part is hurt: bruising, open wounds, burns, and the bleeding end where a limb came off */
@@ -2433,7 +2469,7 @@ function aidThink(b,I){
   if(b.aidCd>0)b.aidCd--;
   if(!canAid(b)){b.aid=null;return;}
   let A=b.aid;
-  if(!A){if(b.aidCd>0||(b.t+b.id*7)%30)return;let best=null,bd=1e9;
+  if(!A){if(b.aidCd>0||(b.t+b.id*7)%30||thornsFirst(b))return;let best=null,bd=1e9;
     for(const o of bodies){if(!aidOk(b,o)||!needsAid(o))continue;const d=Math.abs(o.pts[HIP].x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best){b.guiltN=(b.guiltN||0)+1;if(b.guiltN>=14&&b.reactCd<=0&&!b.bubble)for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.remove||!hurtThem(b,o)||o.zombie||!(o.dead||aidWound(o)))continue;const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>320||Math.abs(c.y-hip.y)>120)continue;
         bubble(b,customLine(b,'sorry',o.C.name)||pick(['I did that to {v}…','I should not have hit {v}.','This is my fault.','I cannot fix what I did.','Sorry, {v}…']).replace('{v}',o.C.name),105);b.reactCd=120;b.guiltN=0;break;}
@@ -3023,7 +3059,7 @@ function effectsOf(b){
   if(b.sc>1.05)e.push(['Giant','#9cff9c']);else if(b.sc<.95)e.push(['Tiny','#ff9ecb']);
   if(b.burn<=0&&P.some(p=>p.smolder>0))e.push(['Smoldering','#b0b6c4']);if(P.some(p=>p.burnt>.5))e.push(['Charred','#8a8078']);if(b.toxSum>.15)e.push(['Acid in body '+Math.round(Math.min(1,b.toxSum/5)*100)+'%','#b6ff5a']);
   if(goreOn){if(P.some(p=>p.bruise>.35))e.push(isSkel(b)?['Cracked bones','#d9d2bb']:['Bruised','#b58ad6']);if(b.C.fluidCol&&!isSkel(b)&&P.some(p=>p.gore>.35))e.push(['Bloody','#ff6a6a']);}
-  if(b.djShow>=frame&&!b.dead)e.push(['Dropping the beat','#c58cff']);if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
+  if(b.thornShow>=frame&&!b.dead)e.push(['Pulling out a thorn','#c9e58a']);if(b.djShow>=frame&&!b.dead)e.push(['Dropping the beat','#c58cff']);if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
   if(b.aidBy&&b.aidT>=frame-3&&b.aidBy.aidShow>=frame-3)e.push([glueOn(b)?'Being glued':'Being bandaged','#fff1c9']);if(b.pts.some(p=>p.band>.05&&p.att&&p.fire>0))e.push([b.pts.some(p=>p.band>.05&&p.glue)?'Glue on fire':'Bandage on fire','#ffb070']);else if(b.pts.some(p=>p.band>.05&&p.att))e.push([b.pts.some(p=>p.band>.05&&p.att&&!p.glue)?'Bandaged':'Glued','#f1e9d2']);if(b.tumble)e.push(['Tumbling','#cfd8f5']);
   if(b.deflate>0)e.push(['Deflating','#ffd9ec']);if(gravMode===2)e.push(['Weightless','#cfd8f5']);
   return e;
@@ -3287,7 +3323,7 @@ function ragThink(b){
   if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy)cprThink(b,I);else b.cpr=null;}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
   if(b.callT>0)callThink(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);if(b.cid==='dj'){if(curMap==='party'&&b.mode==='dance'&&b!==possessed&&!b.held){const h=b.pts[HIP],w=XR-XL,dx=XL+w*.9-h.x,up=FLOOR-190*Math.min(1,(FLOOR-CEIL)/560);if(h.y<up&&Math.abs(dx)<w*.1)I.mv=Math.abs(dx)>12?Math.sign(dx)*.55:0;}djLife(b);}   /* (at the Party the DJ stays behind the decks) */
- teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);
+ teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);if(b.thorns)thornThink(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
     if(b.t%170===0)react(b,(grab&&grab.b===b)||(tele&&tele.b===b)?'lifted':'grabbed');}
@@ -3502,6 +3538,7 @@ function applyPose(b,I){
       case 'cpr':tx=I.fx+sg*1.5*s;ty=I.fy;g1=.5;b1=.8*k;mv=I.fmv||9;break;                              // both hands, one on the other, on the chest
       case 'hold':tx=neck.x+f*armLen*.72;ty=neck.y+(4+sg*3)*s;g1=.5;b1=.8*k;break;
       case 'talk':if(lead){tx=neck.x+f*(15+Math.sin(b.t*.22)*6)*s;ty=neck.y+(8+Math.cos(b.t*.31)*8)*s;b1=.42*k;}else{tx=neck.x+sg*8*s;ty=neck.y+armLen*.92;}break;
+      case 'pluck':if(i===I.fh){tx=I.fx;ty=I.fy;g1=.5;b1=.7*k;mv=I.fmv||8;}else if(I.fout){tx=neck.x+f*armLen*.5;ty=neck.y+armLen*.5;b1=.5*k;}else{tx=neck.x+sg*8*s;ty=neck.y+armLen*.92;}break;   // one hand pulling at a thorn; the arm it is in is held out in front
       case 'five':if(lead){tx=I.fx!==undefined?I.fx:neck.x+f*armLen*.8;ty=I.fy!==undefined?I.fy:neck.y-armLen*.5;b1=.5*k;if(I.fmv)mv=I.fmv;}else{tx=neck.x+sg*8*s;ty=neck.y+armLen*.92;}break;
       default:{let sw=0;if(b.planted){const of=b.feet[1-i];sw=clamp(((smoothOn&&of.cx!==undefined?of.cx:of.x)-hip.x)*.7,-armLen*.6,armLen*.6);}   /* Smooth movement: the arm follows the opposite foot through its whole swing, not just where it last landed */tx=neck.x+sg*8*s+sw;ty=neck.y+armLen*.92-Math.abs(sw)*.3;}
     }
@@ -5884,9 +5921,9 @@ function moodOf(b){
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
   if(b.mode==='fight'||b.grudge||b.rage>0||b.atk)return 'angry';if(b.smellT>frame&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return 'disgust';
   const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':eyeSore(b);   /* (eyeSore: a black eye keeps it sad, or pained while badly swollen, until the bruise fades; the user asked) */   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
-  if(sore&&!b.bubble&&!b.aid&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return sore;
+  if(sore&&!b.bubble&&!b.aid&&!b.cpr&&!(b.thornShow>=frame)&&!(b.medic&&b.medic.state==='work'))return sore;
   if(b.xl>=frame-4&&!sore)return 'laugh';if(b.broc&&!b.broc.o)return 'eat';
-  if(b.aid||b.cpr||(b.medic&&b.medic.state==='work')||b.filmShow>=frame-2||b.callT>0)return 'focus';if(b.bubble)return b.C.custom?sayMood(b):'talk';/* a custom character's face goes with what it is saying; with nothing telling in the words, its temperament shows */
+  if(b.aid||b.cpr||(b.medic&&b.medic.state==='work')||b.filmShow>=frame-2||b.callT>0||b.thornShow>=frame)return 'focus';if(b.bubble)return b.C.custom?sayMood(b):'talk';/* a custom character's face goes with what it is saying; with nothing telling in the words, its temperament shows */
   if(b.C.temper&&b.xa==='wave'&&b.mode!=='dance'&&!sore)return temperMood(b);                           // and waves with it too: a grump does not beam while waving
   if(sore)return sore;if(b.mode==='dance'||(b.aidBy&&b.aidT>=frame-3)||b.xa==='wave'||b.fanT>frame||b.jam>0||b.loveT>=frame-3||(b.cheerT>frame&&!b.C.mean))return 'happy';
   if(b.C.temper)return temperMood(b);                            /* a custom character's temperament, when nothing else is going on */
@@ -6516,6 +6553,7 @@ function render(a){
   // particles
   for(const p of parts){const t=p.life/p.max;
     if(p.type===7){g.globalAlpha=Math.min(1,t*3);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r,0,6.3);g.fill();}
+    else if(p.type===8){const st=p.y>=FLOOR-3;if(!st)p.a+=paused?0:.12;g.save();g.translate(p.x,p.y);g.rotate(st?0:p.a);g.globalAlpha=Math.min(1,t*4);g.lineCap='round';g.strokeStyle='#e9f3c4';g.lineWidth=1.7;g.beginPath();g.moveTo(-p.r*.6,0);g.lineTo(p.r*.6,0);g.stroke();g.strokeStyle='#4fae5a';g.lineWidth=2.1;g.beginPath();g.moveTo(p.r*.6,0);g.lineTo(p.r*.7,0);g.stroke();g.lineCap='butt';g.restore();}   /* a thorn someone has pulled out */
     else if(p.type===6){g.globalAlpha=.55;g.strokeStyle=p.col;g.lineWidth=1.2;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.6,p.y-p.r);g.stroke();}
     else if(p.type===2){g.globalAlpha=t*.45;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r*(2-t),0,6.3);g.fill();}
     else if(p.type===0||p.type===4){g.globalAlpha=Math.min(1,t*2);g.fillStyle=p.col;if(p.type===4){g.beginPath();g.moveTo(p.x,p.y-p.r);g.lineTo(p.x+p.r*.7,p.y+p.r);g.lineTo(p.x-p.r*.7,p.y+p.r*.4);g.closePath();g.fill();}else g.fillRect(p.x-p.r/2,p.y-p.r/2,p.r,p.r);}}
