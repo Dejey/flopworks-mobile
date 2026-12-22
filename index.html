@@ -3826,13 +3826,19 @@ function shoreDir(x){const q=((x-XL)/40)|0,max=((XR-XL)/40)|0;let dl=1e9,dr=1e9;
   for(let k=1;k<40;k++){if(q+k>max)break;if(liqBins[q+k]<8){dr=k;break;}}
   return dl<dr?-1:dr<dl?1:dl<1e9?(x<(XL+XR)/2?-1:1):0;}
 const SWIMSAY={honey:['So sticky!','I can barely move!','Mmm… honey.','It is in my hair!','Like wading through glue!'],water:['I can swim! Sort of!','Brr, cold!','Just keep paddling…','Which way is out?!','Glub!'],lava:['HOT HOT HOT! OUT, OUT!','Swim! SWIM!'],acid:['It burns! Get me out!','Out! Out! Out!']};let splashT=0,hissT=0;
+/* a quick click used to end before the game had taken a step, so nothing came out (the user: "still sometimes liquids dont come"). Every press now pours for at least POURMIN steps */
+const POURMIN=6;
+function pourPress(self){self.lx=undefined;self.tapT=paused?0:frame+POURMIN;self.altSaid=false;}
+function pourTap(self){return frame<=(self.tapT||0);}
+function altStuck(){return altLock||MOBV.alt;}   /* Alt left switched on, as against a right-click */
 function pour(type,self,glue){   /* glue: honey, marked as glue (LTM 1) */
-  if(mouse.alt){fluidErase(mouse.x,mouse.y,30);return;}
+  if(mouse.alt){if(altStuck()&&!self.altSaid&&!fluidNear(mouse.x,mouse.y,34)){self.altSaid=true;say(mouse.x,mouse.y-22,'Alt is on','#ffd24a',14);setInfo('<b>Alt is on</b>, so this soaks liquid up instead of pouring it. Switch Alt off to pour.');}fluidErase(mouse.x,mouse.y,30);return;}
   const vx=clamp((mouse.x-(self.lx===undefined?mouse.x:self.lx))*.35,-6,6);self.lx=mouse.x;
   const r=FLOWR[flow-1],hw=Math.max(5,4.2*r);self.acc=(self.acc||0)+r;                       // the Flow setting: particles per frame, and a wider spout to match
   while(self.acc>=1){self.acc--;const i=fluidAdd(type,mouse.x+rnd(-hw,hw),mouse.y+rnd(-5,5),vx+rnd(-.4,.4),6+rnd(0,1));if(glue===2){LTM[i]=2;LBL[i]=1;LBC[i]=bloodRGB('#b3121f');bloodAt=frame;}else if(glue)LTM[i]=1;}   /* 2: blood (water full of blood) */
   /* (pouring is silent: the user asked for the water sounds to be removed) */
 }
+function fluidNear(x,y,R){for(let i=0;i<LN;i++){const dx=LX[i]-x,dy=LY[i]-y;if(dx*dx+dy*dy<R*R)return true;}return false;}
 function fluidErase(x,y,R){for(let i=0;i<LN;i++){const dx=LX[i]-x,dy=LY[i]-y;if(dx*dx+dy*dy<R*R)LDEAD[i]=1;}}
 function fluidFreeze(x,y,R){for(let i=0;i<LN;i++){const dx=LX[i]-x,dy=LY[i]-y;if(dx*dx+dy*dy>=R*R)continue;if(LTYPE[i]===WATER){LTYPE[i]=ICE;LTM[i]=rnd(520,700);LVX[i]=LVY[i]=0;}else if(LTYPE[i]===LAVA){LTYPE[i]=ROCK;LVX[i]=LVY[i]=0;}}}
 function fluidCount(x,y,R,type){
@@ -5043,12 +5049,12 @@ const TOOLS={
       for(let i=portals.length-1;i>=0;i--)if(hyp(mouse.x-portals[i].x,mouse.y-portals[i].y)<32){portals.splice(i,1);return;}
       }},
   weld:{name:'Weld',icon:'🔩',desc:'Click two things (or empty space) to join them with a rigid steel rod. Right-click cancels.',down(){TOOLS.rope.down();}},
-  gluel:{name:'Glue',icon:'🫠',desc:'Hold to pour glue. White and thicker than honey: it barely flows, and whatever is in it is held fast. A dummy standing in it cannot walk or jump out, and things dropped in stay put; pull them free with the hand. It clings to whoever touches it, water does not wash it away, and lava burns it off. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',step(){if(mouse.down)pour(HONEY,this,true);else this.lx=undefined;}},
-  honey:{name:'Honey',icon:'🍯',desc:'Hold to pour honey. Thick and golden: it oozes, heaps up and levels out slowly, and anything in it moves as if through glue. Dummies wade through it at a crawl and come out coated and dripping. Lava burns it off and water slowly thins it. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',step(){if(mouse.down)pour(HONEY,this);else this.lx=undefined;}},
-  water:{name:'Water',icon:'💧',desc:'Hold to pour water. It flows, pools behind walls, floats or sinks things, puts fires out, drowns heads held under and carries lightning. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',step(){if(mouse.down)pour(WATER,this);else this.lx=undefined;}},
-  blood:{name:'Blood',icon:'',desc:'Hold to pour blood. It flows and pools like water and puts fires out, but it is red, it leaves whoever wades in it covered in blood, and it does not wash bloodstains off the walls. Poured into water it thins out and turns the water pink. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',step(){if(mouse.down)pour(WATER,this,2);else this.lx=undefined;}},
-  lava:{name:'Lava',icon:'🌋',desc:'Hold to pour thick, slow lava. It ignites and melts what it touches, burns limbs off, and turns to rock where it meets water. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',step(){if(mouse.down)pour(LAVA,this);else this.lx=undefined;}},
-  acid:{name:'Acid',icon:'🧪',desc:'Hold to pour acid. It dissolves ragdolls limb by limb, eats crates, balls and rock, and is slowly diluted by water. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',step(){if(mouse.down)pour(ACID,this);else this.lx=undefined;}},
+  gluel:{name:'Glue',icon:'🫠',desc:'Hold to pour glue. White and thicker than honey: it barely flows, and whatever is in it is held fast. A dummy standing in it cannot walk or jump out, and things dropped in stay put; pull them free with the hand. It clings to whoever touches it, water does not wash it away, and lava burns it off. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',down(){pourPress(this);},step(){if(mouse.down||pourTap(this))pour(HONEY,this,true);else this.lx=undefined;}},
+  honey:{name:'Honey',icon:'🍯',desc:'Hold to pour honey. Thick and golden: it oozes, heaps up and levels out slowly, and anything in it moves as if through glue. Dummies wade through it at a crawl and come out coated and dripping. Lava burns it off and water slowly thins it. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',down(){pourPress(this);},step(){if(mouse.down||pourTap(this))pour(HONEY,this);else this.lx=undefined;}},
+  water:{name:'Water',icon:'💧',desc:'Hold to pour water. It flows, pools behind walls, floats or sinks things, puts fires out, drowns heads held under and carries lightning. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',down(){pourPress(this);},step(){if(mouse.down||pourTap(this))pour(WATER,this);else this.lx=undefined;}},
+  blood:{name:'Blood',icon:'',desc:'Hold to pour blood. It flows and pools like water and puts fires out, but it is red, it leaves whoever wades in it covered in blood, and it does not wash bloodstains off the walls. Poured into water it thins out and turns the water pink. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',down(){pourPress(this);},step(){if(mouse.down||pourTap(this))pour(WATER,this,2);else this.lx=undefined;}},
+  lava:{name:'Lava',icon:'🌋',desc:'Hold to pour thick, slow lava. It ignites and melts what it touches, burns limbs off, and turns to rock where it meets water. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',down(){pourPress(this);},step(){if(mouse.down||pourTap(this))pour(LAVA,this);else this.lx=undefined;}},
+  acid:{name:'Acid',icon:'🧪',desc:'Hold to pour acid. It dissolves ragdolls limb by limb, eats crates, balls and rock, and is slowly diluted by water. The Flow slider (or mouse wheel) sets how much pours; right-click soaks it back up.',down(){pourPress(this);},step(){if(mouse.down||pourTap(this))pour(ACID,this);else this.lx=undefined;}},
   sand:{name:'Sand',icon:'⏳',desc:'Click to drop a block of sand; drag to drop a row of them. Sand falls, heaps up, runs off edges, buries things and can be stood on. Explosions blow it away, acid eats it, and the blade and saw cut through it. Right-click brushes it away.',
     down(){if(mouse.alt){fluidErase(mouse.x,mouse.y,30);return;}sandBlock(mouse.x,mouse.y);this.lx=mouse.x;this.ly=mouse.y;},
     step(){if(!mouse.down)return;if(mouse.alt){fluidErase(mouse.x,mouse.y,30);return;}if(hyp(mouse.x-this.lx,mouse.y-this.ly)>42){sandBlock(mouse.x,mouse.y);this.lx=mouse.x;this.ly=mouse.y;}}},
@@ -5832,7 +5838,7 @@ let cur=TOOLS.grab,curId='grab';
 const MIDLIQ={gluel:[HONEY,true],honey:[HONEY],water:[WATER],blood:[WATER,2],lava:[LAVA],acid:[ACID]};let midLast='bolt';const MID={on:false,self:{}};
 function midStep(){if(midLast==='bolt'){ZF.t=Math.max(ZF.t,14)+1;zapFlow();return;}   // the electricity stream, straight away
   const L=MIDLIQ[midLast];if(!L)return;const a=mouse.alt;mouse.alt=false;pour(L[0],MID.self,L[1]);mouse.alt=a;}   // or the last liquid, at the Flow setting
-function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;if(MIDLIQ[id])midLast=id;else if(id==='bolt')midLast='bolt';
+function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;if((MIDLIQ[id]||id==='sand')&&altLock)altLock=false;   /* Alt left on from another tool made a freshly picked liquid soak up instead of pour */if(MIDLIQ[id])midLast=id;else if(id==='bolt')midLast='bolt';
   if(t.toggle){const on=t.toggle();document.querySelector('[data-id="'+id+'"]').classList.toggle('tog',on);return;}
   if(cur.up)cur.up();ropeA=null;wallA=null;aim=null;fanA=null;gun=null;cur=t;curId=id;
   document.querySelectorAll('.ib').forEach(e=>e.classList.toggle('on',e.dataset.id===id));setInfo('<b>'+icoInl(t.icon)+' '+t.name+'</b> — '+t.desc);}
@@ -7323,11 +7329,16 @@ function loadMap(id){
 }
 function resetScene(){loadMap(curMap);}
 function mpos(e){const r=cv.getBoundingClientRect();mouse.lx=mouse.x;mouse.ly=mouse.y;{const q=MOBV.pt(e);mouse.sx=q[0];mouse.sy=q[1];}mouseWorld();mouse.inside=mouse.sx>VL&&mouse.sx<VR&&mouse.sy>VT&&inArena(mouse.x,mouse.y);}
-cv.addEventListener('pointerdown',e=>{audioKick();mpos(e);mouse.lx=mouse.x;mouse.ly=mouse.y;if(!mouse.inside)return;mouse.down=true;mouse.alt=e.button===2||e.shiftKey||altLock||MOBV.alt;try{cv.setPointerCapture(e.pointerId);}catch(_){}if(cur.down)cur.down();e.preventDefault();});
-cv.addEventListener('pointermove',e=>{mpos(e);if(cur.move)cur.move();});
-cv.addEventListener('pointerdown',e=>{if(e.button!==1)return;e.preventDefault();e.stopImmediatePropagation();audioKick();mpos(e);if(!mouse.inside)return;MID.on=true;MID.self={};if(midLast==='bolt')ZF.t=0;try{cv.setPointerCapture(e.pointerId);}catch(_){}},true);   /* the middle button: its own thing, never a click of the tool in hand */
+let cvHeld=false;   /* a button went down on the arena's canvas and has not come up yet */
+function altPress(e,right){return right||e.shiftKey||altLock||MOBV.alt;}
+cv.addEventListener('pointerdown',e=>{cvHeld=true;audioKick();mpos(e);mouse.lx=mouse.x;mouse.ly=mouse.y;if(!mouse.inside)return;mouse.down=true;mouse.alt=altPress(e,e.button===2);try{cv.setPointerCapture(e.pointerId);}catch(_){}if(cur.down)cur.down();e.preventDefault();});
+cv.addEventListener('pointermove',e=>{mpos(e);if(MID.on&&!(e.buttons&4)){MID.on=false;ZF.t=0;}
+  if(cvHeld&&!mouse.down&&mouse.inside&&(e.buttons&3)&&(MIDLIQ[curId]||curId==='sand')){mouse.lx=mouse.x;mouse.ly=mouse.y;mouse.down=true;mouse.alt=altPress(e,!(e.buttons&1));cur.down();}   /* a liquid whose hold began just outside the arena, or was broken off (the window lost focus): it pours as soon as the cursor is in */
+  if(cur.move)cur.move();});
+cv.addEventListener('pointerdown',e=>{if(e.button!==1)return;e.preventDefault();e.stopImmediatePropagation();cvHeld=true;audioKick();mpos(e);if(!mouse.inside)return;MID.on=true;MID.self={};if(midLast==='bolt')ZF.t=0;try{cv.setPointerCapture(e.pointerId);}catch(_){}},true);   /* the middle button: its own thing, never a click of the tool in hand */
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});   // (no auto-scroll)
-addEventListener('pointerup',e=>{if(e.button===1&&MID.on){MID.on=false;ZF.t=0;e.stopImmediatePropagation();}},true);
+addEventListener('pointerup',e=>{if(!(e.buttons&7))cvHeld=false;if(MID.on&&!(e.buttons&4)){MID.on=false;ZF.t=0;if(e.button===1&&!mouse.down)e.stopImmediatePropagation();}},true);   /* (with two buttons held the browser reports only the last one to come up: the stream used to run on by itself) */
+addEventListener('pointercancel',()=>{cvHeld=false;MID.on=false;if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
 addEventListener('pointerup',e=>{if(!mouse.down)return;mouse.down=false;if(cur.up)cur.up();});
 cv.addEventListener('pointerleave',()=>{if(!mouse.down)mouse.inside=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -7350,7 +7361,7 @@ addEventListener('keydown',e=>{
   switch(e.code){case 'KeyP':case 'KeyM':togglePause();break;case 'KeyT':pickTool('slow');break;case 'KeyR':resetScene();break;case 'KeyN':toggleMute();break;case 'KeyH':healKey();break;case 'Slash':$('help').style.display=$('help').style.display==='none'?'flex':'none';break;case 'KeyX':pickTool('grab');break;case 'Backspace':giveGun();e.preventDefault();break;case 'KeyZ':{const t=performance.now();if(t-lastZ<330){zoom=defZoom();clampCam();mouseWorld();zLock=true;lastZ=-1e9;}else lastZ=t;break;}case 'Escape':ropeA=null;wallA=null;aim=null;select(null);$('help').style.display='none';showSettings(false);showMapMenu(false);break;}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyZ')zLock=false;if(e.code==='AltLeft'||e.code==='AltRight'){e.preventDefault();if(altArm&&$('maker').style.display!=='flex')setAltLock(!altLock);altArm=false;}});
-addEventListener('blur',()=>{altArm=false;for(const k in keys)keys[k]=false;mouse.down=false;if(cur.up)cur.up();});
+addEventListener('blur',()=>{altArm=false;MID.on=false;for(const k in keys)keys[k]=false;mouse.down=false;if(cur.up)cur.up();});
 
 /* ============================== drawn icons ==============================
    Every tool, power and mode button has a drawn picture (a small SVG) instead of an emoji, so they look the same on every phone and computer.
@@ -7720,10 +7731,11 @@ const touches=new Map();let gest=null,swallow=false;
 function gPts(){const v=[...touches.values()],a=v[0],b=v[1];return{cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1};}
 function gStart(){const g=gPts(),vc=viewC();gest={d:g.d,z:zoom,wx:(g.cx-vc[0])/zoom+camX,wy:(g.cy-vc[1])/zoom+camY};}
 function gMove(){const g=gPts(),vc=viewC(),z=clamp(gest.z*g.d/gest.d,minZoom(),5);zoom=z;camX=gest.wx-(g.cx-vc[0])/z;camY=gest.wy-(g.cy-vc[1])/z;clampCam();mouseWorld();}
-addEventListener('pointerdown',e=>{if(e.target!==cv)return;
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary){touches.clear();gest=null;swallow=false;}   /* the first finger of a new touch: nothing else is on the glass, so a finger whose lifting was never reported (a call, a notification, a swipe from the edge) no longer counts. It used to make every later touch a pinch, and nothing poured */
+  if(e.target!==cv)return;
   if(anyOpen()){drawer(null);swallow=true;if(e.pointerType==='touch')touches.set(e.pointerId,MOBV.pt(e));e.stopImmediatePropagation();e.preventDefault();return;}   /* a tap on the arena with a drawer open only shuts the drawer */
   dirty=true;if(e.pointerType!=='touch')return;touches.set(e.pointerId,MOBV.pt(e));
-  if(touches.size===2){if(mouse.down){mouse.down=false;if(cur.up)cur.up();}gStart();swallow=true;e.stopImmediatePropagation();e.preventDefault();return;}
+  if(touches.size===2){cur.tapT=0;if(mouse.down){mouse.down=false;if(cur.up)cur.up();}gStart();swallow=true;e.stopImmediatePropagation();e.preventDefault();return;}
   if(touches.size>2||swallow){e.stopImmediatePropagation();e.preventDefault();}},true);
 addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;touches.set(e.pointerId,MOBV.pt(e));
   if(gest&&touches.size>=2){gMove();e.stopImmediatePropagation();return;}if(swallow)e.stopImmediatePropagation();},true);
