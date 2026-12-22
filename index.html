@@ -321,7 +321,7 @@ html:not(.mup) #mapMenu{width:620px}html:not(.mup) #mapMenu[style*="display: blo
 #help .card{width:min(560px,calc(var(--mw,100vw)*.92));max-height:calc(var(--mh,100vh)*.94);overflow:auto;padding:16px 20px;touch-action:pan-y}
 #help h1{font-size:22px}
 #help li{margin:5px 0}
-/* ----- on the arena: the Possess pad, the Alt and Cancel chips, the turn-your-phone note ----- */
+/* ----- on the arena: the Possess pad, the Alt and Cancel chips ----- */
 .mhide{display:none!important}
 #mPad{position:fixed;left:0;right:0;bottom:var(--dock,0px);height:0;z-index:6;pointer-events:none}
 .mroom #mPad{height:158px;background:#0b101d;border-top:1px solid #26304d;pointer-events:auto}
@@ -342,13 +342,10 @@ html:not(.mup) #mapMenu{width:620px}html:not(.mup) #mapMenu[style*="display: blo
 #mChips button{background:rgba(18,26,48,.9);border:1px solid #33427a;color:#dfe7ff;border-radius:16px;font:inherit;font-size:12.5px;padding:7px 12px}
 #mAlt.on{background:#7a5a12;border-color:#ffd24a;color:#fff}
 #mCancel{border-color:#ff8a8a!important;color:#ffd0d0!important}
-#mTurn{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:7;background:rgba(18,26,48,.94);border:1px solid #ffd24a;color:#ffe9a8;border-radius:14px;font:inherit;font-size:12.5px;padding:8px 14px;max-width:92vw;text-align:center}
 #info svg{display:inline-block!important;vertical-align:-4px;height:17px;width:auto}
 /* ----- the sideways lock: the page turned a quarter on an upright screen (its size and turn are set by MOBV.sync). Sizes above use --mw/--mh, the page's own width and height, because vw and vh still measure the upright screen ----- */
 html.mrot body{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
 html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.mrot #help .card,html.mrot #maker{touch-action:pan-x pan-y}
-#mTurn b{display:block;margin-top:5px;padding:6px 10px;border-radius:10px;background:#ffd24a;color:#201800;font-weight:800}
-#mTurn i{font-style:normal;opacity:.7;font-size:11px}
 
 #curRow{display:none}/* no mouse on a phone, so no cursor to choose */
 </style>
@@ -7875,7 +7872,6 @@ window.__flop={get bodies(){return bodies;},get links(){return links;},get walls
     <button type="button" data-k="KeyF" class="big">👊<small id="mHitL">Punch</small></button>
   </div>
 </div>
-<div id="mTurn" class="mhide">↻ Turn your phone sideways for a bigger view.<b id="mTurnLock"><span id="mLockIco"></span>Rotation locked? Tap to turn the game sideways</b><i id="mTurnHide">tap here to hide</i></div>
 <script>
 /* ===== Flopworks Mobile: the touch layer. Runs after the game; uses the game's own names (keys, pressed, zoom, camX, cur, ...) =====
    - drawers: Tools, Powers, and the character bar slide over the arena; picking a tool shuts its drawer; a tap on the arena shuts an open one
@@ -7933,7 +7929,7 @@ $('mAlt').onclick=()=>{setAlt(!MOBV.alt);setInfo(MOBV.alt?'<b>Alt is on</b> — 
 {const am=window.applyMode;window.applyMode=function(m){const r=am.apply(this,arguments);drawer(null);return r;};}   /* picking a mode shuts the sheet, as picking a tool shuts its drawer */
 /* the Possess pad and the chips: drawn too */
 {const PADI={KeyQ:ICO.M.limp,KeyV:ICO.P.swap,KeyE:ICO.U.powers,KeyC:ICO.T.grab,KeyG:ICO.P.haste,KeyF:ICO.M.fight};for(const b of document.querySelectorAll('#mBtns button')){const sm=b.querySelector('small');b.innerHTML=ICO.svg(PADI[b.dataset.k],26);if(sm)b.appendChild(sm);}
-  $('mGive').innerHTML=ICO.svg(ICO.T.grab,17,true)+' Give it to a dummy';$('mDet').innerHTML=ICO.svg(ICO.P.blast,17,true)+' Detonate';{const li=$('mLockIco');if(li)li.innerHTML=ICO.svg(ICO.SI.setSide,15,true)+' ';}}
+  $('mGive').innerHTML=ICO.svg(ICO.T.grab,17,true)+' Give it to a dummy';$('mDet').innerHTML=ICO.svg(ICO.P.blast,17,true)+' Detonate';}
 $('mGive').onclick=()=>{audioKick();giveGun();};$('mDet').onclick=()=>{audioKick();c4Detonate();};
 {const si=window.setInfo;window.setInfo=function(h){return si.call(this,String(h).replace(/Right-click switches which food you drop/g,'Switch ⇄ Alt on and tap to change which food you drop').replace(/Right-click to set off every charge/g,'Tap '+ICO.svg(ICO.P.blast,15,true)+' Detonate to set off every charge').replace(/Left-click/g,'Tap').replace(/left-click/g,'tap').replace(/(^|[^-\w])Click\b/g,'$1Tap').replace(/(^|[^-\w])click\b/g,'$1tap').replace(/Press Backspace on it again/g,'Tap '+ICO.svg(ICO.T.grab,15,true)+' Give again').replace(/press <b>Backspace<\/b>/g,'tap <b>'+ICO.svg(ICO.T.grab,15,true)+' Give</b>').replace(/Backspace/g,'The '+ICO.svg(ICO.T.grab,15,true)+' Give button'));};}   /* the top line talks about the button, not the key */
 {const si=window.setInfo,AL='⇄ Alt';window.setInfo=function(h){return si.call(this,String(h)   /* and about fingers and the phone's buttons, not the mouse, right-click or keys */
@@ -8009,7 +8005,7 @@ function worldResize(w,h){const ow=XR-XL,oh=FLOOR-CEIL;if(Math.abs(w-ow)<2&&Math
 function typing(){const a=document.activeElement;return !!a&&/^(text|search|number)$/.test(a.type||'');}
 function fitNow(){if(typing()){clearTimeout(fitT);fitT=setTimeout(fitNow,600);return;}   /* the on-screen keyboard is up: the screen has not been turned, the map waits */const t=wantWorld();if(!t)return;const cw=XR-XL,ch=FLOOR-CEIL,off=Math.abs(Math.log((t[0]/(t[1]+14))/(cw/(ch+14)))),land=W>=H;if(off<.1||(land===builtLand&&off<.5))return;builtLand=land;   /* only when the phone has really been turned, or the shape is far off: a browser toolbar sliding in or out must not move the map */   /* still near enough the shape of the screen */
   if(!dirty||$('help').style.display!=='none')loadMap(curMap);else worldResize(t[0],t[1]);lastMin=minZoom();}
-addEventListener('resize',()=>{const mz=minZoom();if(zoom<mz||Math.abs(zoom-lastMin)<.02)zoom=mz;lastMin=mz;clampCam();mouseWorld();turnNote();   /* (it was showing the whole map: it still does) */
+addEventListener('resize',()=>{const mz=minZoom();if(zoom<mz||Math.abs(zoom-lastMin)<.02)zoom=mz;lastMin=mz;clampCam();mouseWorld();   /* (it was showing the whole map: it still does) */
   clearTimeout(fitT);fitT=setTimeout(fitNow,90);});   /* a turn sends several of these in a row: the map is fitted once they stop */
 
 /* ---- taps that count. A finger is wide: a tap that lands in the gap beside a button, or slides a little off it, means that button. The browser only clicks when both ends of the tap are exactly on it, so where it did not click, the nearest button is clicked here ---- */
@@ -8066,7 +8062,7 @@ function setPerf(v){MOBV.perf=!!v;MOBV.dpr=v?1.5:2;try{localStorage.setItem('flo
   l.innerHTML='<span class="si">'+ICO.svg(ICO.SI.setPerf,20)+'</span><span class="st"><b>Phone performance mode</b><small>Keeps the game smooth on a phone: a slightly softer picture, and fewer sparks and splashes. Switch it off on a fast phone or a tablet. (Liquid has no limit: a lot of it will slow the game down)</small></span><input type="checkbox" id="setPerf"><i class="sw"></i>';
   g.insertBefore(l,g.firstChild);$('setPerf').checked=MOBV.perf;$('setPerf').onchange=e=>setPerf(e.target.checked);}
 
-/* ---- the start card, and the turn-your-phone note ---- */
+/* ---- the start card ---- (a note used to ask upright players to turn the phone; upright works as well now, and the user had it removed) */
 {const ul=document.querySelector('#help .card ul'),p=document.querySelector('#help .card p');if(p)p.textContent='A ragdoll sandbox for your phone. Drop characters in, give them a mode, then mess with them.';
   if(ul)ul.innerHTML='<li><b>One finger</b> uses what is in your hand. <b>Two fingers</b> zoom and move the view.</li>'+
     '<li><b>'+HI('people')+' Characters</b>: tap one to drop it in. <b>'+HI('modes')+' Modes</b>: make them walk, fight, dance, or <b>Possess</b> one and drive it yourself.</li>'+
@@ -8074,9 +8070,6 @@ function setPerf(v){MOBV.perf=!!v;MOBV.dpr=v?1.5:2;try{localStorage.setItem('flo
     '<li>Tap the small health card for everything about a dummy.</li>'+
     '<li><b>⇄ Alt</b> shows up for tools with a second job, such as soaking liquid back up.</li>';}
 {const ul=document.querySelector('#help .card ul'),bs=$('bStart');if(ul&&bs){ul.parentNode.insertBefore(bs,ul);bs.style.margin='8px 0 6px';}}   /* Start sits above the list: on a phone held sideways the list runs off the bottom of the card */
-let turnHid=false;function turnNote(){$('mTurn').classList.toggle('mhide',turnHid||MOBV.rot||W>=H||$('help').style.display!=='none');}
-$('mTurnHide').onclick=()=>{turnHid=true;turnNote();};$('bStart').addEventListener('click',()=>setTimeout(turnNote,50));
-$('bStart').addEventListener('click',()=>setTimeout(()=>{turnHid=true;turnNote();},8000));   /* the note goes away by itself after a while */
 {const g=document.querySelector('#settings .sgroup'),row=(id,ic,t,d,b,f)=>{const r=document.createElement('div');r.className='srow';r.id=id;r.style.cursor='default';r.innerHTML='<span class="si">'+MI(ic)+'</span><span class="st"><b>'+t+'</b><small>'+d+'</small></span><button class="tb" type="button">'+b+'</button>';r.querySelector('button').onclick=f;g.insertBefore(r,g.firstChild);};
   if(bFull.isConnected)row('mFullRow','full','Full screen','Hides the address bar','Go',()=>{showSettings(false);bFull.onclick();});
   row('mHelpRow','people','How to play','The start card again','Show',()=>{showSettings(false);$('help').style.display='flex';});}   /* (both had a button in the top bar; upright there is no room for them) */
@@ -8084,7 +8077,6 @@ $('bStart').addEventListener('click',()=>setTimeout(()=>{turnHid=true;turnNote()
 function setSideLock(v){MOBV.lock=!!v;try{localStorage.setItem('flopworksM.sidelock',v?'1':'0');}catch(e){}$('setSide').checked=MOBV.lock;window.dispatchEvent(new Event('resize'));
   if(!v)$('info').classList.remove('on');
   if(v)setInfo(MOBV.rot?'<b>Sideways lock is on.</b> Hold the phone sideways with its top to the left. Switch it off in '+ICO.svg(ICO.U.gear,15,true)+' Settings.':'<b>Sideways lock is on.</b> It turns the game whenever the screen is upright.');}
-$('mTurnLock').onclick=()=>{audioKick();setSideLock(true);};
 {const g=document.querySelector('#settings .sgroup'),l=document.createElement('label');l.className='srow';
   l.innerHTML='<span class="si">'+ICO.svg(ICO.SI.setSide,20)+'</span><span class="st"><b>Sideways lock</b><small>Keeps the game sideways even when the screen is upright. For a phone with its rotation lock on (an iPhone only locks upright): hold it sideways with its top to the left</small></span><input type="checkbox" id="setSide"><i class="sw"></i>';
   g.insertBefore(l,g.firstChild);$('setSide').checked=MOBV.lock;$('setSide').onchange=e=>setSideLock(e.target.checked);}
@@ -8117,7 +8109,7 @@ addEventListener('contextmenu',e=>{if(e.target===cv||(e.target.closest&&e.target
     const sg=document.querySelector('#settings .sgroup');if(sg){const row=document.createElement('div');row.className='srow';row.id='mInstallRow';row.style.cursor='default';row.innerHTML='<span class="si">'+ICN.phone+'</span><span class="st"><b>Get the app</b><small>Flopworks on your home screen: full screen, works offline</small></span><button class="tb" type="button">Install</button>';row.querySelector('button').onclick=get;sg.insertBefore(row,sg.firstChild);els.push(row);}}
   window.__mInstall={get,sheet,steps};}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});   // offline copy (only on the real site)
-place();syncCur();syncModeUI();turnNote();window.MOBREADY=true;   /* the game and the touch layer both got all the way here: no start-up error box */
+place();syncCur();syncModeUI();window.MOBREADY=true;   /* the game and the touch layer both got all the way here: no start-up error box */
 window.__flopMobile={closeUp,settle,nearBtn,get hold(){return hold;},get zTo(){return zTo;},get quick(){return qs;},setSideLock,fitNow,worldResize,wantWorld,get dirty(){return dirty;},drawer,anyOpen,setAlt,setPerf,stickSet,stickEnd,touches,get gest(){return gest;}};
 })();
 </script>
