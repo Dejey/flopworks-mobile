@@ -5734,18 +5734,30 @@ function holeAdd(b,p,x,y,ux,uy,dmg){if(b.kind!=='ragdoll')return;const T=b.holes
   if(near&&(nd<(near.r+h.r)*.55*b.sc||T.length>=HOLEMAX)){near.r=Math.min(3,Math.sqrt(near.r*near.r+h.r*h.r*.25));return;}if(T.length<HOLEMAX)T.push(h);}
 function holeHeal(b,p){if(b.holes)b.holes=b.holes.filter(h=>h.s?(h.t<.5?h.s.p:h.s.q)!==p:h.p?h.p!==p:p!==b.pts[HEAD]);}   /* a bandage on a joint covers the holes on its side of the bones that meet there */
 function holeSplit(b,s,t,L,s1,s2){if(!b.holes)return;const a=t*L-1,z=t*L+1;for(const h of b.holes)if(h.s===s){const d=h.t*L;if(d<t*L){h.s=s1;h.t=clamp(d/Math.max(1,a),.05,.95);}else{h.s=s2;h.t=clamp((d-z)/Math.max(1,L-z),.05,.95);}}}   /* a limb sliced in two: each piece keeps its own */
+/* the look of a hole (the user asked for the game's own style, and for the inside to match their flesh): flat shapes with a torn edge, in the colours cutLook gives a cut-open part, so every character shows its own flesh. lip: the skin or cloth torn open round it, meat: the flesh, lit: its lower edge catching the light, deep: how far in it goes, run: what trickles out (none: nothing in there to bleed) */
+const HOLELK=new Map();
+function holeLook(b,h,on){const root=h.s?stickRoot(b,h.s):h.p?FAL:SN,sk=h.sk||isSkel(b),P=b.pts,out=sk?'':h.p&&(on===P[FL]||on===P[FR])?b.pal.shoe:limbCol(b,root,{}),K=out+'|'+(sk?1:0)+b.cid+(b.C.base||'')+(b.C.fluidCol||'')+(canBleed(b)?1:0);let L=HOLELK.get(K);if(L)return L;
+  const c=cutLook(b,sk?{skel:true}:{},root),D=(x,k)=>mixHex(x,'#000000',k),W=(x,k)=>mixHex(x,'#ffffff',k);
+  if(c.kind==='metal')L={lip:'#dbe3ee',meat:c.out,lit:c.core,deep:'#12161d',run:b.C.fluidCol||null};
+  else if(c.kind==='bone')L={lip:c.pore,meat:D(c.pore,.28),lit:c.core,deep:'#3a3226',crack:'#6b5f49',run:null};
+  else if(c.kind==='flesh')L={lip:D(out,.4),meat:c.meat,lit:W(c.meat,.32),deep:D(b.C.fluidCol||'#b3202c',.72),run:D(b.C.fluidCol||'#b3202c',.1)};
+  else L={lip:D(out,.3),meat:D(out,.14),lit:W(out,.35),deep:D(out,.62),run:null};
+  if(HOLELK.size>300)HOLELK.clear();HOLELK.set(K,L);return L;}
+/* a round shape with a torn edge: z picks how it is torn, so each hole keeps its own; e: how ragged */
+function tornBlob(g,x,y,r,z,e){const n=7,X=[],Y=[];for(let i=0;i<n;i++){const a=z+i*6.2832/n,q=r*(1+e*Math.sin(z*5+i*2.6));X.push(x+Math.cos(a)*q);Y.push(y+Math.sin(a)*q);}
+  g.beginPath();g.moveTo((X[n-1]+X[0])/2,(Y[n-1]+Y[0])/2);for(let i=0;i<n;i++){const j=(i+1)%n;g.quadraticCurveTo(X[i],Y[i],(X[i]+X[j])/2,(Y[i]+Y[j])/2);}g.closePath();g.fill();}
 /* on: the bone, the hand or foot, or the head */
-function drawHoles(g,b,on){const T=b.holes,k=b.sc*Math.min(1.25,b.C.scale||1),hd=b.pts[HEAD],f=turnOn&&b.fs!==undefined?b.fs:b.facing,SKB=isSkel(b),bleeds=canBleed(b)&&!SKB,CC=cutCol(b),RB=b.cid==='bolt'||b.C.base==='bolt',dn=upDir();
+function drawHoles(g,b,on){const T=b.holes,k=b.sc*Math.min(1.25,b.C.scale||1),hd=b.pts[HEAD],f=turnOn&&b.fs!==undefined?b.fs:b.facing,dn=upDir()||1;
   for(const h of T){if((h.s||h.p||hd)!==on)continue;let x,y;
     if(h.s){if(!!on.skel!==h.sk)continue;const ex=on.q.rx-on.p.rx,ey=on.q.ry-on.p.ry,L=hyp(ex,ey)||1,o=h.o*f*on.w*(h.sk?.4:1);x=on.p.rx+ex*h.t-ey/L*o;y=on.p.ry+ey*h.t+ex/L*o;}
     else if(h.p){const P=b.pts,q=on===P[HL]?P[EL]:on===P[HR]?P[ER]:on===P[FL]?P[KL]:P[KR],a=h.a+Math.atan2(on.ry-q.ry,on.rx-q.rx);x=on.rx+Math.cos(a)*h.o*on.r;y=on.ry+Math.sin(a)*h.o*on.r;}
     else{if(!!b.sticks[SN].skel!==h.sk)continue;const lx=h.x*f*on.r,ly=h.y*on.r,co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);if(on.cuts&&on.cuts.some(c=>c.nx*lx+c.ny*ly>c.d-1))continue;x=on.rx+lx*co-ly*si;y=on.ry+lx*si+ly*co;}
-    const r=h.r*k,bone=SKB||h.sk,A0=g.globalAlpha;
-    if(RB){g.fillStyle='#aeb9c9';g.beginPath();g.arc(x,y,r*1.45,0,6.3);g.fill();g.fillStyle='#12161d';g.beginPath();g.arc(x,y,r*.95,0,6.3);g.fill();continue;}   /* a robot: a punched hole with a bright bent rim */
-    if(bone){g.strokeStyle='#5a4f3c';g.lineWidth=.8*k;g.lineCap='round';g.beginPath();for(let j=0;j<3;j++){const a=h.z+j*2.2;g.moveTo(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8);g.lineTo(x+Math.cos(a+.25)*r*2.1,y+Math.sin(a+.25)*r*2.1);}g.stroke();g.fillStyle='#3a3226';g.beginPath();g.arc(x,y,r*.9,0,6.3);g.fill();continue;}   /* bone: a chip with cracks round it */
-    if(bleeds){const l=r*(1.2+2.6*clamp((frame-h.t0)/150,0,1))*(.75+.25*Math.sin(h.z*7));g.globalAlpha=A0*.85;g.strokeStyle=CC;g.lineWidth=r*.8;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x,y+l*dn);g.stroke();g.globalAlpha=A0;}   /* the trickle runs down, whichever way the part is turned */
-    g.fillStyle='rgba(38,6,10,.6)';g.beginPath();g.ellipse(x,y,r*1.95,r*1.75,h.z,0,6.3);g.fill();   /* a dark edge round it, or a hole on a bloody shirt cannot be seen (red on red) */
-    g.fillStyle=CC;g.beginPath();g.ellipse(x,y,r*1.5,r*1.35,h.z,0,6.3);g.fill();g.fillStyle='#14080b';g.beginPath();g.arc(x,y,r*.85,0,6.3);g.fill();}}
+    const r=h.r*k,L=holeLook(b,h,on);
+    if(L.crack){g.strokeStyle=L.crack;g.lineWidth=.8*k;g.lineCap='round';g.beginPath();for(let j=0;j<3;j++){const a=h.z+j*2.2;g.moveTo(x+Math.cos(a)*r*1.2,y+Math.sin(a)*r*1.2);g.lineTo(x+Math.cos(a+.25)*r*2.5,y+Math.sin(a+.25)*r*2.5);}g.stroke();}   /* bone: cracks run out from it */
+    if(L.run){const l=r*(1.6+2.7*clamp((frame-h.t0)/150,0,1))*(.8+.2*Math.sin(h.z*7)),w=r*.42,sx=x+r*.25*Math.sin(h.z*3);g.fillStyle=L.run;g.beginPath();g.moveTo(sx-w*1.5,y);g.quadraticCurveTo(sx-w*.7,y+l*.5*dn,sx-w,y+l*dn);g.arc(sx,y+l*dn,w,PI,0,dn>0);g.quadraticCurveTo(sx+w*.7,y+l*.5*dn,sx+w*1.5,y);g.closePath();g.fill();}   /* a trickle with a drop at its end; it runs down, whichever way the part is turned */
+    g.fillStyle=L.lip;tornBlob(g,x,y,r*2.1,h.z,.13);g.fillStyle=L.meat;tornBlob(g,x,y,r*1.75,h.z+1.3,.1);
+    g.strokeStyle=L.lit;g.lineWidth=r*.4;g.lineCap='round';g.beginPath();g.arc(x,y,r*1.22,.4,2);g.stroke();
+    g.fillStyle=L.deep;tornBlob(g,x-r*.08,y-r*.14,r*.82,h.z+2.1,.14);}}
 function bulletHit(bl,b,p){
   const ux=bl.vx/bl.sp,uy=bl.vy/bl.sp,x=bl.x,y=bl.y;
   if(b.kind==='balloon'){popBalloon(b);return;}
