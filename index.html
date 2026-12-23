@@ -392,6 +392,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
   <h4>Ragdolls</h4>
   <div class="sgroup">
     <label class="srow"><span class="si">💬</span><span class="st"><b>Socializing</b><small>They wave, chat, laugh and high-five each other</small></span><input type="checkbox" id="setSoc" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si">💭</span><span class="st"><b>Thoughts</b><small>Now and then a little cloud shows what a dummy is thinking: about itself, whoever is near, or what just happened. Nobody else can hear it</small></span><input type="checkbox" id="setThink" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🩹</span><span class="st"><b>First aid</b><small>Dummies bandage wounds, try in vain to revive the dead, then call an ambulance. Never for someone they hurt themselves, but Spike does call one if his spikes kill someone</small></span><input type="checkbox" id="setAid" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🤳</span><span class="st"><b>Influencers film</b><small>Influencers film the hurt and the helpers instead of helping; their phone screens show top left</small></span><input type="checkbox" id="setFilm" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👮</span><span class="st"><b>Police arrest</b><small>Custom characters with the Police officer role taser and handcuff anyone they see starting a fight</small></span><input type="checkbox" id="setArrest" checked><i class="sw"></i></label>
@@ -2470,7 +2471,7 @@ const ZREACT={
    {v} becomes the name of whoever it is about. Where a character has no line of its own for a moment, the usual ones are used. */
 const MKGROUPS=['Meeting and chatting','Fighting','Things that happen to it','Things it sees','Helping','Dancing and filming'];
 const MKLINES=[
-  ['arrive','Arriving','Here I am!',0],['hello','Saying hello','Hi {v}! / Hey there',0],['chat','Chatting','Nice day, {v}.',0],['bye','Saying goodbye','See you, {v}!',0],['idle','Thinking aloud','Hmm…',0],
+  ['arrive','Arriving','Here I am!',0],['hello','Saying hello','Hi {v}! / Hey there',0],['chat','Chatting','Nice day, {v}.',0],['bye','Saying goodbye','See you, {v}!',0],['idle','Thinking aloud','Hmm…',0],['think','Private thoughts (in a cloud)','What is for lunch? / I miss my bed.',0],
   ['concern','Concerned about someone hurt','Whoa, {v}, are you okay?!',0],['carebye','Goodbye to someone hurt','Take care of yourself, {v}!',0],['hurt','Asked about its own bruises','I have been better.',0],
   ['five','High five','High five!',0],['laugh','Laughing','Haha!',0],['thanks','Thanking a helper','You are a lifesaver, {v}.',0],
   ['love','To the one it loves','I missed you!',0],['grief','The one it loves is killed','No… not you!',0],['hug','Hugging the one it loves','Come here, you.',0],['gift','Giving its love a flower','For you, {v}.',0],['jealous','Its love chats with someone else','Who is THAT, {v}?',0],['enemy','Spotting its enemy','You again!',0],['defend','A friend is attacked','Leave {v} alone!',0],
@@ -2496,6 +2497,7 @@ function linesOf(o){if(!o)return null;const r={};let k=0;for(const id in o){cons
 function customLine(b,cat,name){const L=cat&&b.C.lines&&b.C.lines[cat];return L&&L.length?pick(L).split('{v}').join(name||'them'):null;}   /* (a custom that is a zombie keeps the lines written for it) */
 function reactLine(b,key,name){const c=REACTCAT[key];if(!c||!b.C.lines)return null;for(const k of c.split('|')){const l=customLine(b,k,name);if(l)return l;}return null;}
 function react(b,key,name,force){
+  if(b.thought&&reactOn&&!(b.frozen>0)&&!(b.sleep>0)&&b!==possessed){b.thought=null;b.reactCd=0;}   /* something happened: the thought is gone */
   if(!reactOn||b.kind!=='ragdoll'||b.dead||b.frozen>0||b.sleep>0||b===possessed||(b.reactCd>0&&!(force&&b.reactCd<70)))return false;
   if(b.zombie&&ZREACT[key])bubble(b,pick(ZREACT[key]).split('{v}').join(name||'them'),105,true);
   else bubble(b,reactLine(b,key,name)||(b.C.mean&&MEANREACT[key]?pick(MEANREACT[key]).split('{v}').join(name||'them'):pick(REACT[key]).replace('{v}',name||'them')),100);   // (a mean one gloats)
@@ -2759,6 +2761,107 @@ function bubble(b,t,life,raw){if(typeof t==='string'&&t[0]==='<')raw=true;   /* 
  if(b.kind==='ragdoll'&&!b.pts[HEAD].att)return;   /* nothing to speak with */
  if(b.C&&b.C.mean&&!b.zombie&&!raw&&typeof t==='string')t=meanSpeak(t);   // a mean one says nothing that is not mean
  if(b.zombie&&!raw&&!(b.C&&b.C.custom))t=zombieSpeak(t);b.bubble={t,life:life||95};}   /* (and says them plainly: only the stock characters turn to groaning) */
+/* ---- thoughts (the user: "make it so dummys can think thoughts") ----
+   Now and then a dummy thinks something: a little cloud with a trail of dots, never heard by anyone, so nobody answers and its face and its talking are left alone.
+   What it thinks goes by what is happening to it, who or what is close by, where it is, and who it is; often it is not quite what it would say out loud. Speech always goes first. b.thought: {t,life,max}. */
+let thinkOn=true;
+function setThinkOn(v){thinkOn=v;$('setThink').checked=v;if(!v)for(const b of bodies)b.thought=null;try{localStorage.setItem('flopworksM.think',v?'1':'0');}catch(e){}}
+const THINK={
+ any:['Did I leave the oven on?','What is behind the wall?','I wonder what is for lunch.','Do I have bones? Let me not check.','I should drink more water.','Who keeps putting crates here?','If I fall, do I make a sound?','I had a plan. What was my plan?','Left foot, right foot. Easy.','Is this my good side?','What if the floor is only pretending?','I think I forgot something.','Why am I here? No, really.','I would like a chair.','Today I will not get thrown. Probably.','Where do we go after a reset?','I could learn to juggle.','Is anyone else hearing music?','What was that word again?','One day I will see the sky.','My hands feel very round today.','Do not trip. Do not trip.'],
+ me:{
+  bob:['I hope everyone is having a nice day.','Everybody is so nice here.','I should tell somebody they look great.','I hope Billy is okay.','Somebody might need a hand. I have two.','Be kind. Stay loose.'],
+  redbob:['I like Bob a lot. Never telling him.','Am I really faster? Yes. Obviously.','Best not to mention I fell over too.','What would Bob do? The opposite. Mostly.','That comeback would have been perfect.'],
+  brick:['Nobody can know I like kittens.','I could really use a hug. NO. No hugs.','Was that too mean? …Nah.','My feet hurt. Tell no one.','I miss my mum.','Look tough. Look tough.'],
+  noodle:['Which knee is this one?','I hope I do not get tangled again.','Are my arms longer today?','I could reach that from here.'],
+  bolt:['01001000 01101001.','Error: feelings not found. …Found one.','Do robots get birthdays?','Updating thoughts… 42 percent.','Did somebody say magnet?','Counting dust. 4,812. 4,813.'],
+  shade:['They cannot see me. They can? Oh.','Silent. Deadly. Hungry.','I practise that pose every night.','A true ninja needs no snack. I need a snack.'],
+  puff:['Stay away from pointy things.','What if I sneeze?','Do not float off. Do not float off.','Is that a needle? No. Good.'],
+  bones:['I feel it in my bones.','I used to have such nice hair.','Did I lose a rib somewhere?','Dogs. Why did it have to be dogs.','Where does the food go when I eat?'],
+  jelly:['Wobble wobble wobble.','Am I a solid today?','What flavour am I?','Something is stuck in me. It is a crumb.'],
+  zed:['Please do not run away.','I only wanted to say hi.','Brains are overrated. I like soup.','Bones gets me.','Is it my smell?'],
+  frost:['Is it me, or is it getting warmer?','My nose itches. It is a carrot.','Think cold thoughts.','I dream of snow.','Drip. Oh no. Was that me?'],
+  ember:['Do not touch the curtains.','I only wanted a cold drink. Once.','Everybody looks so… flammable.','Rain clouds. Not today.'],
+  spike:['I just want one hug.','Nobody ever sits next to me.','I should bloom this year.','Please do not lean on me.','I am soft on the inside.'],
+  boo:['I went through all that for a wall.','Do I still pay rent if I am a ghost?','Sheets are itchy.','Booo… no, more feeling. BOOO.','I miss sandwiches.'],
+  medic:['Broccoli time soon.','Somebody is slouching. I can feel it.','Did I pack enough bandages?','Everyone looks a bit pale.','Eight glasses of water. I am on six.'],
+  chef:['Needs more salt. Everything does.','What goes well with acid? Nothing.','Tonight: soup. Tomorrow: soup.','Somebody here has not eaten. I know it.'],
+  mechanic:['That squeak. Where is that squeak?','Did I tighten Bolt\'s left knee?','I had one bolt left over. Oh no.','I could build that better.'],
+  dj:['Boots and cats and boots and cats.','That footstep was in B flat.','What if the drop… never drops?','Untz untz untz.'],
+  cop:['Everyone is a suspect.','I left my doughnut in the car.','Nobody has done a crime for nine seconds.','That crate looks suspicious.'],
+  chief:['I smell smoke. No, that is toast.','Where is the nearest exit?','Check the hose. Check it again.','I hope the cat is still down from the tree.'],
+  human:['I should have taken the office job.','Everybody here is made of foam except me.','I have rent due on Monday.','Is this in my contract?','Mum thinks I work in a bank.'],
+  astro:['I can see my house. No, I cannot.','Did I lock the spaceship?','It is so loud down here.','One small step. And another one.','I hope nobody asks how I go to the toilet.']},
+ mean:['Everyone here is annoying.','I could win any argument.','Look at them all. Amateurs.','Do not smile. Do NOT smile.','I am surrounded by fools.'],
+ sleep:['…five more minutes…','…flying… over the wall…','…so many pizzas…','…no, you are a crate…','…catch the ball, Bob…','…a floor made of pillows…'],
+ frozen:['C-c-cold.','I can still think. Just not move.','Somebody bring a hairdryer.','So this is what fish fingers feel like.'],
+ possessed:['Who is moving my legs?!','I did not do that. I did NOT do that.','Hello? Who is in here?','Can I have my arms back?'],
+ zombie:['Brains… or pizza?','Why does everybody run?','So… hungry…','Was I always this green?','Must… nibble…','I used to like salad.'],
+ cuffed:['I can explain.','I want a lawyer.','My nose itches. Of course it does.','Worth it.'],
+ held:['Please put me down gently.','Do not look down.','I am not a toy. Am I?','Think light thoughts.'],
+ low:['Walk it off. Walk it off.','I do not feel so good.','I need a lie down.','Is that supposed to bend that way?','One more hit and I am done.'],
+ hurt:['That is going to leave a mark.','Ow. Ow. Ow.','I felt that in my stuffing.','Act like it did not hurt.'],
+ bruise:['That bruise looks like a cloud.','What a colour. Purple really is not me.','Do not poke the bruise. …Ow.'],
+ thorn:['There is something sharp in me.','Pull it out fast or slow?','I touched the cactus. Why did I touch the cactus?'],
+ fear:['Do not look at me. Do not look at me.','Just act like a crate.','I want to go home.','Where is the way out?','Stay calm. Stay CALM.'],
+ fearV:['Please do not let {v} see me.','Far away from {v}. Very far.'],
+ sad:['I should have been faster.','It is too quiet now.','Did I do enough?'],sadV:['I miss {v}.','{v} still owed me a joke.','Why {v}? Why not a crate?'],
+ shaken:['I keep seeing it.','Breathe in. Breathe out.','I will not sleep tonight.','Do not think about it. Do not think about it.'],
+ fight:['Left. Right. Duck.','Aim for the crate. I mean the face.','Why did I start this?','Look big. Look scary.','I should have stretched.'],fightV:['{v} is tougher than I thought.','{v} left the chin open.','You are going down, {v}.'],
+ help:['Come on… come on…','Please wake up.','Count the pushes. One, two…','Do not panic. Do not panic.'],aid:['Left over right, then under.','Is this how the wrapping goes?','Hold still. Hold still.'],
+ dance:['I hope nobody is watching. …Is anybody watching?','Step, step, spin. Do not fall.','I am the best one here.','What do I do with my hands?','One, two, three, four.'],
+ run:['Why am I running?','No stopping now.','I forgot to stretch.','Is somebody behind me?'],
+ fat:['Worth every burger.','I regret one pizza. Not the others.','My belly arrived before me.'],
+ wet:['My socks are soaked.','Drip. Drip. Drip.','I need a towel.'],
+ lava:['The floor really is lava.','Do not slip. Do not slip.','That does not look like orange juice.'],
+ near:['{v} seems nice.','What was that one\'s name? {v}?','Should I wave at {v}?','Do not make it weird. Say hi to {v}.','I wonder what {v} is thinking.','Is {v} looking at me?','{v} has good posture.','Say something clever. Say something clever.'],
+ pal:['I am glad {v} is here.','{v} is my favourite. Do not tell.','{v} would carry me out. I think.','Best day. {v} is here.'],
+ nearMe:['That one looks a lot like me.','Is that a mirror?','Which one of us is the copy?'],
+ nearMean:['Do not look {v} in the eye.','{v} looks grumpy. Keep walking.','Why is {v} always so angry?'],
+ byMean:['{v} looks easy to push over.','What is {v} staring at?','I could throw {v} over that wall.','{v} is all right. I will never say so.'],
+ nearDead:['{v} is only resting. Right?','Somebody should do something.','That could have been me.'],
+ nearHurt:['{v} does not look so good.','Ouch. Poor {v}.','Should I help {v}?'],
+ who:{spike:['Do not hug {v}. Do not hug {v}.','So many thorns. Two steps back.'],zed:['He is friendly. He is friendly. He is friendly.','He smells like old socks.'],medic:['Please, no more broccoli.','Stand up straight. {v} is looking.'],chef:['Something smells delicious.','Is it lunchtime yet, {v}?'],cop:['Act natural.','I did nothing wrong. Did I?'],dj:['I cannot stop tapping my foot.'],boo:['I can see right through {v}.'],puff:['Do not poke {v}. Do not poke {v}.'],ember:['Nice and warm over here.','My eyebrows. My poor eyebrows.'],frost:['Brrr. It is chilly next to {v}.'],bob:['{v} is so nice. Suspiciously nice.'],bolt:['Where is the off switch?','Does {v} dream?'],bones:['Somebody give {v} a sandwich.'],jelly:['I want to poke {v}.'],noodle:['How long are those ARMS?'],shade:['Was {v} there a second ago?'],astro:['Can {v} hear me in there?']},
+ thing:{mine:['Is that a mine? That is a mine.','Do not step there.'],bomb:['Why is it ticking?','That is a bomb. Okay. That is a bomb.'],saw:['That is a very fast circle.','Keep all fingers close.'],crate:['I wonder what is in that crate.','I could fit in there.'],ball:['Kick it? Do not kick it. Kick it.'],balloon:['I want the balloon.','Would it carry me?'],turret:['Is that thing looking at me?'],pizza:['Pizza. Pizza. Pizza.','Nobody is watching the pizza…'],burger:['That food has my name on it.'],spikes:['Pointy floor. Bad floor.'],tesla:['My hair is standing up.'],trap:['That is cheese. No. It is a trap.'],peel:['Somebody will slip on that. Not me.'],press:['I will not stand under that.'],belt:['The floor is moving. Is it me?']},
+ map:{party:['This song again?','I should have worn better shoes.'],prison:['How many days is it now?','I could dig. With what?','I am innocent. Mostly.'],hospital:['It smells of soap in here.','I only came for a plaster.'],play:['I am not too old for the slide.','First on the swings!'],city:['Rent must be terrible here.','Where did I park?'],volcano:['Why would anyone live here?','Is the ground… humming?'],water:['Did I wait an hour after lunch?','No running by the pool.'],towers:['Do not look down.','That is a long way to fall.'],moon:['I feel light.','Is the moon really cheese?'],gauntlet:['Who designed this place?!','One step at a time.'],empty:['It is very quiet in here.','Echo? …Echo?'],lab:['Are those scientists taking notes?','What are they testing?']}};
+/* what goes through its head right now: something urgent if there is something urgent, or else a pick between who it is, who is near, what is near and where it is */
+function thoughtFor(b){const T=THINK,L=[],h=b.pts[HIP],own=b.C.lines&&b.C.lines.think,V=(a,o)=>a.map(s=>s.split('{v}').join(o?o.C.name:'them')),mean=!!b.C.mean,stock=b.zombie&&b.cid!=='zed'&&!b.C.custom;
+  if(b.sleep>0)return pick(T.sleep);if(b.frozen>0)return pick(T.frozen);if(b===possessed)return pick(T.possessed);if(stock)return pick(T.zombie);if(b.cuffT>frame)return pick(T.cuffed);if(b.held)return pick(T.held);
+  if(b.cpr&&b.cpr.t>0)return pick(T.help);if(b.aid)return pick(T.aid);
+  if(b.fearOf)return pick(b.fearOf.C&&!b.fearZ?T.fear.concat(V(T.fearV,b.fearOf)):T.fear);
+  if(b.mode==='fight'||b.grudge)return pick(b.grudge&&b.grudge.C?T.fight.concat(V(T.fightV,b.grudge)):T.fight);
+  if(b.sadT>0&&b.sadFor&&b.sadFor.C)return pick(T.sad.concat(V(T.sadV,b.sadFor)));if((b.trauma||0)>.45)return pick(T.shaken);
+  const add=(a,w)=>{if(a&&a.length)L.push([a,w]);};
+  if(own)add(V(own,null),7);else{const q=!b.C.custom&&T.me[b.cid];if(q)add(q,4);else if(mean)add(T.mean,3);if(!q||!mean)add(T.any,2.5);}
+  if(b.thorns&&b.thorns.length)add(T.thorn,8);if(b.hp<b.maxHp*.35)add(T.low,9);else if(b.hurtShow>0)add(T.hurt,6);else if(eyeSore(b))add(T.bruise,3);
+  if(b.mode==='dance')add(T.dance,4);if(b.mode==='run')add(T.run,4);if(b.fat>=2)add(T.fat,3);if(b.wet>.4&&b.cid!=='jelly')add(T.wet,2);
+  if(T.map[curMap])add(T.map[curMap],1.2);
+  {const k=((h.x-XL)/40)|0;for(let i=-2;i<=2;i++)if(hazBins[k+i]>=1){add(T.lava,b.cid==='ember'?0:7);break;}}
+  let o=null,bd=200,d1=null,dd=230;
+  for(const q of bodies){if(q===b||q.remove)continue;const p=q.pts[q.kind==='ragdoll'?HIP:0];if(!p)continue;const d=Math.abs(p.x-h.x);if(d>230||Math.abs(p.y-h.y)>130)continue;
+    if(q.kind==='ragdoll'){if(potOn(q,'invis'))continue;if(q.dead){if(d<dd){dd=d;d1=q;}}else if(d<bd&&!(q.zombie&&q.cid!=='zed')){bd=d;o=q;}}
+    else if(d<170){const a=T.thing[q.kind];if(a&&!(q.kind==='ball'&&q.spiky))add(a,q.kind==='mine'||q.kind==='bomb'||q.kind==='saw'?7:1.5);}}
+  for(const G of gizmos)if(T.thing[G.type]&&Math.abs(G.x-h.x)<170&&Math.abs(G.y-h.y)<170)add(T.thing[G.type],(G.type==='pizza'||G.type==='burger')&&noFood(b)?0:2);
+  if(d1&&!mean)add(V(T.nearDead,d1),6);
+  if(o){if(mean)add(V(T.byMean,o),3);else if(o.cid===b.cid&&!b.C.custom)add(T.nearMe,4);else if(o.hp<o.maxHp*.5)add(V(T.nearHurt,o),5);else if(o.C.mean)add(V(T.nearMean,o),4);
+    else{if(oldPals(b,o)||metN(b,o)>=3||(RELN>0&&relGood(b,o)))add(V(T.pal,o),3.5);else add(V(T.near,o),2);if(!o.C.custom&&T.who[o.cid]&&!undeadPals(b,o))add(V(T.who[o.cid],o),2.5);}}
+  let s=0;for(const q of L)s+=q[1];if(!s)return null;let r=Math.random()*s;for(const q of L){r-=q[1];if(r<=0&&q[1]>0)return pick(q[0]);}return null;}
+function thoughtStep(b){const B=b.thought;if(B&&(--B.life<=0||b.dead||b.bubble||(b.out&&!(b.sleep>0))||b.burn>0||b.shock>0))b.thought=null;
+  if(b.thought&&(B.up===undefined||b.t%6===0)){const h=b.pts[HEAD],top=h.y-h.r;let up=0;for(const o of bodies)if(o!==b&&o.bubble&&o.kind==='ragdoll'&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-54;if(Math.abs(p.x-h.x)<170&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}B.upT=clamp(up,0,64);if(B.up===undefined)B.up=B.upT;}   /* the cloud floats up over whatever the others are saying */
+  if(b.thought)B.up+=(B.upT-B.up)*.08;
+  if(!thinkOn||b.dead||b.thought)return;if(b.thinkCd===undefined)b.thinkCd=rnd(200,900)|0;if(--b.thinkCd>0)return;b.thinkCd=8;
+  if(b.bubble||b.sayLater||b.soc.partner||(!(b.sleep>0)&&(b.react||b.out||b.tumble||b.stun>0))||b.shock>0||b.burn>0||b.swim||b.callT>0||!b.pts[HEAD].att||b.pts[HEAD].gone||b.mode==='limp')return;
+  const x=b.pts[HEAD].x,y=b.pts[HEAD].y;let n=0;for(const o of bodies)if(o!==b&&o.kind==='ragdoll'&&!o.remove&&!o.dead){const p=o.pts[HEAD];if(o.thought&&++n>=3)return;if(o.thought&&Math.abs(p.x-x)<180&&Math.abs(p.y-y)<110)return;}   /* three at a time at most, and never on top of one another */
+  let t=thoughtFor(b);if(t&&t===b.thinkLast)t=thoughtFor(b);if(!t||t===b.thinkLast)return;b.thinkLast=t;const m=130+t.length*2|0;b.thought={t,life:m,max:m};b.thinkCd=rnd(700,1500)|0;b.reactCd=Math.max(b.reactCd,m);}   /* (reactCd: its small talk waits until the thought is over; anything that really happens to it does not, see react) */
+/* the cloud: puffs all round a soft middle, two or three lines at most, and a trail of dots up from the head */
+function drawThought(g,b,hd,top){const B=b.thought,a=clamp(Math.min(B.life/14,(B.max-B.life+3)/12),0,1),fs='italic 600 11px system-ui';g.save();g.font=fs;
+  if(!B.L){const W=B.t.split(' '),k=B.t.length>52?3:B.t.length>22?2:1;let best=[B.t],bw=1e9;const cut=(from,left,acc)=>{if(left===1){const L=acc.concat(W.slice(from).join(' '));let w=0;for(const l of L)w=Math.max(w,g.measureText(l).width);if(w<bw){bw=w;best=L;}return;}for(let i=from+1;i<W.length;i++)cut(i,left-1,acc.concat(W.slice(from,i).join(' ')));};cut(0,Math.min(k,W.length),[]);B.L=best;B.w=0;for(const l of best)B.w=Math.max(B.w,g.measureText(l).width);}   /* the lines as even as they can be */
+  const n=B.L.length,w=B.w+10,h=n*13+3,s=.72+.28*a,cx=clamp(hd.rx+b.facing*16,XL+w/2+14,XR-w/2-14),up=B.up||0,cy=top-27-up-h/2+Math.sin(b.t*.05)*1.2,x0=cx-w/2,y0=cy-h/2,P=[];
+  const nx=Math.max(3,Math.round(w/15)),ny=Math.max(1,Math.round(h/13));for(let i=0;i<=nx;i++){const x=x0+w*i/nx,r=7+((i*5+n)%3)*1.3;P.push([x,y0+1,r],[x,y0+h-1,r-.8]);}for(let i=0;i<ny;i++){const y=y0+h*(i+.5)/ny;P.push([x0-3,y,8],[x0+w+3,y,8]);}
+  g.globalAlpha=a;const D=[],nd=3+Math.round(up/11);for(let i=0;i<nd;i++){const k=i/(nd-1);D.push([hd.rx+(cx-hd.rx)*(.15+.55*k),top-1-(13.5+up)*k,2+2.4*k]);}const age=B.max-B.life;
+  for(const [pass,col] of [[1.3,'#8ea2cf'],[0,'#eef3ff']]){g.fillStyle=col;D.forEach((q,i)=>{if(age<i*3)return;g.beginPath();g.arc(q[0],q[1],q[2]+pass,0,6.3);g.fill();});}
+  g.translate(cx,cy+h/2);g.scale(s,s);g.translate(-cx,-cy-h/2);
+  for(const [pass,col] of [[1.3,'#8ea2cf'],[0,'#eef3ff']]){g.fillStyle=col;g.beginPath();for(const q of P){g.moveTo(q[0]+q[2]+pass,q[1]);g.arc(q[0],q[1],q[2]+pass,0,6.3);}g.rect(x0,y0,w,h);g.fill();}
+  g.fillStyle='#34405f';g.textAlign='center';for(let i=0;i<n;i++)g.fillText(B.L[i],cx,y0+11.5+i*13);g.restore();g.textAlign='left';}
 function besideWall(b){const P=b.pts;for(const i of [HIP,KL,KR,FL,FR]){const p=P[i];if(p.x<XL+34||p.x>XR-34)return true;for(const w of walls){if(p.x<w.minx-40||p.x>w.maxx+40||p.y<w.miny-40||p.y>w.maxy+40)continue;if(distSeg(p.x,p.y,w.x1,w.y1,w.x2,w.y2)<w.hw+26)return true;}}return false;}
 function canSocial(o){return !(traumaOn&&o.trauma>.6)&&!o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
 /* Replies. A line that wants an answer leaves cv.pend = {r: the answers that fit it (or a function of the one answering), fun: whether a laugh or a high five can follow}. */
@@ -3069,8 +3172,8 @@ function socialThink(b,I,canWalk){
       else if(cv.act==='five'){I.arms='five';const on=o.pts[NECK],bn=b.pts[NECK];I.fx=(on.x+bn.x)/2;I.fy=Math.min(on.y,bn.y)-8;if(canWalk&&ad>want)I.mv=b.facing*.4*wk;}else if(cv.act==='laugh')I.laugh=true;else if(cv.speaker===b)I.arms='talk';else I.nod=true;}
     return true;
   }
-  if(S.cd<=0&&(frame+b.id)%12===0&&canSocial(b)){
-    const o2=nearestRag(b,x=>canSocial(x)&&!x.soc.partner&&x.soc.cd<=0&&x.fearOf!==b&&b.fearOf!==x&&((b.mode!=='zombie'&&x.mode!=='zombie')||(undeadPals(b,x)&&!(x.mode==='zombie'&&x.ai.prey)&&!(b.mode==='zombie'&&b.ai.prey))));
+  if(S.cd<=0&&(frame+b.id)%12===0&&!b.thought&&canSocial(b)){   /* (nobody starts a chat in the middle of a thought) */
+    const o2=nearestRag(b,x=>canSocial(x)&&!x.thought&&!x.soc.partner&&x.soc.cd<=0&&x.fearOf!==b&&b.fearOf!==x&&((b.mode!=='zombie'&&x.mode!=='zombie')||(undeadPals(b,x)&&!(x.mode==='zombie'&&x.ai.prey)&&!(b.mode==='zombie'&&b.ai.prey))));
     if(o2){const oh=o2.pts[HIP];if(Math.abs(oh.x-hip.x)<340&&Math.abs(oh.y-hip.y)<80){
       const cv={a:b,b:o2,phase:'greet',t:0,said:0,lines:3+((Math.random()*4)|0),speaker:null,act:null,actT:0,clap:false,walk:canWalk||isWalk(o2)||o2.mode==='zombie',rival:rivals(b,o2)};
       S.partner=o2;S.conv=cv;o2.soc.partner=b;o2.soc.conv=cv;chatNew(cv);b.facing=oh.x>=hip.x?1:-1;{const lv=bruiseLevel(o2);if(cv.rival)bubble(b,customLine(b,'trash',o2.C.name)||tline(TRASHHI,b,o2),105);else if(undeadPals(b,o2))bubble(b,palLine('hi',b,o2),105);else bubble(b,lv>.12?(customLine(b,'concern',o2.C.name)||careLine(b,o2,CONCERNHI,lv)):greetLine(b,o2,false),lv>.12?110:95);}return true;}}
@@ -3474,7 +3577,7 @@ function emberFlame(b){const hd=b.pts[HEAD],was=b.flame===undefined?1:b.flame,up
 function ragThink(b){
   b.demote=false;   /* Cops are never demoted any more (the user asked): one who hits another Cop first stays a Cop */if(b.pot)potionStep(b);if(b.xarm||potOn(b,'xarms'))xarmStep(b);if(b.regrowing)regrowStep(b);if(b.pot||b.pois>0)poisonTint(b);
   b.fs=b.fs===undefined?b.facing:Math.abs(b.facing-b.fs)<.03?b.facing:b.fs+(b.facing-b.fs)*.2;                            // which way it is facing, eased: -1 to 1 through 0 as it turns (used when Smooth turning is on)
-  const P=b.pts,C=b.C;b.t++;vitals(b);b.balloons=b.balloonN||0;b.balloonN=0;if(b.balloons>=5){if(!b.floatSaid&&!b.dead){b.floatSaid=true;react(b,'floating',null,true);}}else b.floatSaid=false;if(b.grip)gripCheck(b);if(b.reactCd>0)b.reactCd--;if(b.sayLater&&--b.sayLater.t<=0){if(!b.dead&&(b.balance>.5||b.sayLater.force)&&b!==possessed&&b.frozen<=0&&!(b.sleep>0)){bubble(b,b.sayLater.line,100);b.reactCd=Math.max(b.reactCd,60);}b.sayLater=null;}if(b.hitGuard>0)b.hitGuard--;if(b.bubble&&--b.bubble.life<=0)b.bubble=null;
+  const P=b.pts,C=b.C;b.t++;vitals(b);b.balloons=b.balloonN||0;b.balloonN=0;if(b.balloons>=5){if(!b.floatSaid&&!b.dead){b.floatSaid=true;react(b,'floating',null,true);}}else b.floatSaid=false;if(b.grip)gripCheck(b);if(b.reactCd>0)b.reactCd--;if(b.sayLater&&--b.sayLater.t<=0){if(!b.dead&&(b.balance>.5||b.sayLater.force)&&b!==possessed&&b.frozen<=0&&!(b.sleep>0)){bubble(b,b.sayLater.line,100);b.reactCd=Math.max(b.reactCd,60);}b.sayLater=null;}if(b.hitGuard>0)b.hitGuard--;if(b.bubble&&--b.bubble.life<=0)b.bubble=null;thoughtStep(b);
   if(b.fat>0)bellyStep(b);if(b.fat>0&&b.burn>0)fatBurn(b);
   if(b.shield>0)b.shield--;if(b.rubberT>0&&--b.rubberT<=0)b.bounce=b.C.bounce;
   if(b.hurt>0)b.hurt--;if(b.hurtShow>0)b.hurtShow--;if(b.jumpCd>0)b.jumpCd--;if(b.atkCd>0)b.atkCd--;if(b.spCd>0)b.spCd--;if(b.calm>0)b.calm--;
@@ -3491,7 +3594,7 @@ function ragThink(b){
   if(b.frozen>0){if(--b.frozen<=0)thaw(b);else iceStand(b);b.planted=false;return;}
   if(b.stillT>=frame){stillThink(b);return;}                                                       // caught in a Still Realm
   if(b.shock>0){b.shock--;for(const p of P)if(!p.pin){p.px+=rnd(-2.6,2.6);p.py+=rnd(-2.6,2.6);}b.balance=0;b.planted=false;b.atk=null;if(b.t%4===0){const p=pick(P);sparks(p.x,p.y,2,'#bfe6ff',3);}return;}
-  if(b.sleep>0){b.sleep--;b.stun=Math.max(b.stun,4);if(b.t%55===0){const hd=P[HEAD];say(hd.x+10,hd.y-22,'z Z z','#c9a0ff',13);}}
+  if(b.sleep>0){b.sleep--;b.stun=Math.max(b.stun,4);if(b.t%55===0&&!b.thought){const hd=P[HEAD];say(hd.x+10,hd.y-22,'z Z z','#c9a0ff',13);}}
   if(b.stun>0)b.stun--;
   if(b.held&&P[HIP].rs>9)tumbleStart(b);                                                          // swung around fast by the hand
   if(b.tumble){const slow=P[HIP].rs<1.5&&(b.held||P.some(p=>p.gr||p.hit||p.bump));b.tumbleT=slow?b.tumbleT+1:0;
@@ -6711,6 +6814,7 @@ function drawRagOverlay(g,b){
     if(b.hurtShow>0||b===selected){const w=34,x=hd.rx-w/2,y=top-4,f=clamp(b.hp/b.maxHp,0,1);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y-1,w+2,6);g.fillStyle=f>.5?'#5ae07a':f>.25?'#ffd24a':'#ff5a5a';g.fillRect(x,y,w*f,4);if(b.infect>0&&!b.zombie){g.fillStyle='#9be56a';g.fillRect(x,y+5,w*b.infect,2);}}
     if(b===possessed&&b.spCd>0){g.fillStyle='rgba(125,240,255,.8)';g.fillRect(hd.rx-17,top+3,34*(1-clamp(b.spCd/80,0,1)),2);}
   }
+  if(b.thought&&!b.dead&&!b.bubble)drawThought(g,b,hd,top);
   if(b.bubble&&!b.dead){const B=b.bubble;g.font='600 11px system-ui';const bic=typeof B.t==='string'&&B.t[0]==='<',w=bic?32:g.measureText(B.t).width+14,x=clamp(hd.rx-w/2,XL+4,XR-w-4),y=top-40;g.globalAlpha=Math.min(1,B.life/12);
     g.fillStyle='rgba(255,255,255,.95)';rr(g,x,y,w,19,8);g.fill();g.beginPath();g.moveTo(hd.rx-4,y+18);g.lineTo(hd.rx+4,y+18);g.lineTo(hd.rx,y+25);g.closePath();g.fill();
     g.fillStyle='#141a2c';g.textAlign='left';if(bic)icoDraw(g,B.t,x+w/2,y+15.8,17);else g.fillText(B.t,x+7,y+13.5);g.globalAlpha=1;}
@@ -7279,7 +7383,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setThinkOn(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')==='0')showVit=false; }catch(e){}
@@ -7336,6 +7440,8 @@ function buildUI(){
   $('setAid').onchange=e=>{setAidOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.aid')==='0')aidOn=false;}catch(e){}
   setAidOn(aidOn);
+  $('setThink').onchange=e=>{setThinkOn(e.target.checked);e.target.blur();};
+  try{thinkOn=localStorage.getItem('flopworksM.think')!=='0';}catch(e){}setThinkOn(thinkOn);
   $('setReact').onchange=e=>{setReactOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.react')==='0')reactOn=false;}catch(e){}
   setReactOn(reactOn);
@@ -7917,6 +8023,7 @@ const ICO=(()=>{
     setDefChar:man(9.6,5,'M8.4 15.2 V21.4 M10.8 15.2 V21.4')+p(star(18,7,3.6,1.5,5),YE),
     setSplat:p(star(11.6,11.6,9,5.2,8,.3),RD)+c(19,18.6,1.7,RD)+c(4.6,4.8,1.2,RD),
     setSoc:p('M4 4.6 H20 Q21.4 4.6 21.4 6 V14.6 Q21.4 16 20 16 H11 L6.2 20.2 V16 H4 Q2.6 16 2.6 14.6 V6 Q2.6 4.6 4 4.6Z',WH)+c(8,10.4,1.3,DK)+c(12,10.4,1.3,DK)+c(16,10.4,1.3,DK),
+    setThink:c(8,9.4,4.6,WH)+c(14,7.6,5,WH)+c(17.6,11.2,3.8,WH)+c(11.6,12,4.4,WH)+c(6.6,17.6,1.9,WH)+c(3.9,20.7,1.1,WH)+c(8.6,10,1.1,DK)+c(12.4,10,1.1,DK)+c(16.2,10,1.1,DK),
     setAid:g(-40,r(2.6,8.8,18.8,6.4,'#e8b98a',3.2)+r(8.8,8.8,6.4,6.4,'#f6dcc2')+c(10.8,10.8,.6,'#c98a5a')+c(13.2,10.8,.6,'#c98a5a')+c(10.8,13.2,.6,'#c98a5a')+c(13.2,13.2,.6,'#c98a5a')),
     setFilm:M.influencer,
     setArrest:p('M12 2.4 L20.2 5.8 V12 Q20.2 18.6 12 21.8 Q3.8 18.6 3.8 12 V5.8Z',BL)+p(star(12,11.6,4.6,2,5),YE),
@@ -7975,7 +8082,7 @@ setInfo('<b>'+icoInl(TOOLS.grab.icon)+' Grab</b> — drag a ragdoll around, or p
 requestAnimationFrame(loop);
 // test / debug hooks
 window.__flop={get bodies(){return bodies;},get links(){return links;},get walls(){return walls;},get fx(){return fx;},tick(n=1){for(let i=0;i<n;i++)step();render(1);},spawn:(id,x,y,m)=>makeRagdoll(id,x,y,m),setMode,applyMode,pickTool,select,mouse,keys,TOOLS,POWERS,CHARS,MODES,explode,boom,lightning,freeze,ignite,revive,scaleBody,makeCrate,makeBall,makeBomb,makeShot,makeBalloon,special,
-  press(c){pressed[c]=true;},bruiseLevel,setPaste,destroyPart,partHit,setGore,get stains(){return stains;},get parts(){return parts;},setRealFall,setTeam,sameTeam,splitTeams,TEAMS,setReactOn,witness,react,loadMap,MAPS,get map(){return curMap;},setZoom,get zoom(){return zoom;},get cam(){return[camX,camY];},camStep,setFlow,get flow(){return flow;},fluid:{add:fluidAdd,get n(){return LN;},get count(){return liqCount;},get X(){return LX;},get Y(){return LY;},get VX(){return LVX;},get VY(){return LVY;},get T(){return LTYPE;},get RHO(){return LRHO;},get cap(){return FMAX;},near:fluidCount,erase:fluidErase,freeze:fluidFreeze,block(t,x0,y0,nx,ny){for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)fluidAdd(t,x0+(i+(j&1)*.5)*FD0,y0+j*FD0*.866,0,0);}},get pads(){return pads;},get fans(){return fans;},get portals(){return portals;},makeSaw,makeMine,makeMeteor,setSocial,get quake(){return quake;},get raining(){return raining;},updateVitals,vitalsTarget,effectsOf,setShowVit,addPatch,get flames(){return flames;},get fires(){return fires;},get scorch(){return scorch;},stats:()=>({mayhem,kos,frame,n:bodies.length}),rags:()=>bodies.filter(b=>b.kind==='ragdoll')};
+  press(c){pressed[c]=true;},bruiseLevel,setPaste,destroyPart,partHit,setGore,get stains(){return stains;},get parts(){return parts;},setRealFall,setTeam,sameTeam,splitTeams,TEAMS,setReactOn,setThinkOn,thoughtFor,THINK,witness,react,loadMap,MAPS,get map(){return curMap;},setZoom,get zoom(){return zoom;},get cam(){return[camX,camY];},camStep,setFlow,get flow(){return flow;},fluid:{add:fluidAdd,get n(){return LN;},get count(){return liqCount;},get X(){return LX;},get Y(){return LY;},get VX(){return LVX;},get VY(){return LVY;},get T(){return LTYPE;},get RHO(){return LRHO;},get cap(){return FMAX;},near:fluidCount,erase:fluidErase,freeze:fluidFreeze,block(t,x0,y0,nx,ny){for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)fluidAdd(t,x0+(i+(j&1)*.5)*FD0,y0+j*FD0*.866,0,0);}},get pads(){return pads;},get fans(){return fans;},get portals(){return portals;},makeSaw,makeMine,makeMeteor,setSocial,get quake(){return quake;},get raining(){return raining;},updateVitals,vitalsTarget,effectsOf,setShowVit,addPatch,get flames(){return flames;},get fires(){return fires;},get scorch(){return scorch;},stats:()=>({mayhem,kos,frame,n:bodies.length}),rags:()=>bodies.filter(b=>b.kind==='ragdoll')};
 </script>
 <div id="mDock"></div>
 <div id="mQuick"></div>
