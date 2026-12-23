@@ -1518,10 +1518,23 @@ function hitStart(b,o,by){if(b.soc.partner)endChat(b);const m=b.mode==='fight'?b
 function hitEnd(b,done){const H=b.hit,o=H.o;b.hit=null;if(!H.own)b.gun=null;if(!b.zombie&&b!==possessed)setMode(b,H.mode);b.grudge=null;b.atk=null;
   if(done){o.solved=true;o.hitDone=true;bubble(b,pick(HITDONE).split('{k}').join(o.C.name),110);b.reactCd=Math.max(b.reactCd,130);const d=H.by;if(d&&!d.dead&&!d.remove&&!d.zombie&&d!==possessed&&!d.inv)d.sayLater={t:125,line:pick(HITAFTER),force:true};}
   if(b.hired)b.leaveT=frame+(done?150:60);}
+/* ---- an enemy on fire (the user asked): whoever is fighting them keeps off, since a punch, or just standing close, sets him alight too. He backs away, guard up, waits for the fire to go out and then carries on.
+   Not for anyone fire cannot hurt, a zombie, someone already burning himself, or a gun: that works from a distance. */
+const FIREGAP=135,FIREWAIT=['You are on fire, {v}!','I am not touching that!','Too hot! I will wait.','Go and put yourself out first, {v}!','No way. I would burn too.'],FIREBACK=['Fire is out. Where were we?','Finally. Come here, {v}!','Now I can hit you, {v}.'];
+function fireShy(b,t){return !!t&&t.kind==='ragdoll'&&t.burn>0&&!t.dead&&!(b.burn>0)&&!b.zombie&&b!==possessed&&!warded(b)&&!immuneTo(b,'fire');}
+function fireHold(b,I,t){const hip=b.pts[HIP];
+  if(!fireShy(b,t)){if(b.fireOff===t){b.fireOff=null;if(!t.dead&&!t.remove&&!(b.burn>0)&&reactOn&&b.reactCd<60&&Math.random()<.7){bubble(b,pick(FIREBACK).split('{v}').join(t.C.name),90);b.reactCd=110;}}return false;}
+  const dx=t.pts[HIP].x-hip.x,ad=Math.abs(dx),to=dx>=0?1:-1,back=ad<FIREGAP||(ad<FIREGAP+35&&b.fireBk>frame);
+  if(b.fireOff!==t){b.fireOff=t;b.fireTold=false;}
+  if(!b.fireTold){if(reactOn&&(b.reactCd<40||!b.bubble)&&b.balance>.6){b.fireTold=true;bubble(b,pick(FIREWAIT).split('{v}').join(t.C.name),100);b.reactCd=110;}}
+  if(b.atk&&!b.atk.done)b.atk=null;I.arms='guard';I.jump=false;I.mv=0;b.facing=to;b.ai.stuck=0;b.tauntT=Math.max(b.tauntT||0,60);
+  if(b.grudge===t)b.grudgeT=Math.max(b.grudgeT,240);   /* he does not forget about it while he waits */
+  if(back){if(ad<FIREGAP)b.fireBk=frame+14;if(!(to>0?hip.x<XL+45:hip.x>XR-45)&&!trapAhead(b,-to)){I.mv=-to;I.speedMul=1.3;if(ad<90)b.facing=-to;}}else if(ad>330)I.mv=to*.6;
+  return true;}
 function hitThink(b,I){const H=b.hit,o=H.o,P=b.pts,hip=P[HIP];
   if(o.dead||o.remove||b.zombie){hitEnd(b,o.dead&&!o.remove);return;}
   if(++H.t>3000){hitEnd(b,false);bubble(b,'This one will not die. No refunds.',110);return;}
-  b.grudge=o;b.grudgeT=600;b.fearOf=null;o.hitMark=frame;I.arms='guard';I.speedMul=Math.max(I.speedMul||1,1.2);
+  b.grudge=o;b.grudgeT=600;b.fearOf=null;o.hitMark=frame;if(fireHold(b,I,o)){H.t--;H.far=0;return;}I.arms='guard';I.speedMul=Math.max(I.speedMul||1,1.2);
   const th=o.pts[HIP],dx=th.x-hip.x,dy=th.y-hip.y,ad=Math.abs(dx),MO=meleeOpts(b),reach=b.dim.uarm+b.dim.farm+14*o.sc*o.C.scale+(MO?MO.reach*.8:0),near=ad<reach*1.2&&Math.abs(dy)<130;
   if(!b.atk)b.facing=dx>=0?1:-1;if(ad>reach*.85)I.mv=b.facing;else if(ad<reach*.35)I.mv=-b.facing*.5;
   if(dy<-70&&ad<150&&Math.random()<.03)I.jump=true;if(I.mv&&Math.abs(hip.x-hip.px)<.12&&b.sup){if(++b.ai.stuck>40){I.jump=true;b.ai.stuck=0;}}else b.ai.stuck=0;
@@ -3408,12 +3421,12 @@ const MODES={
     if(b.grudge&&potOn(b.grudge,'invis')&&reactOn&&b.reactCd<=0&&b!==possessed){bubble(b,pick(['Where did {v} go?!','{v}? I cannot see you!','Come out, {v}!','Huh? {v} vanished!']).split('{v}').join(b.grudge.C.name),95);b.reactCd=110;}   // the one it was fighting has gone invisible: it has lost them
     const gr=b.grudge;if(gr&&(gr.remove||gr.dead||potOn(gr,'invis')||gr.cuffT>frame||gr.tasedT>frame||(gr!==possessed&&gr.mode!=='fight'&&--b.grudgeT<=0))){b.grudge=null;if(b.calmMode&&!(b.rage>0)){const m=b.calmMode;setMode(b,m);if(selected===b)syncModeUI();return;}}
     if(b.grudge&&undeadPals(b,b.grudge))b.grudge=null;
-    const t=b.grudge||nearestRag(b,o=>!o.dead&&!allies(b,o)&&!(o.cuffT>frame)&&!(o.tasedT>frame)&&!potOn(o,'invis'));I.arms='guard';   // nobody goes for someone in handcuffs
+    const foe=o=>!o.dead&&!allies(b,o)&&!(o.cuffT>frame)&&!(o.tasedT>frame)&&!potOn(o,'invis');let t=b.grudge||nearestRag(b,foe);if(!b.grudge&&fireShy(b,t))t=nearestRag(b,o=>foe(o)&&!(o.burn>0))||t;if(b.atk&&!b.atk.done&&fireShy(b,b.atk.target))b.atk=null;/* pulls the punch */I.arms='guard';   /* (the nearest one is on fire: somebody else then, if there is anyone) */   // nobody goes for someone in handcuffs
     if(!t){I.arms='idle';wander(b,I,.4);return;}
     const hip=b.pts[HIP],th=t.pts[HIP],dx=th.x-hip.x,dy=th.y-hip.y,ad=Math.abs(dx);
     if(reactOn&&(rivals(b,t)||(b.C.lines&&b.C.lines.fight))&&--b.tauntT<=0){b.tauntT=rnd(170,330);if(ad<400&&b.reactCd<60&&b.balance>.6){bubble(b,customLine(b,'fight',t.C.name)||(b.C.nice?niceLine(NICEFIGHT,t):tline(TAUNT,b,t)),100);b.reactCd=80;}}
     if(!b.atk)b.facing=dx>=0?1:-1;
-    if(b.gun&&armedThink(b,I,t,dx,dy,ad))return;
+    if(b.gun&&armedThink(b,I,t,dx,dy,ad))return;if(fireHold(b,I,t))return;
     const MO=meleeOpts(b),reach=b.dim.uarm+b.dim.farm+14*t.sc*t.C.scale+(MO?MO.reach*.8:0);
     if(ad>reach*.9)I.mv=b.facing;else if(ad<reach*.4)I.mv=-b.facing*.6;
     if(dy<-70&&ad<150&&Math.random()<.03)I.jump=true;
@@ -5867,7 +5880,7 @@ function armedThink(b,I,t,dx,dy,ad){                           // called from Fi
   const A=b.gun,G=GUNS[A.id],hand=gunHand(b);if(!hand){b.gun=null;return false;}if(G.melee)return false;
   const hdT=t.pts[HEAD],snipe=!!G.scope&&hdT.att&&!hdT.gone,tp=snipe?hdT:t.pts[NECK].gone?t.pts[HIP]:t.pts[NECK],ex=tp.x-hand.x,ey=tp.y+(snipe?0:4)-hand.y,d=hyp(ex,ey)||1;   /* everyone else aims for the chest; a sniper goes for the head */
   A.tx=ex/d;A.ty=ey/d;A.aim=frame;
-  if(!b.zombie){const hp=b.pts[HIP],kr=(b.dim.thigh+b.dim.shin)*.9+14,zh=!!(b.grudge&&isZombie(b.grudge)&&b.calmMode&&!(b.rage>0)),cl=nearestRag(b,o=>!o.dead&&!allies(b,o)&&(!zh||isZombie(o))&&Math.abs(o.pts[HIP].x-hp.x)<kr&&Math.abs(o.pts[HIP].y-hp.y)<95);   /* anyone who gets this close to a dummy with a gun is kicked away; the gun stays up */
+  if(!b.zombie){const hp=b.pts[HIP],kr=(b.dim.thigh+b.dim.shin)*.9+14,zh=!!(b.grudge&&isZombie(b.grudge)&&b.calmMode&&!(b.rage>0)),cl=nearestRag(b,o=>!o.dead&&!allies(b,o)&&!fireShy(b,o)&&(!zh||isZombie(o))&&Math.abs(o.pts[HIP].x-hp.x)<kr&&Math.abs(o.pts[HIP].y-hp.y)<95);   /* anyone who gets this close to a dummy with a gun is kicked away; the gun stays up */
     if(cl){if(!b.atk)b.facing=cl.pts[HIP].x>=hp.x?1:-1;I.mv=0;I.arms='guard';if(!b.atk&&b.atkCd<=0&&b.balance>=.7&&startAttack(b,'kick',cl,{pow:1.5,label:'BACK OFF!'}))b.atkCd*=.6;return true;}}
   const want=G.flame?110:G.life?170:G.grenade?330:290,range=G.flame?150:G.life?270:680;
   I.mv=ad>want+70?b.facing:ad<want-100&&!G.flame?-b.facing*.6:0;I.arms='guard';
