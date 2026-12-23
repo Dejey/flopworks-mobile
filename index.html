@@ -638,6 +638,8 @@ const CHARS={
   col:{skin:'#d9a176',shirt:'#c9ced8',pants:'#3d5f86',shoe:'#3a2a1e'},face:'normal'},   /* Bolt's creator (the user asked): a grey tee under blue overalls, a backwards cap with goggles */
  dj:{name:'DJ',tag:'Music maker',desc:'Never without headphones. Now and then drops a beat, and everyone calm nearby starts dancing to it. In a fight: a bass drop that blasts enemies backwards and does not touch friends. Plays the Party map.',scale:1,mass:1,speed:2.6,jump:10.5,str:.95,rate:1,pose:1,poise:1,grav:1,bounce:.15,hp:105,tear:2.8,gib:.5,res:{impact:.85,fire:1,shock:1},special:'bass',spName:'Bass drop',spCd:280,
   col:{skin:'#b97f55',shirt:'#5b2fa8',pants:'#23243a',shoe:'#e8ecf5'},face:'normal'},   /* (the user asked for a DJ) headphones, and a purple hoodie with an equaliser that moves */
+ detective:{name:'Detective',tag:'Investigator',desc:'Works out who killed whom. Walks over to a body, kneels down with his magnifying glass, reads the clues (spikes, burns, bites, bullet holes) and names the killer. Carries a case file of suspects everywhere: he crosses names off as he goes and circles the killer in red. In a fight: a burning beam of light through the magnifying glass.',scale:1.03,mass:1.05,speed:2.4,jump:10,str:1,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.9,fire:1,shock:1},special:'glass',spName:'Burning glass',spCd:280,
+  col:{skin:'#dcaa7c',shirt:'#b9975f',pants:'#4a4038',shoe:'#2a1c14'},face:'normal'},   /* (the user asked for a detective) a fedora and a trench coat; see detectiveLife */
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
  chief:{name:'Chief',tag:'Firefighter',desc:'Runs straight at anything burning and sprays it out with foam: dummies, crates, fires on the ground. Fire does not scare him and barely hurts him.',role:'fire',scale:1.05,thick:1.1,mass:1.2,speed:2.5,jump:10,str:1.1,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:125,tear:3,gib:.4,res:{impact:.8,fire:.3,shock:1},special:'hose',spName:'Foam burst',spCd:240,
@@ -648,9 +650,9 @@ const CHARS={
   col:{skin:'#f4f6fb',shirt:'#f4f6fb',pants:'#e3e8f2',shoe:'#8a94a8'},joint:'#ff7a45',face:'normal'},
 };
 // resting pulse, body fluid, its colour, how fast it leaks when a limb comes off
-const VIT={bob:[70,'Blood','#d83a3a',1],redbob:[70,'Blood','#d83a3a',1],brick:[58,'Blood','#d83a3a',1],noodle:[82,'Blood','#d83a3a',1],bolt:[0,'Oil','#15151a',.6],shade:[64,'Blood','#d83a3a',1],puff:[92,'Air','#ffffff',1.5],bones:[0,null,null,0],jelly:[48,'Goo','#3fbf63',1],zed:[0,'Blood','#4d6b24',.7],frost:[0,'Slush','#bfe3ff',.8],ember:[96,'Magma','#ff8a2a',1],spike:[0,'Sap','#9be56a',.7],boo:[0,'Ectoplasm','#c9d4ff',.5],astro:[68,'Blood','#d83a3a',1],medic:[72,'Blood','#d83a3a',1],chef:[74,'Blood','#d83a3a',1],mechanic:[72,'Blood','#d83a3a',1],dj:[84,'Blood','#d83a3a',1],cop:[74,'Blood','#d83a3a',1],chief:[70,'Blood','#d83a3a',1],human:[72,'Blood','#d83a3a',1]};
+const VIT={bob:[70,'Blood','#d83a3a',1],redbob:[70,'Blood','#d83a3a',1],brick:[58,'Blood','#d83a3a',1],noodle:[82,'Blood','#d83a3a',1],bolt:[0,'Oil','#15151a',.6],shade:[64,'Blood','#d83a3a',1],puff:[92,'Air','#ffffff',1.5],bones:[0,null,null,0],jelly:[48,'Goo','#3fbf63',1],zed:[0,'Blood','#4d6b24',.7],frost:[0,'Slush','#bfe3ff',.8],ember:[96,'Magma','#ff8a2a',1],spike:[0,'Sap','#9be56a',.7],boo:[0,'Ectoplasm','#c9d4ff',.5],astro:[68,'Blood','#d83a3a',1],medic:[72,'Blood','#d83a3a',1],chef:[74,'Blood','#d83a3a',1],mechanic:[72,'Blood','#d83a3a',1],dj:[84,'Blood','#d83a3a',1],detective:[66,'Blood','#d83a3a',1],cop:[74,'Blood','#d83a3a',1],chief:[70,'Blood','#d83a3a',1],human:[72,'Blood','#d83a3a',1]};
 /* head under the sand: no air. It holds its breath for a few seconds, then starts to suffocate (the same slow damage as drowning) and passes out. Dig it out, or pull it clear, and it breathes again. */
-function sandChoke(b){b.sandT=frame;b.air=Math.max(0,b.air-.3);if(b.air<=0)damage(b,.22);
+function sandChoke(b){b.sandT=frame;b.air=Math.max(0,b.air-.3);if(b.air<=0){mark(b,'sand',null);damage(b,.22);}
   if(b.t%24===0){const hd=b.pts[HEAD];part(hd.x+rnd(-6,6),hd.y-hd.r,rnd(-.5,.5),-rnd(.6,1.4),rnd(20,34),rnd(2,3.5),'#e8c27a',{type:1,g:.04});}
   if(!b.sandSaid&&reactOn&&b!==possessed&&b.reactCd<=0){b.sandSaid=true;bubble(b,pick(['Mmmph!','Mmf! Mmmf!','*muffled shouting*','Mmph… sand…']),90);b.reactCd=100;}}
 function needsAir(b){return b.C.pulse>0&&!b.C.noAir&&!b.zombie&&!potOn(b,'skel');}
@@ -767,13 +769,13 @@ function meltSize(b){const f=1-.55*(b.meltK||0),k=f/(b.meltSc||1);if(k<.985||k>1
 function meltStep(b){
   let h=0,hot=null;for(const p of b.pts){p.fire=0;p.burnt=0;p.smolder=0;if(p.gone||!(p.heat>0))continue;if(warded(b)){p.heat=0;continue;}if(p.heat>1.5)p.heat=1.5;h+=p.heat;if(!hot||p.heat>hot.heat)hot=p;p.heat=Math.max(0,p.heat-.006);}
   b.burn=0;b.onFire=false;if(!hot||b.remove)return;
-  b.meltK=Math.min(1,(b.meltK||0)+h/1500);if(!b.dead)damage(b,h*.06);
+  b.meltK=Math.min(1,(b.meltK||0)+h/1500);if(!b.dead){markBurn(b,'melt');damage(b,h*.06);}
   if(!b.meltSaid&&!b.dead){b.meltSaid=1;bubble(b,customLine(b,'burning')||pick(['I am melting!','Too hot! Too hot!','Not the fire!','Oh no, I am dripping!']));witness(hot.x,hot.y,'seeFire',b,null,b.C.name,'gasp');}
   if(Math.random()<Math.min(.45,h*.05))fluidAdd(WATER,hot.x+rnd(-.6,.6)*hot.r,hot.y+hot.r*.5,rnd(-.6,.6),rnd(0,1));           // meltwater
   if(Math.random()<Math.min(.6,h*.08))wisp(hot.x+rnd(-6,6),hot.y-hot.r);
   meltSize(b);if(b.meltK>=1)meltAway(b);
 }
-function meltAway(b){const hp=b.pts[HIP];if(!b.dead)kill(b);
+function meltAway(b){const hp=b.pts[HIP];if(!b.dead){markBurn(b,'melt');kill(b);}
   for(const p of b.pts){if(p.gone)continue;for(let i=0;i<3;i++)fluidAdd(WATER,p.x+rnd(-4,4),p.y+rnd(-4,4),rnd(-1.2,1.2),rnd(-1.5,.5));wisp(p.x,p.y-6);}
   say(hp.x,hp.y-30,'MELTED','#bfe3ff',18);sfx('hiss',.8);if(selected===b)select(null);if(possessed===b)possessed=null;removeBody(b);}
 function bandBurnStep(b,p){p.bandBurn=Math.min(1,(p.bandBurn||0)+.0075*(.4+.6*p.fire));   /* about two seconds in a full flame */
@@ -821,7 +823,7 @@ function fireStep(){
     }
     b.burn=n;if(!n){if(b.onFire&&b.dead)for(const p of b.pts)p.fuel=0;b.onFire=false;}   /* a corpse that has burned never burns again */
     if(n){
-      if(b.kind==='ragdoll'&&!b.dead)damage(b,dmg*.02*b.C.res.fire);
+      if(b.kind==='ragdoll'&&!b.dead){markBurn(b,'fire');damage(b,dmg*.02*b.C.res.fire);}
       for(const s of b.sticks){if(s.cut)continue;const a=s.p,c=s.q;                 // fire crawls along limbs, faster upward
         if(a.fire>0&&c.fire<=0)c.heat+=a.fire*fl*((c.y-a.y)*u<0?.024:.012);
         else if(c.fire>0&&a.fire<=0)a.heat+=c.fire*fl*((a.y-c.y)*u<0?.024:.012);
@@ -976,8 +978,29 @@ function destroyPart(b,i,acid){if(warded(b))return;                        /* ac
   let left=0;for(let k=0;k<=SHR;k++)if(!b.sticks[k].gone)left++;
   if(!left){if(acid)say(mx,my-20,'DISSOLVED','#b6ff5a',16);else{say(mx,my-20,'PASTE!','#ffb3c0',16);bloodBurst(b,mx,my,2.3);}removeBody(b);}                                  // nothing left of them but paste
 }
-function damage(b,amt){if(b.kind!=='ragdoll'||b.dead||!(amt>0)||b.shield>0||b.uiT>=frame)return;if(infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(amt>=1.5&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: a hit (not slow harm such as fire, acid or drowning) misses */if(!potOn(b,'immortal'))b.hp-=amt;   /* immortal: it still feels it (pain, bleeding), but its health stays full (the user asked) */if(b.outK)b.awake=Math.max(0,b.awake-amt*.5);/* a hit while out sends it back under */b.hurt=14;b.hurtShow=200;mayhem+=amt;b.pain=Math.min(100,b.pain+amt*1.6);if(amt>3&&b.sleep>0&&(b.sleep<300||frame-(b.sleepAt||0)>120))b.sleep=0;/* a real whack wakes a sleeper; slumping to the floor does not */if(amt>12)b.bleed+=.003*b.C.bleedK;if(b.hp<=0){if(potOn(b,'immortal'))b.hp=1;else kill(b);}}
-function kill(b){if(b.dead||warded(b)||potOn(b,'immortal'))return;b.dead=true;b.spikeK=0;{const H=b.spikeHit;if(H&&frame-H.t<900){b.spikeK=H.id;for(const S of bodies)if(S.id===H.id)S.spikeGuilt=true;}}   /* it died of someone's spikes: see spikeCall */b.hp=0;b.balance=0;b.atk=null;kos++;mayhem+=50;const h=b.pts[HEAD];/* (the big red K.O. that floated up over a death is gone: the user asked) */witness(h.x,h.y,'seeKO',b,null,b.C.name,'gasp');
+function damage(b,amt){if(b.kind!=='ragdoll'||b.dead||!(amt>0)||b.shield>0||b.uiT>=frame)return;if(infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(amt>=1.5&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: a hit (not slow harm such as fire, acid or drowning) misses */markAdd(b,amt);if(!potOn(b,'immortal'))b.hp-=amt;   /* immortal: it still feels it (pain, bleeding), but its health stays full (the user asked) */if(b.outK)b.awake=Math.max(0,b.awake-amt*.5);/* a hit while out sends it back under */b.hurt=14;b.hurtShow=200;mayhem+=amt;b.pain=Math.min(100,b.pain+amt*1.6);if(amt>3&&b.sleep>0&&(b.sleep<300||frame-(b.sleepAt||0)>120))b.sleep=0;/* a real whack wakes a sleeper; slumping to the floor does not */if(amt>12)b.bleed+=.003*b.C.bleedK;if(b.hp<=0){if(potOn(b,'immortal'))b.hp=1;else kill(b,true);}}
+/* ---- what hurt whom (for the Detective) ----
+   Every harm is marked just before it is done: mark(o, kind, by, what with). by: a dummy, HAND (the player's own tools), null (nobody: a trap, a fall), or left out: whoever was blamed for a blow to o this very frame.
+   b.marks adds up what each of them did to b. When b dies, deathCause works out what it was, and b.deathBy keeps it with whoever was standing near (the suspects). */
+const HAND={id:-1,cid:'hand',name:'the big hand'},OPENW=new Set(['thorn','stab','blade','cut','bullet','bite','saw','chainsaw','spiketrap','beartrap','weapon']);
+function whoIs(by){return !by?null:by.C?{id:by.id,cid:by.cid,name:by.C.name}:by;}
+function mark(o,k,by,w){if(!o||o.kind!=='ragdoll')return;if(by===undefined){const L=o.lastBy;by=L&&L.t===frame?L:null;}const q=whoIs(by);o.mkNow={k,w:w||'',id:q?q.id:0,cid:q?q.cid:'',name:q?q.name:'',t:frame};if(o.mkNow.id<=0&&!ISCRASH.has(k))o.mkSrc=o.mkNow;}
+const ISCRASH=new Set(['crash','fall','knock','shatter','hand','fire','melt','poison','drown','sand','water']);   /* (these do not send anyone flying) */
+function markSoft(o,k,by){if(!(o.mkNow&&o.mkNow.t===frame))mark(o,k,by);}   /* only if nothing better is known about this frame */
+function markFire(o,by){if(by&&by!==o)o.fireBy={...whoIs(by),t:frame};}
+function markBurn(b,k){const f=b.fireBy;if(f&&frame-f.t<900){f.t=frame;mark(b,k,f);}else mark(b,k,null);}
+function markCrash(b,k){const L=b.lastBy,S=b.mkSrc;if(b.held||frame-(b.tossT||-999)<260)mark(b,'hand',HAND);else if(S&&frame-S.t<150&&!(L&&L.t>S.t))mark(b,S.k,S.id?HAND:null,S.w);else if(L&&frame-L.t<150)mark(b,'knock',L);else mark(b,k,null);}   /* a crash: thrown by the hand, sent flying by somebody's blow, or just a fall */
+function markAdd(b,amt){if(b.hp>=b.maxHp*.999&&!(b.bleed>.01))b.marks=null;const N=b.mkNow&&b.mkNow.t===frame?b.mkNow:{k:'?',w:'',id:0,cid:'',name:'',t:frame},L=b.marks||(b.marks=[]);
+  let m=L.find(x=>x.k===N.k&&x.id===N.id);if(!m){m={k:N.k,w:N.w,id:N.id,cid:N.cid,name:N.name,d:0,t:frame};L.push(m);if(L.length>14)L.shift();}m.d+=amt;m.t=frame;if(N.w)m.w=N.w;b.markL=m;}
+function deathCause(b,hurt){const all=b.marks||[];let c=null,bled=false;const now=b.mkNow&&b.mkNow.t===frame?b.mkNow:null,top=L=>L.reduce((a,m)=>!a||m.d>a.d?m:a,null);
+  if(!hurt&&b.blood<=0){c=top(all.filter(m=>OPENW.has(m.k)))||top(all);bled=!!c;}   /* bled out: the worst open wound */
+  else if(!hurt&&now)c=now;                                                              /* killed outright */
+  if(!c){const G=new Map();for(const m of all){if(frame-m.t>3600||m.k==='?')continue;const key=m.id?'i'+m.id:'k'+m.k,g=G.get(key)||{s:0,L:[]};g.s+=m.d+(m===b.markL?12:0);g.L.push(m);G.set(key,g);}   /* whoever did the most of it (the last blow counts extra) */
+    let g=null;for(const x of G.values())if(!g||x.s>g.s)g=x;if(g)c=top(g.L);}
+  const near=[],P=b.pts[HIP],add=q=>{if(q&&q.id>0&&q.id!==b.id&&!near.some(n=>n.id===q.id))near.push(q);};if(c)add({id:c.id,cid:c.cid,name:c.name});for(const m of all)add({id:m.id,cid:m.cid,name:m.name});
+  const by=bodies.filter(o=>o!==b&&o.kind==='ragdoll'&&!o.dead&&!o.remove&&!o.ambCrew&&hyp(o.pts[HIP].x-P.x,o.pts[HIP].y-P.y)<620).sort((x,y)=>Math.abs(x.pts[HIP].x-P.x)-Math.abs(y.pts[HIP].x-P.x));for(const o of by){if(near.length>=5)break;add(whoIs(o));}
+  return c?{k:c.k,w:c.w,id:c.id,cid:c.cid,name:c.name,bled,t:frame,near}:{k:'?',w:'',id:0,cid:'',name:'',bled:false,t:frame,near};}
+function kill(b,hurt){if(b.dead||warded(b)||potOn(b,'immortal'))return;b.dead=true;b.deathBy=deathCause(b,hurt);b.solved=false;b.invBy=null;b.spikeK=0;{const H=b.spikeHit;if(H&&frame-H.t<900){b.spikeK=H.id;for(const S of bodies)if(S.id===H.id)S.spikeGuilt=true;}}   /* it died of someone's spikes: see spikeCall */b.hp=0;b.balance=0;b.atk=null;kos++;mayhem+=50;const h=b.pts[HEAD];/* (the big red K.O. that floated up over a death is gone: the user asked) */witness(h.x,h.y,'seeKO',b,null,b.C.name,'gasp');
   if(b.infect>0&&!b.zombie&&canRise(b))b.rise=150;else if(riseOn&&!b.zombie&&canRise(b))b.rise=240;   /* the 'Dead rise' setting: anyone who dies with their head still on gets back up as a zombie four seconds later */
   if(b.cid==='puff'){b.deflate=80;sfx('pop');}
   if(b.cid==='ember'){repal(b);for(const p of b.pts)if(p.att)smoke(p.x,p.y,1);for(let i=0;i<6;i++)wisp(h.x+rnd(-6,6),h.y-h.r);sfx('hiss',.7);}}
@@ -996,16 +1019,16 @@ function iceStand(b){if(b.held||!b.ice||b.iceAng===undefined||Math.abs(b.iceAng)
 function freeze(b){extinguish(b);if(b.kind!=='ragdoll'||warded(b))return;
   if(b.C.iceProof){if(frame%20===0){const h=b.pts[HEAD];shards(h.x,h.y,1);}return;}   /* immune to ice: it will not freeze */
   if(b.cid==='frost'){if(b.meltK>0){b.meltK=Math.max(0,b.meltK-.006);meltSize(b);if(!b.meltK)b.meltSaid=0;}if(!b.dead&&b.hp<b.maxHp)b.hp=Math.min(b.maxHp,b.hp+.6);if(frame%20===0){const h=b.pts[HEAD];shards(h.x,h.y,2);}return;}   /* a snowman likes the cold */
-  if(!(b.frozen>0)){b.frzT0=frame;const hp=b.pts[HIP];witness(hp.x,hp.y,'seeFrozen',b,null,b.C.name,'gasp',320);if(b.C.iceWeak)damage(b,24);}b.frozen=b.C.iceWeak?760:420;b.crack=0;b.frzCd=frame+6;/* weak to ice: freezing hurts and lasts longer */b.atk=null;b.shock=0;b.ice=[];{const q=b.pts[NECK],h=b.pts[HIP];b.iceAng=Math.atan2(q.x-h.x,h.y-q.y);}const P=b.pts.filter(p=>p.att);
+  if(!(b.frozen>0)){b.frzT0=frame;const hp=b.pts[HIP];witness(hp.x,hp.y,'seeFrozen',b,null,b.C.name,'gasp',320);if(b.C.iceWeak){mark(b,'ice');damage(b,24);}}b.frozen=b.C.iceWeak?760:420;b.crack=0;b.frzCd=frame+6;/* weak to ice: freezing hurts and lasts longer */b.atk=null;b.shock=0;b.ice=[];{const q=b.pts[NECK],h=b.pts[HIP];b.iceAng=Math.atan2(q.x-h.x,h.y-q.y);}const P=b.pts.filter(p=>p.att);
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const len=hyp(P[i].x-P[j].x,P[i].y-P[j].y);b.ice.push({p:P[i],q:P[j],len,stiff:1,kind:'soft',cut:false});}}
 /* a block of ice does not take a knock well. mx is how hard its head, neck or hips just struck something (the same measure a crash uses).
    A really hard knock, as from a good throw or a long drop, shatters the ice and hurts; a lighter one leaves a crack you can see, and the third crack breaks it. */
 function iceKnock(b,mx){if(mx<=10.5||frame<(b.frzCd||0))return;b.frzCd=frame+22;const hd=b.pts[HEAD];
   if(mx>19||(b.crack||0)>=2){say(hd.x,hd.y-34,'CRACK!','#cfeaff',19);shake=Math.max(shake,Math.min(7,mx*.35));for(const p of b.pts)for(let i=0;i<2;i++)part(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-5,5),rnd(-6,1),rnd(34,60),rnd(2.5,5),pick(['#dff4ff','#bfe6ff','#ffffff']),{g:.3,drag:.99});   // chunks of ice
-    thaw(b,true);damage(b,Math.min(45,14+(mx-10)*1.2));b.stun=Math.max(b.stun,50);b.balance=0;mayhem+=25;}
+    thaw(b,true);markCrash(b,'shatter');damage(b,Math.min(45,14+(mx-10)*1.2));b.stun=Math.max(b.stun,50);b.balance=0;mayhem+=25;}
   else{b.crack=(b.crack||0)+1;say(hd.x,hd.y-30,'crack','#cfeaff',13);sfx('snip',.7);for(let i=0;i<8;i++){const p=pick(b.pts);shards(p.x,p.y,1);}}}
 function thaw(b,shatter){b.frozen=0;b.ice=null;b.crack=0;for(const p of b.pts)shards(p.x,p.y,shatter?5:2);if(shatter)sfx('snip',1.2);}
-function zap(b){if(b.kind==='ragdoll'&&b.shield>0)return;if(b.kind==='ragdoll'&&infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(b.kind==='ragdoll'&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: it is not where the bolt lands */if(b.kind==='ragdoll'&&b.C.shockProof){const h=b.pts[HIP];sparks(h.x,h.y-20,5,'#bfe6ff',3);return;}if(b.kind==='ragdoll'){witness(b.pts[HIP].x,b.pts[HIP].y,'seeZap',b,null,b.C.name,'gasp',320);if(b.frozen>0)thaw(b,true);b.shock=45;b.stun=Math.max(b.stun,60);damage(b,24*b.C.res.shock);if(Math.random()<.25)ignite(b);}
+function zap(b){if(b.kind==='ragdoll'&&b.shield>0)return;if(b.kind==='ragdoll'&&infOn(b)){infRipple(b,b.pts[NECK].x,b.pts[NECK].y);return;}if(b.kind==='ragdoll'&&uiOn(b)){const q=b.pts[NECK],d=Math.random()<.5?1:-1;uiDodge(b,q.x,q.y,d,0,null);uiDash(b,d);return;}   /* Ultra Instinct: it is not where the bolt lands */if(b.kind==='ragdoll'&&b.C.shockProof){const h=b.pts[HIP];sparks(h.x,h.y-20,5,'#bfe6ff',3);return;}if(b.kind==='ragdoll'){witness(b.pts[HIP].x,b.pts[HIP].y,'seeZap',b,null,b.C.name,'gasp',320);if(b.frozen>0)thaw(b,true);b.shock=45;b.stun=Math.max(b.stun,60);mark(b,'zap');damage(b,24*b.C.res.shock);if(Math.random()<.25)ignite(b);}
   else if(b.kind==='bomb')b.fuse=Math.min(b.fuse,5);else if(b.kind==='balloon')popBalloon(b);else if(b.kind==='crate'&&Math.random()<.5)ignite(b);
   for(const p of b.pts)sparks(p.x,p.y,2,'#bfe6ff',4);}
 /* what a body needs to get up again as a zombie: a torso in one piece. A head is not required (the user wanted the ones whose heads were blown off to turn too): those walk about headless and say nothing. */
@@ -1030,7 +1053,7 @@ function zombify(b){if(!canRise(b)||potOn(b,'immortal'))return;   /* the immorta
     b.stun=0;b.tumble=0;b.wasAir=false;}                                                                                                                                    // whatever was holding it up lets go: it drops the little way to the floor and is on its feet within a second (a hard slam left it lying stunned for a second and a half, which spoiled the moment)
   else{b.stun=Math.max(b.stun,26);for(const p of b.pts)if(!p.pin){p.px+=rnd(-3,3);p.py+=rnd(-1,3);}}                                                                      // bitten on its feet: a convulsion as it goes over
   if(selected===b)syncModeUI();}
-function revive(b){b.holes=null;b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.brG=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.ambWait=false;b.ambN=0;b.medNo=null;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
+function revive(b){b.marks=null;b.markL=null;b.mkNow=null;b.deathBy=null;b.solved=false;b.lastBy=null;b.fireBy=null;b.mkSrc=null;b.holes=null;b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.brG=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.ambWait=false;b.ambN=0;b.medNo=null;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
   if(b.zombie&&b.cid!=='zed'){b.zombie=false;b.mode=b.prevMode&&b.prevMode!=='zombie'?b.prevMode:'stand';}else if(b.cid==='zed')b.infect=1;
   if(b.sticks.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;b.sticks.length=SOFT+1;b.pts.length=FR+1;}
   b.sinew=null;for(const p of b.pts){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;}b.pts[HEAD].cuts=null;b.pts[HEAD].cutA=0;for(const s of b.sticks){s.cut=false;s.gone=false;s.hp=undefined;s.subs=null;s.cuts=null;}refreshAttach(b);b.calm=25;repal(b);if(selected===b)syncModeUI();
@@ -1038,7 +1061,7 @@ function revive(b){b.holes=null;b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(
 function cutStick(b,s){if(s.cut||(b.kind==='ragdoll'&&warded(b)))return;s.cut=true;const mx=(s.p.x+s.q.x)/2,my=(s.p.y+s.q.y)/2;sfx('snip');mayhem+=10;
   if(b.kind==='ragdoll'){confetti(mx,my,12,b.pal.shirt);b.bleed+=.035*b.C.bleedK;s.p.gore=s.q.gore=1;bleedFx(b,mx,my,12,0,-1,4);const i=b.sticks.indexOf(s);if(i===SN||i===SP)b.sticks[SOFT].cut=true;if(i>=UAL&&!b.dead){react(b,i<=FAR?'arm':'leg',null,true);witness(mx,my,'seeLimb',b,null,b.C.name,'gasp');}refreshAttach(b);
     if(b.frozen>0){b.ice=null;b.frozen=1;}
-    if(!b.pts[HEAD].att&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,22);}
+    markSoft(b,'blade',HAND);if(!b.pts[HEAD].att&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,22);}
   else sparks(mx,my,6,'#ccc');}
 function crateHit(b,amt){if(b.remove||!(amt>0))return;b.hp=(b.hp===undefined?32:b.hp)-amt;if(b.hp<=0)smashCrate(b);else{const c=b.pts[4];confetti(c.x,c.y,3,'#b07c42');if(frame-thudT>4){thudT=frame;sfx('thud',.9);}}}
 function smashCrate(b){
@@ -1075,7 +1098,7 @@ function hitK(C){return C.hitProof?0:.5+.5*C.res.impact;}   /* how much of a blo
 function explode(x,y,R,force,dmg,o={}){
   for(const b of bodies){if(b===o.skip||b.kind==='anchor'||b.remove||(b.kind==='ragdoll'&&b.shield>0)||(o.skip&&o.skip.kind==='ragdoll'&&b.kind==='ragdoll'&&sameTeam(o.skip,b)))continue;if(b.kind==='ragdoll'&&infOn(b)){if(!o.quiet&&hyp(b.pts[HIP].x-x,b.pts[HIP].y-y)<R+40)infRipple(b,b.pts[NECK].x,b.pts[NECK].y);continue;}   /* Infinity: the blast stops short of it */
     if(b.kind==='ragdoll'&&uiOn(b)){let near=false;for(const p of b.pts)if(hyp(p.x-x,p.y-y)<R+p.r){near=true;break;}if(near&&!o.quiet){const d=b.pts[HIP].x>=x?1:-1;uiDodge(b,b.pts[NECK].x,b.pts[NECK].y,d,0,o.skip&&o.skip.kind==='ragdoll'?o.skip:null);uiDash(b,d);}continue;}   /* Ultra Instinct: no blast touches it (the hammer, a bomb, a mine, another dummy's slam) */
-    let best=0;const sc=1/Math.sqrt(Math.max(.25,b.ms));
+    if(dmg&&b.kind==='ragdoll'&&o.hk)mark(b,'weapon',HAND,o.hk);else if(dmg&&b.kind==='ragdoll')mark(b,o.col==='#c8ff9a'&&o.by?'thorn':o.col==='#ffb37a'&&o.by?'slam':o.col==='#bfe9ff'?'power':'blast',o.by||(o.skip&&o.skip.kind==='ragdoll'?o.skip:null));let best=0;const sc=1/Math.sqrt(Math.max(.25,b.ms));
     for(const p of b.pts){const dx=p.x-x,dy=p.y-y,d=hyp(dx,dy);if(d>R+p.r)continue;const f=clamp(1-(d-p.r)/R,0,1);if(f>best)best=f;if(dmg&&f>.2&&b.kind==='ragdoll'&&!b.frozen&&!warded(b))bruiseUp(p,Math.min(.4,dmg*f*.012)*hitK(b.C),true);   /* a blast bruises every part it reaches */if(dmg&&pasteOn&&f>.25&&b.kind==='ragdoll')partHit(b,p,dmg*f*.9);if(o.fire){if(f>.4)p.heat=Math.max(p.heat,f>.6?1.2:.85);}else if(force>=10&&!o.quiet){if(f>.45){p.fire=0;p.heat=0;}else{p.fire*=1-f;p.heat*=1-f;}}if(p.pin)continue;const k=force*f*sc/(d||1);p.px-=dx*k;p.py-=dy*k+force*f*sc*.18;}
     if(best<=0)continue;
     if(b.kind==='ragdoll'){if(o.by)provoke(b,o.by);if(dmg)damage(b,dmg*best*hitK(b.C));if(!o.soft){b.stun=Math.max(b.stun,30*best+8);b.balance*=1-best;}else b.balance*=1-best*.6;
@@ -1136,7 +1159,7 @@ const TRSEE=['{x}… no. No no no.','Is {x}… dead?','Oh no. {x}!','{x}?! Someb
  TRPANIC=['I have to get out of here!','Get me away from it!','No more! No more!'],TROK=['I think I am okay now.','Deep breaths. I am alright.','Okay. I can do this.'],
  TRTALK=['I cannot stop thinking about {x}.','Did you see what happened to {x}?','I keep seeing {x} lying there.','Is anyone safe here?'],TRTALKR=['I know. It was awful.','Try not to look.','We will be okay.','Stay close to me.','Poor {x}…'],
  TRASK=['You okay? You look shaken.','Hey… are you holding up?','You have gone pale. Talk to me.'],TRASKR=['Not really…','I keep seeing it.','I will be fine. I think.','Can we stand somewhere else?'];
-function traumaK(b,o){if(b.C.mean||undeadKin(b)||b.zombie||b.cid==='zed')return 0;let k=b.cid==='medic'?.45:b.C.role?.6:1;if(o){if(rivals(b,o))k*=.3;else if(oldPals(b,o)||metN(b,o)>=3)k*=1.6;}return k;}   /* the mean, the undead and zombies are not bothered; a medic has seen worse; a friend hurts most */
+function traumaK(b,o){if(b.C.mean||undeadKin(b)||b.zombie||b.cid==='zed')return 0;let k=b.cid==='detective'?.2:b.cid==='medic'?.45:b.C.role?.6:1;if(o){if(rivals(b,o))k*=.3;else if(oldPals(b,o)||metN(b,o)>=3)k*=1.6;}return k;}   /* the mean, the undead and zombies are not bothered; a medic has seen worse; a friend hurts most */
 function traumaLine(b,arr,x){return pick(arr).split('{x}').join(x||'them');}
 function traumaThink(b,I){
   if(!traumaOn||b.kind!=='ragdoll'||b.dead||b.frozen>0){return;}
@@ -1184,7 +1207,7 @@ function splitTeams(){const rs=bodies.filter(b=>b.kind==='ragdoll'&&!b.dead).sor
   if(rs.length>=2){const nr=Math.ceil(rs.length/2),mid=(rs[nr-1].pts[HIP].x+rs[Math.min(nr,rs.length-1)].pts[HIP].x)/2;for(const b of bodies)if(b.kind==='ragdoll'&&b.dead)b.team=b.pts[HIP].x<mid?1:2;}   /* the knocked out go to the side they lie on, so one revived later is not left on no team (or an old one) */
   teamPeace();syncTeamUI();
   setInfo(rs.length<2?'Drop in at least two ragdolls to split them into teams.':'Left half is <b style="color:#ff5a5a">Team Red</b>, right half is <b style="color:#4ab8ff">Team Blue</b>. Set them to <b>Fight</b> to start the battle.');}
-function blame(o,by){if(by&&o&&by!==o&&by.kind==='ragdoll'&&o.kind==='ragdoll'){(o.hurtBy||(o.hurtBy=new Set())).add(by.id);if(by.C.role==='police'&&o.C.role==='police'&&!by.dead&&!(by.atk&&by.atk.target&&by.atk.target!==o))by.demote=true;if(!o.zombie&&by.C.role!=='police'&&!(by.hurtBy&&by.hurtBy.has(o.id))&&!(by.atk&&by.atk.target&&by.atk.target!==o))by.crimeT=frame;}}   /* hitting back is not a crime, nor is catching a bystander with a blow meant for someone else; starting it is */
+function blame(o,by){if(by&&o&&by!==o&&by.kind==='ragdoll'&&o.kind==='ragdoll'){o.lastBy={id:by.id,cid:by.cid,name:by.C.name,t:frame};(o.hurtBy||(o.hurtBy=new Set())).add(by.id);if(by.C.role==='police'&&o.C.role==='police'&&!by.dead&&!(by.atk&&by.atk.target&&by.atk.target!==o))by.demote=true;if(!o.zombie&&by.C.role!=='police'&&!(by.hurtBy&&by.hurtBy.has(o.id))&&!(by.atk&&by.atk.target&&by.atk.target!==o))by.crimeT=frame;}}   /* hitting back is not a crime, nor is catching a bystander with a blow meant for someone else; starting it is */
 function hurtThem(b,o){return !!(o.hurtBy&&o.hurtBy.has(b.id));}                    // whoever hurt or killed someone does not get to patch them up afterwards
 /* ---- relationships ----
    Set in the character creator, between kinds of character: friends, enemies, in love. REL holds each one both ways round.
@@ -1264,12 +1287,12 @@ function provoke(o,by){
 }
 // what a character does to whoever hits it, and to whoever it hits
 function charTouch(b,o,q,A){
-  if(o.cid==='spike'&&!o.dead&&b.kind==='ragdoll'&&!b.dead){const h=b.pts[A.type==='kick'?(b.facing>0?FR:FL):(b.facing>0?HR:HL)];blame(b,o);damage(b,2.5);hurtPart(h,.25,.2);bleedFx(b,h.x,h.y,3,-b.facing,-.3,3);thornStick(b,h,b.facing,0,2);b.thornT=frame+50;b.thornWise=frame+1200;if(Math.random()<.5)say(h.x,h.y-16,pick(['OUCH!','PRICKLY!','YOW!']),'#b6ff7a',13);}
-  if(b.cid==='ember'&&!b.dead&&!(b.flame<.5)&&!(o.frozen>0)&&Math.random()<.3){blame(o,b);ignite(o,q);}
+  if(o.cid==='spike'&&!o.dead&&b.kind==='ragdoll'&&!b.dead){const h=b.pts[A.type==='kick'?(b.facing>0?FR:FL):(b.facing>0?HR:HL)];b.thornBy=whoIs(o);mark(b,'thorn',o);blame(b,o);damage(b,2.5);hurtPart(h,.25,.2);bleedFx(b,h.x,h.y,3,-b.facing,-.3,3);thornStick(b,h,b.facing,0,2);b.thornT=frame+50;b.thornWise=frame+1200;if(Math.random()<.5)say(h.x,h.y-16,pick(['OUCH!','PRICKLY!','YOW!']),'#b6ff7a',13);}
+  if(b.cid==='ember'&&!b.dead&&!(b.flame<.5)&&!(o.frozen>0)&&Math.random()<.3){blame(o,b);markFire(o,b);ignite(o,q);}
 }
 function fireballPop(F){if(F.remove)return;const p=F.pts[0];for(let i=0;i<10;i++)addFlame(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-2,2),rnd(-2.5,.5),rnd(10,18));sparks(p.x,p.y,10,'#ffb347',5);sfx('boom',.22);removeBody(F);}
 function fireballHit(F,o){if(F.remove||o===F.owner||o.kind==='anchor'||o.fireb)return;const p=F.pts[0];
-  if(o.kind==='ragdoll'){let q=o.pts[NECK],bd=1e9;for(const u of o.pts){if(!u.att)continue;const d=hyp(u.x-p.x,u.y-p.y);if(d<bd){bd=d;q=u;}}ignite(o,q);blame(o,F.owner);damage(o,9*Math.min(1,o.C.res.fire+.3));o.stun=Math.max(o.stun,10);}
+  if(o.kind==='ragdoll'){let q=o.pts[NECK],bd=1e9;for(const u of o.pts){if(!u.att)continue;const d=hyp(u.x-p.x,u.y-p.y);if(d<bd){bd=d;q=u;}}ignite(o,q);blame(o,F.owner);markFire(o,F.owner);mark(o,'fire',F.owner);damage(o,9*Math.min(1,o.C.res.fire+.3));o.stun=Math.max(o.stun,10);}
   else ignite(o);
   fireballPop(F);}
 /* ---- the Chef's boiling chili soup: a bowl thrown at whoever he is fighting ---- */
@@ -1330,7 +1353,7 @@ const DJDROP=['Three… two… one… DROP!','Hands up, everybody!','This one is
 function djDrop(b,hard){const hip=b.pts[HIP],nk=b.pts[NECK],COL=['#ff5ad1','#5ad1ff','#ffd24a','#7dff9a'];sfx('bass',.9);b.djShow=frame+50;ring(hip.x,nk.y,hard?220:300,'#c58cff',22,6);ring(hip.x,nk.y,hard?140:190,'#5ad1ff',16,4);
   for(let i=0;i<5;i++)say(hip.x+rnd(-60,60),nk.y-rnd(20,70),i%2?'♪':'♫',COL[i%4],rnd(16,24));
   for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove)continue;const oh=o.pts[HIP],d=hyp(oh.x-hip.x,oh.y-hip.y);
-    if(hard&&d<210&&!sameTeam(b,o)&&(o.mode==='fight'||b.mode==='fight'||o.grudge===b||b.grudge===o)){if(uiOn(o)||warded(o))continue;provoke(o,b);o.stun=Math.max(o.stun,28/o.C.poise);const s=oh.x>=hip.x?1:-1,k=(15-d*.03)/Math.sqrt(o.ms);o.planted=false;for(const p of o.pts)if(!p.pin&&p.att){p.px-=s*k;p.py+=k*.5;}damage(o,9);beatUp(b,o,9);}
+    if(hard&&d<210&&!sameTeam(b,o)&&(o.mode==='fight'||b.mode==='fight'||o.grudge===b||b.grudge===o)){if(uiOn(o)||warded(o))continue;provoke(o,b);o.stun=Math.max(o.stun,28/o.C.poise);const s=oh.x>=hip.x?1:-1,k=(15-d*.03)/Math.sqrt(o.ms);o.planted=false;for(const p of o.pts)if(!p.pin&&p.att){p.px-=s*k;p.py+=k*.5;}mark(o,'power',b);damage(o,9);beatUp(b,o,9);}
     else if(d<330&&o!==possessed&&canSocial(o)&&!o.zombie&&!rivals(b,o)){if(o.soc.partner)endChat(o);if(!(o.jam>420))o.jam=420;o.cheerT=frame+420;}}
   if(hard)shake=Math.max(shake,4);}
 function djLife(b){if(b===possessed||b.dead||b.out||b.sleep>0||b.held||b.zombie||b.frozen>0||b.burn>0||b.liqType||b.grudge||b.aid||b.cpr||b.fearOf||b.react||b.balance<.8||!(b.mode==='stand'||isWalk(b)||b.mode==='dance')){b.djT=0;return;}
@@ -1360,6 +1383,133 @@ function mechLife(b,I){if(b===possessed||b.dead||b.out||b.sleep>0||b.held||b.fro
   if(A.t%9===0){sparks(wx,wy,4,'#ffd24a',4);sfx('click',.5);}A.t++;
   if(A.t>=100){if(o.dead)revive(o);else{o.hp=o.maxHp;o.bleed=0;o.holes=null;if(limbsMissing(o))regrowLimbs(o);}const h=o.pts[HEAD];say(h.x,h.y-46,'REPAIRED!','#7df0ff',15);sfx('heal',.6);
     bubble(b,pick(MECHDONE),90);b.reactCd=120;if(o!==possessed)o.sayLater={t:50,line:(o.cid==='bolt'?pick(BOLTTHANK):pick(ROBOTTHANK)).split('{m}').join(b.C.name.toUpperCase()),force:true};b.mech=null;b.mechCd=frame+180;}}
+/* ---- the Detective (the user asked) ----
+   When it is calm he walks to a body nobody has looked at yet, kneels, goes over it with his magnifying glass and thinks the clues through, one at a time. What he works out comes from what really
+   happened (b.deathBy, see mark and deathCause), so he is right. b.inv: the case he is on {o, t, step, L (the suspects: st '?', 'x' crossed off, '!' the killer)}. b.look: reading his file.
+   b.file: the folder he carries. sus: his list of suspects {id, cid, name, n (a note), kills}; solved, open: how many cases. */
+const CLUE={
+ thorn:{see:['Spikes. Long green ones, stuck in deep.','Cactus spikes. I have seen these before.'],how:'The spikes gave it away.',w:'spikes'},
+ stab:{see:['One huge spike, broken off inside.','A spike this long? That is no accident.'],how:'That spike fits only one fist.',w:'a big spike'},
+ fists:{see:['Bruises. They are shaped like knuckles.','Beaten up. The marks are fist sized.'],how:'Those are the marks of {k}.',w:'fists'},
+ weapon:{see:['Hit with something heavy. A {w}, I think.','This mark is the shape of a {w}.'],how:'The {w} gave it away.',w:'a {w}'},
+ bullet:{see:['Bullet holes. From a {w}.','Shot. The holes match a {w}.'],how:'The bullets match.',w:'a {w}',none:'No killer. The {w} fired by itself.'},
+ fire:{see:['Burns all over. Somebody lit this fire.','Burned. It smells like smoke.'],how:'The burns gave it away.',w:'fire',none:'No killer. It was the fire.',see0:['Burns all over.','Burned. It smells like smoke.']},
+ melt:{see:['Melted. Somebody got too close.'],how:'Too much heat, too close.',w:'heat',none:'No killer. Just too much heat.',see0:['Melted. It was far too warm.']},
+ laser:{see:['One neat burn. A laser did this.'],how:'Only one of us has laser eyes.',w:'a laser'},
+ beam:{see:['A burn from straight above.'],how:'',w:'a beam from above'},
+ ice:{see:['Frostbite. In here?','Ice in the pockets. Frozen first.'],how:'The ice gave it away.',w:'ice',none:'No killer. Just the cold.'},
+ shatter:{see:['Frozen, then broken. Ice everywhere.'],how:'',w:'shattered ice',none:'No killer. Ice breaks when it falls.'},
+ zap:{see:['Hair standing up. An electric shock.','Scorch marks. Electricity.'],how:'The shock came from {k}.',w:'electricity',none:'No killer. It was the electricity.'},
+ blast:{see:['Soot everywhere. An explosion.','Blown up. The ringing has not even stopped.'],how:'The blast came from {k}.',w:'an explosion',none:'No killer. Something exploded.'},
+ slam:{see:['The ground shook here. A huge slam.'],how:'Only {k} hits the ground like that.',w:'a ground slam'},
+ power:{see:['No normal weapon does this.','Strange. This took special powers.'],how:'That kind of power is rare.',w:'special powers'},
+ mind:{see:['Not one fingerprint. Moved without hands.'],how:'No hands needed.',w:'mind powers'},
+ bite:{see:['Teeth marks. Fresh ones.','Bitten. And not by a dog.'],how:'The teeth marks match.',w:'a bite'},
+ chili:{see:['Is that… chili? It is still hot.'],how:'Nobody else cooks like that.',w:'boiling chili'},
+ cut:{see:['Cuts from every side. Very fast.'],how:'The cuts gave it away.',w:'cuts'},
+ blade:{see:['A clean cut. One quick swipe.','Cut right through. A very sharp blade.'],how:'',w:'a blade'},
+ chainsaw:{see:['Ragged cuts. A chainsaw.'],how:'',w:'a chainsaw'},
+ saw:{see:['Cut up. Round and round.'],how:'',w:'a saw blade',none:'No killer. Somebody walked into a saw blade.'},
+ knock:{see:['Knocked about. Something sent this one flying.','Landed hard. But this was no accident.'],how:'{k} sent this one flying.',w:'a hard knock'},
+ crash:{see:['One hard knock. No other marks.'],how:'',w:'a crash',none:'No killer. Just a bad crash.'},
+ fall:{see:['Landed badly. From high up.','One hard landing. No other marks.'],how:'',w:'a fall',none:'No killer. It was a fall.'},
+ hand:{see:['Finger marks. Very, very big fingers.','Picked up and thrown. By something huge.'],how:'',w:'a giant hand'},
+ bowl:{see:['Flattened by something round and heavy.'],how:'',w:'a heavy ball'},
+ drown:{see:['Water in the lungs.','Soaked through. Out of air.'],how:'',w:'drowning',none:'No killer. Drowned.'},
+ water:{see:['Soaked. That was the problem.'],how:'',w:'water',none:'No killer. It was the water.'},
+ sand:{see:['Sand in the lungs. Buried.'],how:'',w:'sand',none:'No killer. Buried in sand.'},
+ lava:{see:['Burned from the feet up. Lava.'],how:'',w:'lava',none:'No killer. Never swim in lava.'},
+ acid:{see:['Half dissolved. This is acid.'],how:'',w:'acid',none:'No killer. It was the acid.'},
+ poison:{see:['Green around the mouth. Poison.'],how:'',w:'poison',none:'No killer. Never drink the green stuff.'},
+ spiketrap:{see:['Holes from below. Metal, not cactus.'],how:'',w:'a spike trap',none:'No killer. It was the spike trap.'},
+ beartrap:{see:['Metal teeth marks. A bear trap.'],how:'',w:'a bear trap',none:'No killer. It was the bear trap.'},
+ crusher:{see:['Flat. Very flat.'],how:'',w:'a crusher',none:'No killer. It was the crusher.'},
+ '?':{see:['No marks. No clues. Nothing.','I cannot find one single clue.'],how:'',w:'unknown',none:'I do not know who did this. Not yet.'}};
+const DETSTART=['Nobody touch anything.','Stand back. This is a crime scene.','What happened to you, {v}?'],DETPOINT=['It was YOU, {k}!','You did it, {k}!','{k}! The clues point to you!'],
+  DETGUILT=['It was an accident!','You cannot prove that!','Fine. It was me.','How did you know?!','I want a lawyer!'],DETGUILTS={spike:['I only wanted a hug!','I cannot help being spiky!','Oops. My spikes did it again.'],zed:['Braaains… oops.'],bolt:['ERROR. ALIBI NOT FOUND.','GUILT DETECTED.'],medic:['I told them to eat their broccoli!'],chef:['They insulted my soup!'],ember:['It got a little heated!'],frost:['That was cold of me.']},
+  SUSN={bob:'smiles too much',redbob:'wears red. Hides stains?',brick:'very big fists',noodle:'very long reach',bolt:'laser eyes',shade:'hides in the dark',puff:'full of hot air',bones:'nothing to hide in',jelly:'leaves slime behind',zed:'smells like trouble',frost:'a cold stare',ember:'always near fires',spike:'covered in spikes',boo:'walks through walls?',medic:'pushes broccoli',chef:'owns many knives',mechanic:'owns a heavy wrench',dj:'makes a lot of noise',cop:'too helpful',chief:'always near fires',human:'too normal',astro:'hides behind a visor',detective:'asks many questions'},SUSD=['acts far too normal','looked away twice','no alibi','walks suspiciously'];
+function fileOf(b){return b.file||(b.file={sus:[],solved:0,open:0});}
+function suspect(b,q){const F=fileOf(b);let e=F.sus.find(x=>x.id===q.id);if(!e){e={id:q.id,cid:q.cid,name:q.name,n:q.id===-1?'giant fingers':SUSN[q.cid]||pick(SUSD),kills:0};F.sus.push(e);if(F.sus.length>6){const i=F.sus.findIndex(x=>!x.kills);F.sus.splice(i<0?0:i,1);}}return e;}   /* six names fit; one without a killing goes first */
+function detBusy(b){return b===possessed||b.dead||b.out||b.sleep>0||b.held||b.frozen>0||b.burn>0||b.cuffT>frame||b.zombie||!!b.liqType||b.swim||!!b.tumble||!!b.grudge||!!b.fearOf||!!b.atk||!!b.aid||!!b.cpr||!!b.bzStop||b.callT>0||!!b.medic||b.balance<.4||!(b.mode==='stand'||isWalk(b)||b.mode==='dance');}
+function caseOk(b,o){return o!==b&&o.kind==='ragdoll'&&o.dead&&!o.remove&&!o.solved&&!!o.deathBy&&!o.zombie&&!(o.rise>0)&&!o.held&&!(o.burn>0)&&!(o.frozen>0)&&!(o.invBy&&o.invBy!==b&&o.invT>=frame-3);}
+function detSay(b,t,life){b.thought=null;bubble(b,t,life||110);b.reactCd=Math.max(b.reactCd,120);}
+function detSteps(b,A){const o=A.o,spk=o.deathBy.cid==='spike'&&o.deathBy.k==='fists'&&o.thorns&&o.thorns.length,D=A.D=spk?{...o.deathBy,k:'thorn'}:o.deathBy,C=CLUE[D.k]||CLUE['?'],fill=l=>l.split('{w}').join(D.w||'weapon').split('{k}').join(D.name).split('{v}').join(o.C.name),S=[],killer=D.id!==0;
+  A.L=D.near.filter(q=>q.id!==b.id||q.id===D.id).slice(0,4).map(q=>({id:q.id,cid:q.cid,name:q.name,st:'?'}));A.L.sort((x,y)=>(x.id*7919)%13-(y.id*7919)%13);   /* (not always the killer first) */
+  if(D.id===-1)A.L.push({id:-1,cid:'hand',name:'The big hand',st:'?',late:true});
+  S.push({say:pick(!killer&&C.see0?C.see0:C.see),at:D.k});if(D.bled)S.push({say:'Lost a lot of blood from it, too.',at:D.k});
+  if(o.thorns&&o.thorns.length&&D.k!=='thorn'&&D.k!=='stab')S.push({say:'Spikes, too. But the spikes did not do this.',at:'thorn'});
+  if(o.holes&&o.holes.length&&D.k!=='bullet')S.push({say:'Old bullet holes. Those did not do it.',at:'bullet'});
+  const X=A.L.filter(q=>q.id!==D.id);if(D.k!=='?')for(let i=0;i<X.length;i+=2){const p=X.slice(i,i+2),n=p.map(q=>q.name===D.name?'the other '+q.name:q.name).join(' or ');   /* crosses names off, two at a time */
+    const gunless=D.k==='bullet'&&killer&&p.every(q=>{const z=bodies.find(x=>x.id===q.id);return z&&!z.gun;}),spiky=D.k==='thorn'||D.k==='stab';
+    S.push({say:spiky&&p.every(q=>q.cid!=='spike')?'No spikes on '+n+'.':gunless?'No gun on '+n+'.':pick(['The clues do not fit '+n+'.','It was not '+n+'.']),x:p,at:''});}
+  A.S=S.map(q=>({...q,say:fill(q.say)}));A.C=C;A.fill=fill;}
+function detSpot(o,at,t){const P=o.pts;let p=null;   /* where he holds the glass: over the clue, or else slowly along the body */
+  if(at==='thorn'||at==='stab'){const h=o.thorns&&o.thorns[o.thorns.length-1];if(h&&h.p&&!h.p.gone)p=h.p;}
+  const q=P[NECK],h=P[HIP],k=P[KL].gone?h:P[KL],u=(Math.sin(t*.035)+1)*.5;if(p)return[p.x+Math.sin(t*.06)*4,p.y];
+  return u<.5?[lerp(q.x,h.x,u*2),lerp(q.y,h.y,u*2)]:[lerp(h.x,k.x,u*2-1),lerp(h.y,k.y,u*2-1)];}
+function detectiveLife(b,I){const F=fileOf(b),hip=b.pts[HIP],sc=b.sc*b.C.scale;
+  if(detBusy(b)){if(b.inv){if(b.inv.o.invBy===b)b.inv.o.invBy=null;b.inv=null;b.invCd=frame+50;}b.look=null;return;}
+  let A=b.inv;
+  if(!A&&!(b.invCd>frame)&&(b.t+b.id*13)%15===0){let best=null,bd=1e9;
+    for(const o of bodies){if(!caseOk(b,o)||frame-o.deathBy.t<35||(b.invNo&&b.invNo.has(o.id)))continue;const c=o.pts[HIP],d=Math.abs(c.x-hip.x);if(d>950||Math.abs(c.y-hip.y)>200||hyp(c.x-c.px,c.y-c.py)>3)continue;if(d<bd){bd=d;best=o;}}   /* (anyone trying to save them can go on with that: he works beside them) */
+    if(best){A=b.inv={o:best,t:0,walk:0,step:-1,st:0,done:0};b.look=null;if(b.soc.partner)endChat(b);}}
+  if(A){const o=A.o;b.react=null;if(b.soc.partner)endChat(b);b.reactCd=Math.max(b.reactCd,20);
+    if(!A.done&&!o.remove&&!o.dead&&A.step>=0&&!A.back){A.back=true;A.step=A.S.length-1;A.st=125;detSay(b,'You are alive? Good. I still know who did it.',120);}   /* he has seen the clues: he finishes the case */
+    if(!A.done&&!o.remove&&!o.dead&&!A.back){b.inv=null;b.invCd=frame+200;o.invBy=null;detSay(b,o.zombie?'The body is getting up. Case… on hold.':'You are alive? Then I can just ask you.');return;}
+    if(!A.done&&!A.back&&!caseOk(b,o)&&!(A.step>=1&&!o.remove&&!o.solved)){b.inv=null;b.invCd=frame+60;return;}
+    if(!A.done){if(o.dead){o.invBy=b;o.invT=frame;}const c=o.pts[HIP],dx=c.x-hip.x,d=Math.abs(dx);
+      const seen=A.step>=1;if(!A.on&&!A.far&&d<300&&Math.abs(c.y-hip.y)<230&&((o.liqType&&d<150)||A.walk>240))A.far=true;   /* in the water, or somewhere he cannot get to: he looks from here */
+      if(!seen&&!A.far&&(!A.on&&d>46*sc||d>95*sc)){b.facing=dx>=0?1:-1;I.mv=Math.sign(dx);I.speedMul=Math.max(I.speedMul||1,1.25);I.arms='idle';
+        for(const x of bodies)if(x!==b&&x.kind==='ragdoll'&&!x.remove&&Math.abs(x.pts[HIP].x-hip.x)<80&&Math.abs(x.pts[HIP].y-hip.y)<90){(b.pass||(b.pass={}))[x.id]=frame+12;(x.pass||(x.pass={}))[b.id]=frame+12;}   /* past whoever is standing in the way */
+        if(++A.walk>700){(b.invNo||(b.invNo=new Set())).add(o.id);b.inv=null;b.invCd=frame+120;}return;}
+      if(!A.on){A.on=true;b.facing=dx>=0?1:-1;detSteps(b,A);detSay(b,pick(DETSTART).split('{v}').join(o.C.name),95);}
+      (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;
+      const at=A.S[A.step]?A.S[A.step].at:'',w=detSpot(o,at,A.t);I.mv=0;I.jump=false;b.caseShow=frame;if(A.far&&!A.back){const n=b.pts[NECK];b.facing=dx>=0?1:-1;I.arms='five';I.fx=n.x+b.facing*17*sc;I.fy=n.y+4*sc+Math.sin(A.t*.05)*2;I.fmv=4;b.glassShow=frame;}
+      else if(d<95*sc&&!A.back&&!o.held&&Math.abs(c.y-hip.y)<120){I.kneel=true;I.lean=11;I.arms='five';I.fx=w[0]-b.facing*3*sc;I.fy=w[1]-7*sc;I.fmv=2.4;b.glassShow=frame;}else I.arms='hold';   /* (pushed away once he has seen the clues: he thinks the rest through where he stands) */
+      A.t++;A.st--;if(A.t<85)return;
+      if(A.st<=0){A.step++;const Q=A.S[A.step];
+        if(Q){A.st=108;mutter(b,Q.say,104);if(Q.x){for(const q of Q.x)q.st='x';sfx('click',.6);}return;}
+        /* solved */
+        const D=A.D,k=A.L.find(q=>q.id===D.id);if(o.dead)o.solved=true;o.invBy=null;A.done=1;A.t=0;A.how=A.fill(A.C.w);if(k){k.st='!';k.late=false;const e=suspect(b,D);e.kills++;e.n=A.how;}if(D.k==='?')F.open++;else F.solved++;
+        for(const q of A.L)if(q.id!==D.id&&q.id!==b.id&&F.sus.length<4&&!F.sus.some(x=>x.id===q.id))suspect(b,q);
+        sfx('thud',.35);const me=D.id===b.id;detSay(b,me?'Wait. The clues point to… me?':D.id===-1?'Nobody on my list. The big hand did this.':D.id?'It was '+D.name+'. '+A.fill(A.C.how||''):A.fill(A.C.none||'No killer. An accident.'),130);}
+      return;}
+    /* the verdict, then the finger pointed at whoever did it */
+    const D=A.D,T=++A.t,kb=D.id>0&&D.id!==b.id?bodies.find(x=>x.id===D.id&&!x.remove):null;b.caseShow=frame;I.mv=0;I.jump=false;
+    if(T<125||!(D.id>0)||D.id===b.id){I.arms='talk';if(T>=(D.id>0&&D.id!==b.id?125:190))b.inv=null;return;}
+    if(kb&&!kb.dead&&Math.abs(kb.pts[HIP].x-hip.x)<950){const n=b.pts[NECK],q=kb.pts[NECK],dx=q.x-n.x,dy=q.y-n.y,d=hyp(dx,dy)||1,R=(b.dim.uarm+b.dim.farm)*.97;b.facing=dx>=0?1:-1;I.arms='five';I.fx=n.x+dx/d*R;I.fy=n.y+dy/d*R;I.fmv=8;
+      if(T===125){detSay(b,pick(DETPOINT).split('{k}').join(D.name),92);if(kb!==possessed&&!kb.out&&!(kb.sleep>0)&&!(kb.frozen>0)&&reactOn&&kb.mode!=='fight'){if(kb.soc.partner)endChat(kb);kb.react={t:190,x:hip.x,kind:'look'};kb.sayLater={t:98,line:kb.zombie?'Braaains?':pick(DETGUILTS[kb.cid]||DETGUILT),force:true};kb.reactCd=240;}}}
+    else{I.arms='talk';if(T===125)detSay(b,kb&&kb.dead?'And '+D.name+' is dead too. Case closed.':D.name+' is gone. I will remember that name.',115);}
+    if(T>300){b.inv=null;b.invCd=frame+40;}return;}
+  /* no case: now and then he stops, opens his file and adds a name, or goes over the ones he has */
+  let K=b.look;if(!K){if(b.fileCd===undefined)b.fileCd=rnd(160,300)|0;if(--b.fileCd>0||b.bubble||b.thought||b.soc.partner||b.react||b.reactCd>0)return;b.fileCd=rnd(1300,2100)|0;
+    const nw=nearestRag(b,o=>!o.dead&&!o.remove&&!o.ambCrew&&!F.sus.some(x=>x.id===o.id)&&Math.abs(o.pts[HIP].x-hip.x)<420&&Math.abs(o.pts[HIP].y-hip.y)<170);K=b.look={t:0,nw};}
+  K.t++;I.mv=0;I.jump=false;I.arms='hold';b.caseShow=frame;b.reactCd=Math.max(b.reactCd,20);
+  if(K.t===26){if(K.nw&&!K.nw.dead&&!K.nw.remove){b.facing=K.nw.pts[HIP].x>=hip.x?1:-1;const e=suspect(b,whoIs(K.nw));sfx('click',.5);mutter(b,'New suspect: '+e.name+'. '+(e.n[0].toUpperCase()+e.n.slice(1))+'.',120);}
+    else{const top=F.sus.reduce((a,x)=>x.kills>(a?a.kills:0)?x:a,null);mutter(b,top?top.kills>1?top.name+' again and again. '+top.kills+' cases.':'I have my eye on '+top.name+'.':F.sus.length?'So many suspects. So few clues.':'An empty file. How suspicious.',115);}}
+  if(K.t>200)b.look=null;}
+/* what is in his hands: the folder (tucked under his arm, or open), and the magnifying glass */
+function drawFile(g,b){const P=b.pts,u=b.sc*b.C.scale,f=b.facing,ex=b.glassShow>=frame-2||!!(b.inv&&b.inv.done&&b.inv.t>=125),open=b.caseShow>=frame-2,h=P[ex===(f>0)?HL:HR];
+  if(b.dead||b.zombie||h.gone||!h.att||b.gun||b.atk||b.mode==='fight'||b.cuffT>frame||b.phoneShow>=frame-2||b.swim)return;g.save();g.translate(h.rx,h.ry);
+  if(open){g.rotate(-f*.12);g.fillStyle='#b98f3e';g.fillRect(-9*u,-4*u,18*u,9*u);g.fillStyle='#fbfaf4';g.fillRect(-8*u,-5*u,7.6*u,8.6*u);g.fillRect(.4*u,-5*u,7.6*u,8.6*u);g.fillStyle='#9aa3b5';for(let i=0;i<3;i++){g.fillRect(-7*u,(-3.4+i*2.3)*u,5.4*u,.8*u);g.fillRect(1.4*u,(-3.4+i*2.3)*u,5.4*u,.8*u);}}
+  else{g.rotate(f*.1);g.fillStyle='#fbfaf4';g.fillRect(-5.4*u,-6.8*u,10.8*u,12*u);g.fillStyle='#e0b75f';g.fillRect(-6*u,-5.6*u,12*u,12.4*u);g.fillRect(-6*u,-7.4*u,5*u,2.4*u);g.fillStyle='#b98f3e';g.fillRect(-6*u,5.8*u,12*u,1*u);g.fillStyle='#c0392b';g.fillRect(-3.6*u,-2.2*u,7.2*u,2.2*u);
+    g.fillStyle=ragHand(b);g.beginPath();g.arc(0,2.6*u,2.6*u,0,6.3);g.fill();}
+  g.restore();}
+function ragHand(b){return b.pal.skin;}
+function drawGlass(g,b){const h=b.pts[b.facing>0?HR:HL],u=b.sc*b.C.scale;if(b.dead||h.gone||!h.att)return;g.save();g.translate(h.rx,h.ry);g.rotate(b.facing*.5);g.lineCap='round';g.strokeStyle='#5b3a22';g.lineWidth=2.6*u;g.beginPath();g.moveTo(0,3*u);g.lineTo(0,-4.5*u);g.stroke();
+  g.fillStyle='rgba(190,228,255,.55)';g.beginPath();g.arc(0,-10*u,5.6*u,0,6.3);g.fill();g.strokeStyle='#e0b341';g.lineWidth=1.8*u;g.stroke();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.2*u;g.beginPath();g.arc(0,-10*u,3.5*u,3.5,4.6);g.stroke();g.restore();}
+/* the page he has open, big enough to read: the suspects of this case, or his whole list */
+function drawCase(g,b){if(!(b.caseShow>=frame-2)||b.dead)return;const A=b.inv,F=fileOf(b),hd=b.pts[HEAD],K=b.look;let title,rows;
+  if(A){if(!A.L)return;title='CASE: '+A.o.C.name;rows=A.L.filter(q=>!q.late).map(q=>({a:q.name,st:q.st}));if(A.done)rows.push({a:'Cause: '+A.how,foot:1});else if(!rows.length)rows.push({a:'No suspects',foot:1});}
+  else if(K){title='SUSPECTS';rows=F.sus.map(q=>({a:q.name,n:q.kills?(q.kills>1?q.kills+' killings':q.n):q.n,st:q.kills?'!':''}));if(!rows.length)rows.push({a:'Nobody yet',foot:1});}else return;
+  const n0=A?A.t+(A.done?99:0):K.t,k=Math.min(1,n0/9,K?(200-K.t)/9:9);if(k<=0)return;g.save();g.textAlign='left';let w=74;const TF='700 9px system-ui',RF='600 9px system-ui',NF='500 8px system-ui';g.font=TF;w=Math.max(w,g.measureText(title).width+18);
+  for(const r of rows){g.font=RF;r.w=g.measureText(r.a).width;g.font=NF;w=Math.max(w,r.w+(r.n?g.measureText(r.n).width+6:0)+30);}
+  const h=22+rows.length*12.5,f=b.facing,x=clamp(f>0?hd.rx-hd.r*1.7-w:hd.rx+hd.r*1.7,XL+6,XR-w-6),y=Math.max(CEIL+8,hd.ry-h+14);
+  g.globalAlpha=k;g.translate(0,(1-k)*6);g.fillStyle='#e0b75f';g.fillRect(x,y-6,w*.42,8);g.fillRect(x,y,w,h);g.fillStyle='#fbfaf4';g.fillRect(x+4,y+4,w-8,h-8);g.fillStyle='#141a2c';g.font=TF;g.fillText(title,x+9,y+14);g.fillStyle='#cfd3dd';g.fillRect(x+9,y+17,w-18,1);
+  rows.forEach((r,i)=>{const yy=y+27+i*12.5,tx=x+(r.foot?9:19);g.font=RF;if(!r.foot&&!(r.st==='!'&&A)){g.fillStyle=r.st==='x'?'#b9bfca':r.st==='!'?'#c0392b':'#5b6478';g.beginPath();g.arc(x+12.5,yy-3,2,0,6.3);g.fill();}
+    g.fillStyle=r.st==='x'?'#9aa3b5':r.st==='!'?'#c0392b':'#141a2c';g.fillText(r.a,tx,yy);if(r.n){g.font=NF;g.fillStyle='#7a8296';g.fillText(r.n,tx+r.w+6,yy);}
+    if(r.st==='x'){g.fillStyle='#5b6478';g.fillRect(tx-2,yy-3.6,r.w+4,1.3);}else if(r.st==='!'&&A){g.strokeStyle='#c0392b';g.lineWidth=1.5;rr(g,tx-4,yy-9.6,r.w+8,12.6,6);g.stroke();}});
+  g.restore();}
 /* Ember and Frost (the user asked): they keep a little apart, stepping away when they get close (not while either is fighting, and never far), and Ember's flame melts
    any part of Frost that touches or comes right up against him: the part heats up, and Frost's own melting (meltStep) takes it from there: steam, shrinking, a puddle */
 const EFAWAY={ember:['You are making me chilly, Frost.','A little space, please.','Brr. Too cold over here.'],frost:['Too warm over here!','Do not come any closer, Ember!','I am not melting today, thank you.']};
@@ -1367,7 +1517,7 @@ function emberFrostThink(b,I){if(b.cid!=='ember'&&b.cid!=='frost')return;const P
   if(b.cid==='ember'&&!b.dead&&!b.remove&&!(b.wet>60)&&(b.flame===undefined?1:b.flame)>.15){const fl=b.flame===undefined?1:b.flame;   // his heat
     for(const o of bodies){if(o.cid!=='frost'||o.remove||o.kind!=='ragdoll'||warded(o)||Math.abs(o.pts[HIP].x-hip.x)>160||Math.abs(o.pts[HIP].y-hip.y)>200)continue;
       for(const p of o.pts){if(p.gone||!p.att)continue;let dmin=1e9;for(const q of P){if(q.gone||!q.att)continue;const d=hyp(p.x-q.x,p.y-q.y)-p.r-q.r;if(d<dmin)dmin=d;}
-        if(dmin<16){p.heat=Math.min(1.5,(p.heat||0)+.05*fl);if(Math.random()<.06)wisp(p.x+rnd(-4,4),p.y-p.r);}}}}
+        if(dmin<16){markFire(o,b);p.heat=Math.min(1.5,(p.heat||0)+.05*fl);if(Math.random()<.06)wisp(p.x+rnd(-4,4),p.y-p.r);}}}}
   if(b===possessed||b.dead||b.out||b.held||b.sleep>0||b.frozen>0||b.balance<.5||b.mode==='fight'||b.grudge||b.atk||b.bz||b.bzStop||b.aid||b.mech||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'||b.mode==='run'))return;
   const o=nearestRag(b,x=>x.cid===(b.cid==='ember'?'frost':'ember')&&!x.dead&&!x.remove&&Math.abs(x.pts[HIP].y-hip.y)<120&&Math.abs(x.pts[HIP].x-hip.x)<160);if(!o||o.mode==='fight'||o.grudge)return;   // not while either of them is fighting
   const dx=o.pts[HIP].x-hip.x,d=Math.abs(dx),dir=Math.sign(dx)||1;
@@ -1381,7 +1531,7 @@ function chiliSplash(C,hit){if(C.remove)return;const p=C.pts[0],x=p.x,y=p.y,vx=p
   for(let i=0;i<5;i++)wisp(x+rnd(-10,10),y-rnd(0,8));for(let i=0;i<10;i++)part(x,y,rnd(-3,3),-rnd(1,4),rnd(16,28),rnd(2,3.5),pick(['#c2410c','#e8a23c','#8a2a12']),{type:1,g:.18});sfx('splat',.6);sfx('hiss',.4);
   for(const o of bodies){if(o.kind!=='ragdoll'||o===C.owner||o.dead||o.remove||(C.owner&&C.owner.kind==='ragdoll'&&allies(o,C.owner)))continue;let nd=1e9;   /* (the Chef's own team and friends are not scalded) */for(const u of o.pts){if(!u.att)continue;nd=Math.min(nd,hyp(u.x-x,u.y-y)-u.r);}if(o!==hit&&nd>40)continue;
     const k=Math.max(0,Math.min(1,o.C.res.fire+.15));if(k<=.05)continue;   // scalded (a fire sprite or the fireproof robot shrug it off)
-    blame(o,C.owner);damage(o,(o===hit?11:6)*k);o.pain=Math.min(100,o.pain+30*k);o.stun=Math.max(o.stun,12);o.wet=Math.max(o.wet||0,120);provoke(o,C.owner);
+    blame(o,C.owner);mark(o,'chili',C.owner);damage(o,(o===hit?11:6)*k);o.pain=Math.min(100,o.pain+30*k);o.stun=Math.max(o.stun,12);o.wet=Math.max(o.wet||0,120);provoke(o,C.owner);
     if(reactOn&&o!==possessed&&o.reactCd<=0){bubble(o,pick(CHILIOW),95);o.reactCd=100;}}}
 function fireballFly(F){const p=F.pts[0];if(p.in){for(let i=0;i<4;i++)wisp(p.x,p.y);sfx('hiss',.5);removeBody(F);return;}
   if(frame%2===0)addFlame(p.x,p.y,rnd(-.5,.5),rnd(-1,0),rnd(9,14),rnd(10,16));if(p.hit||p.gr)fireballPop(F);}
@@ -1448,7 +1598,7 @@ function stabHit(b,o,q,dx,dy){const k=b.sc*b.C.scale;sfx('thud',.8);sfx('snip',1
   if(airBall(o)){popBall(o);return;}
   if(o.kind!=='ragdoll'){for(let i=0;i<7;i++)part(q.x,q.y,rnd(-3,3),rnd(-4,0),rnd(16,28),rnd(2,3.5),pick(['#e9f3c4','#aec283','#4fae5a']),{type:4,g:.25});return;}   // (into a crate: it splinters)
   const n=o.thorns?o.thorns.length:0,last=n?o.thorns[n-1]:null;thornStick(o,q,-dx,-dy,1,20);const h=o.thorns&&o.thorns[o.thorns.length-1];if(h&&h!==last){h.big=true;h.l=14;h.a=0;if(h.p)h.ang=Math.atan2(-dy,-dx)-thornBase(o,q);}
-  if(!o.dead)o.spikeHit={id:b.id,t:frame};o.thornT=frame+50;o.thornWise=frame+1200;hurtPart(q,.2,.4);if(o.C.bleedK)o.bleed+=.008*o.C.bleedK;bleedFx(o,q.x,q.y,14,-dx,-dy-.3,5);damage(o,8);if(pasteOn)partHit(o,q,8);
+  o.thornBy=whoIs(b);mark(o,'stab',b);if(!o.dead)o.spikeHit={id:b.id,t:frame};o.thornT=frame+50;o.thornWise=frame+1200;hurtPart(q,.2,.4);if(o.C.bleedK)o.bleed+=.008*o.C.bleedK;bleedFx(o,q.x,q.y,14,-dx,-dy-.3,5);damage(o,8);if(pasteOn)partHit(o,q,8);
   o.stun=Math.max(o.stun,14/o.C.poise);shake=Math.max(shake,5);ring(q.x,q.y,26*k,'#e9ffd0',10,3);}
 function strike(b,o,q,A){
   if(o.kind==='ragdoll'&&o.shield>0)return;   /* (no ring where the blow is stopped: Infinity is invisible) */
@@ -1457,7 +1607,7 @@ function strike(b,o,q,A){
   const C=b.C,f=b.facing;let dx=A.dx,dy=A.dy-.18;if(A.upper){dx=f*.3;dy=-1;}const d=hyp(dx,dy)||1;dx/=d;dy/=d;
   const pow=(1/(1+.14*(b.fat||0)))*C.str*(A.type==='kick'?1.3:1)*(A.pow||1)*Math.sqrt(b.sc)*(b.rage>0?1.5:1)*(potOn(b,'strong')?2:1)*(potOn(b,'adren')?1.4:1)*(potOn(b,'xarms')?1.3:1)*(b.lh&&A.side!==undefined?1-.6*b.lh[(A.type==='kick'?2:0)+A.side]:1),imp=8.5*pow/Math.sqrt(Math.max(.3,o.ms));
   for(const p of o.pts){if(p.pin)continue;const w=p===q?1:(o.kind==='ragdoll'?(p.att===q.att?.45:0):.6);p.px-=dx*imp*w;p.py-=dy*imp*w;}
-  if(o.kind==='ragdoll'){if(b===possessed&&reactOn&&!b.dead&&Math.random()<.45){bubble(b,customLine(b,'sorry',o.C.name)||pick(POSSHIT),100);b.panicT=rnd(190,330);}charTouch(b,o,q,A);partHit(o,q,7*pow);hurtPart(q,.3*pow,pow>1.2||Math.random()<.45?.22*pow:0);bleedFx(o,q.x,q.y,(1+pow*2.5)|0,dx,dy,5);if(Math.random()<.5)react(o,'hit');if(Math.random()<.4)witness(q.x,q.y,'seeHit',b,o,o.C.name,'look',300);provoke(o,b);damage(o,6.5*pow*hitK(o.C));o.stun=Math.max(o.stun,(3+5*pow)/o.C.poise);o.balance=Math.max(0,o.balance-.22*pow/o.C.poise);if(o.frozen>0&&pow>1.5)thaw(o,true);trashHit(b,o);beatUp(b,o,6.5*pow);}
+  if(o.kind==='ragdoll'){if(b===possessed&&reactOn&&!b.dead&&Math.random()<.45){bubble(b,customLine(b,'sorry',o.C.name)||pick(POSSHIT),100);b.panicT=rnd(190,330);}{const W=b.gun&&GUNS[b.gun.id]&&GUNS[b.gun.id].melee&&A.type!=='kick'&&!A.stab?GUNS[b.gun.id].name.toLowerCase():'';mark(o,W?'weapon':'fists',b,W);}charTouch(b,o,q,A);partHit(o,q,7*pow);hurtPart(q,.3*pow,pow>1.2||Math.random()<.45?.22*pow:0);bleedFx(o,q.x,q.y,(1+pow*2.5)|0,dx,dy,5);if(Math.random()<.5)react(o,'hit');if(Math.random()<.4)witness(q.x,q.y,'seeHit',b,o,o.C.name,'look',300);provoke(o,b);damage(o,6.5*pow*hitK(o.C));o.stun=Math.max(o.stun,(3+5*pow)/o.C.poise);o.balance=Math.max(0,o.balance-.22*pow/o.C.poise);if(o.frozen>0&&pow>1.5)thaw(o,true);trashHit(b,o);beatUp(b,o,6.5*pow);}
   else if(o.kind==='balloon'){popBalloon(o);}
   else if(o.kind==='crate')crateHit(o,9*pow);
   if(A.stab)stabHit(b,o,q,dx,dy);
@@ -1524,7 +1674,7 @@ let sawSfx=0,sawDoomed=[];
 function sawDoomStep(){for(let k=sawDoomed.length-1;k>=0;k--){const o=sawDoomed[k];if(o.remove||!bodies.includes(o)){sawDoomed.splice(k,1);continue;}if(frame%5)continue;let i=-1;for(let j=0;j<=SHR;j++)if(!o.sticks[j].gone){i=j;break;}if(i<0||warded(o)){sawDoomed.splice(k,1);o.sawDoom=false;continue;}destroyPart(o,i);}}
 function sawHit(S,o){
   if(o.sawT===frame||o.kind==='anchor'||o.kind==='saw')return;if(o.kind==='ragdoll'&&infOn(o)){infRipple(o,S.pts[0].x,S.pts[0].y);return;}if(o.kind==='ragdoll'&&uiOn(o)){const d=o.pts[HIP].x>=S.pts[0].x?1:-1;uiDodge(o,o.pts[NECK].x,o.pts[NECK].y,d,0,null);uiDash(o,d);return;}o.sawT=frame;const c=S.pts[0];
-  if(o.kind==='ragdoll'){damage(o,1.6);o.stun=Math.max(o.stun,8);let best=null,bd=1e9;
+  if(o.kind==='ragdoll'){mark(o,'saw',null);damage(o,1.6);o.stun=Math.max(o.stun,8);let best=null,bd=1e9;
     for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(st.cut)continue;const d=distSeg(c.x,c.y,st.p.x,st.p.y,st.q.x,st.q.y);if(d<bd){bd=d;best=st;}}
     if(best&&bd<c.r+best.w+8&&o.C.tear!==0&&Math.random()<.1)cutStick(o,best);
     if(best){hurtPart(best.p,.04,.05);hurtPart(best.q,.04,.05);partHit(o,best.q,2.5);}
@@ -1588,7 +1738,7 @@ function thornsStep(){
       if(warded(o)||uiOn(o))continue;thornHit(S,o,hit,-nx,-ny,on,hyp((hit.x-hit.px)-(hp.x-hp.px),(hit.y-hit.py)-(hp.y-hp.py)));}}}
 /* nx,ny: from the part that was pierced towards Spike. on: it was still touching him from before */
 function thornHit(S,o,p,nx,ny,on,sp){const care=(A,B)=>(A.aid&&A.aid.o===B)||(A.cpr&&A.cpr.o===B)||!!A.medic,soft=care(o,S)||care(S,o),live=!o.dead;
-  if(!o.dead)o.spikeHit={id:S.id,t:frame};o.thornT=frame+(soft?200:50);o.thornWise=frame+1200;thornStick(o,p,nx,ny,on||soft?1:3);const f=on&&!soft;
+  o.thornBy=whoIs(S);mark(o,'thorn',S);if(!o.dead)o.spikeHit={id:S.id,t:frame};o.thornT=frame+(soft?200:50);o.thornWise=frame+1200;thornStick(o,p,nx,ny,on||soft?1:3);const f=on&&!soft;
   hurtPart(p,f?.05:.16,f?.05:.22);bleedFx(o,p.x+nx*p.r*.7,p.y+ny*p.r*.7,f?2:5,nx,ny-.3,3);if(!on||live)sfx('snip',f?.25:.5);
   if(!live)return;const dmg=soft?1.5:f?1:3+Math.min(9,sp*.6);damage(o,dmg);if(pasteOn)partHit(o,p,dmg);if(soft||f||o.dead)return;
   if(!o.held&&!S.held&&!(o.grip&&o.grip.o===S)&&!(S.grip&&S.grip.o===o)&&o.mode!=='fight'){const d=o.pts[HIP].x>=S.pts[HIP].x?1:-1;for(const q of o.pts)if(q.att&&!q.pin)q.px-=d*2.4;if(isWalk(o)&&!o.soc.partner)o.ai.dir=d;}   // a jump back
@@ -1656,9 +1806,9 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
   I.fx=q.x+Math.cos(q.a)*out*4*s;I.fy=q.y+Math.sin(q.a)*out*4*s;
   if(!A.near){if(hyp(hd.x-q.x,hd.y-q.y)<hd.r+((leg?15:9)+A.miss*7)*s)A.near=A.t;else if(A.t>70){A.t=1;A.miss++;if(reactOn&&b.reactCd<=0){mutter(b,pick(THORNFAR),80);b.reactCd=100;}}return;}   /* cannot get at it: it stretches further and tries again, and never gives up on one (the user asked) */
   if((A.t-A.near)%34!==33)return;A.tug++;                                                        // the end of a tug
-  if(A.tug<A.need){damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
+  if(A.tug<A.need){mark(b,'thorn',b.thornBy||null);damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
   h.tug=0;b.thornPl=null;b.thornCd=frame+24;
-  T.splice(T.indexOf(h),1);b.thornGot++;if(h.big){damage(b,2.5);bleedFx(b,q.x,q.y,12,Math.cos(q.a),Math.sin(q.a)-.3,5);}b.thornHeld={p:hd,l:h.l,big:h.big,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
+  T.splice(T.indexOf(h),1);b.thornGot++;mark(b,'thorn',b.thornBy||null);if(h.big){damage(b,2.5);bleedFx(b,q.x,q.y,12,Math.cos(q.a),Math.sin(q.a)-.3,5);}b.thornHeld={p:hd,l:h.l,big:h.big,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
   if(reactOn){const last=!T.length;mutter(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
@@ -1865,7 +2015,7 @@ function postBody(b){
       if(b.frozen>0)iceKnock(b,mx);
       else{b.balance=Math.max(0,b.balance-(mx-4.5)*.1/C.poise);if(mx>8.5)b.stun=Math.max(b.stun,(18+mx*2.5)/C.poise);if(mx>7){let dm=Math.min(b.maxHp*(b.held?.2:.4),(mx-7)*2.4*C.res.impact)*(b.hitGuard>0?.3:1);
         if(b.tumble&&!(b.tkT>frame)&&(!b.held||(mp.gr&&mx<13))){dm=Math.max(0,Math.min(dm*.6,b.maxHp*.25-(b.tumbleDmg||0)));b.tumbleDmg=(b.tumbleDmg||0)+dm;}   /* (in the hand, that cap is only for light knocks along the ground as it is carried. Swinging it fast counts as tumbling, and once the quarter was spent, bashing it on a wall did nothing at all: walls, ceilings and hard slams now always count) */   /* tumbling after a throw: one throw, however many bounces, costs a quarter of full health at most */
-        damage(b,dm);if(dm>10)b.hitGuard=34;partHit(b,mp,dm);hurtPart(mp,(mx-7)*.05,mx>11?.18:0);if(mx>11)bleedFx(b,mp.x,mp.y,3,0,-1,3);}}}
+        markCrash(b,mp&&mp.gr&&!mp.hb?'fall':'crash');damage(b,dm);if(dm>10)b.hitGuard=34;partHit(b,mp,dm);hurtPart(mp,(mx-7)*.05,mx>11?.18:0);if(mx>11)bleedFx(b,mp.x,mp.y,3,0,-1,3);}}}
     if(pasteOn&&(b.balance<.5||!b.sup)){const h=b.pts[HIP];for(let i=EL;i<=FR;i++){const p=b.pts[i];if(p.gone||!(p.hit||p.hb||(b.held&&p.bump)))continue;   /* limbs get crushed too */
         if(b.held){const dv=Math.min(hyp((p.x-p.px)-p.vx0,(p.y-p.py)-p.vy0),p.rs+3);if(dv>13)partHit(b,p,(dv-13)*2.4);}                                         // in the hand: bashed against something
         else if(p.hit&&!p.hb&&(realFall||p.ny*upDir()>=-.5)){const vn=-(p.vx0*p.nx+p.vy0*p.ny);if(vn>LIMBCRUSH)partHit(b,p,(vn-LIMBCRUSH)*2.4*softFall(b,p));}   /* driven into the floor or a wall: by how fast it was really heading in, and less when the body as a whole was hardly falling (a flopping arm whips about fast on its own) */
@@ -2051,7 +2201,7 @@ function tkChoke(b,I,K,o){const hip=b.pts[HIP],neck=b.pts[NECK],nk=o.pts[NECK],h
   for(const p of o.pts){if(p.pin)continue;p.py+=g*.86;p.px=p.x-(p.x-p.px)*.9;}                                                // most of its weight is taken
   for(const p of [nk,hd]){if(p.pin)continue;p.px=p.x-(p.x-p.px)*.4;p.py=p.y-lerp(p.y-p.py,vy,.6)+g*.14;}                       // and it is held by the neck
   o.stun=Math.max(o.stun,3);o.balance=0;o.atk=null;o.planted=false;
-  const air=needsAir(o);o.chokeT=frame;if(air)o.air=Math.max(0,o.air-1.1);damage(o,air?(o.air<=0?.34:.2):.14);                                               // no air, and the grip itself
+  const air=needsAir(o);o.chokeT=frame;if(air)o.air=Math.max(0,o.air-1.1);mark(o,'mind',b);damage(o,air?(o.air<=0?.34:.2):.14);                                               // no air, and the grip itself
   if(K.t%7===0){const ft=o.pts[(K.t/7|0)%2?FL:FR];if(!ft.pin&&ft.att){ft.px-=rnd(-3,3);ft.py+=rnd(.6,2.6);}}                       // kicking
   if(K.t===26&&reactOn&&o!==possessed)bubble(o,pick(['Hhhkk…','Can… not… breathe…','Let… go…','Ghhk!']),80);
   b.facing=nk.x>=hip.x?1:-1;I.mv=0;I.jump=false;b.atkCd=Math.max(b.atkCd,4);
@@ -2073,7 +2223,7 @@ function tkStep(b,I){const K=b.tk,o=K.o,hip=b.pts[HIP],neck=b.pts[NECK];
   if(K.t%9===0)ring(c[0],c[1],30,TKCOL,10,2);
   if(K.t>=TKHOLD)tkEnd(b,true);}
 function tkHit(o,v){const S=o.tkShot;if(frame>S.t){o.tkShot=null;return;}if(v.kind!=='ragdoll'||v===S.by||v.dead||warded(v))return;o.tkShot=null;if(uiOn(v)){uiDodge(v,v.pts[NECK].x,v.pts[NECK].y,1,0,S.by);return;}   // thrown by telekinesis, and it has just struck someone
-  const c=o.pts[o.pts.length-1],sp=hyp(c.x-c.px,c.y-c.py),q=v.pts[NECK];if(sp<5)return;damage(v,Math.min(24,7+sp*.7)*v.C.res.impact);v.stun=Math.max(v.stun,14);v.balance=Math.max(0,v.balance-.45);provoke(v,S.by);sparks(q.x,q.y,10,TKCOL,5);sfx('thud',1);say(q.x,q.y-30,'WHAM!','#e6d4ff',14);}
+  const c=o.pts[o.pts.length-1],sp=hyp(c.x-c.px,c.y-c.py),q=v.pts[NECK];if(sp<5)return;mark(v,'mind',S.by);damage(v,Math.min(24,7+sp*.7)*v.C.res.impact);v.stun=Math.max(v.stun,14);v.balance=Math.max(0,v.balance-.45);provoke(v,S.by);sparks(q.x,q.y,10,TKCOL,5);sfx('thud',1);say(q.x,q.y-30,'WHAM!','#e6d4ff',14);}
 function tkEnd(b,thrown){const K=b.tk,o=K.o;b.tk=null;if(o.tkBy===b)o.tkBy=null;
   if(K.choke&&!o.remove&&o.kind==='ragdoll'){o.stun=Math.max(o.stun,34);if(!o.dead&&reactOn&&o!==possessed)o.sayLater={t:46,line:pick(['*cough* *cough*','Air… finally…','I thought that was it…','*gasp*']),force:true};}   // let go: it drops in a heap, gasping
   if(o.remove||!thrown)return;
@@ -2081,9 +2231,9 @@ function tkEnd(b,thrown){const K=b.tk,o=K.o;b.tk=null;if(o.tkBy===b)o.tkBy=null;
   if(K.player&&mouse.inside){dx=mouse.x-c[0];dy=mouse.y-c[1];}else if(K.at&&!K.at.remove){const q=tkCentre(K.at);dx=q[0]-c[0];dy=q[1]-c[1];lob=hyp(dx,dy)*.013;}   // you: at the cursor. A crate or the like: at whoever it is fighting
   const d=hyp(dx,dy)||1,sp=o.kind==='ragdoll'?21:27;dx=dx/d*sp;dy=dy/d*sp-lob;
   for(const p of o.pts)if(!p.pin){p.px=p.x-dx;p.py=p.y-dy;}
-  if(o.kind==='ragdoll'){tumbleStart(o);o.tumbleDmg=0;o.hitGuard=0;o.tkT=frame+110;damage(o,6);if(!o.dead)react(o,'thrown',null,true);}else o.tkShot={by:b,t:frame+34};   // (o.tkT: thrown by telekinesis. What it hits in the next couple of seconds hurts in full, not as a tumble's knocks do)
+  if(o.kind==='ragdoll'){tumbleStart(o);o.tumbleDmg=0;o.hitGuard=0;o.tkT=frame+110;mark(o,'mind',b);damage(o,6);if(!o.dead)react(o,'thrown',null,true);}else o.tkShot={by:b,t:frame+34};   // (o.tkT: thrown by telekinesis. What it hits in the next couple of seconds hurts in full, not as a tumble's knocks do)
   sfx('whoosh',1.1);ring(c[0],c[1],60,TKCOL,14,5);const h=b.pts[HEAD];say(h.x,h.y-34,'THROW!','#7df0ff',15);}
-function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,stab:a+38,spook:210,jet:340,broccoli:130,serve:380,wrench:a+34,bass:190,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
+function specialRange(b){const a=(b.dim.uarm+b.dim.farm);return{uppercut:a+26,slam:150*b.sc,whip:a*2.1,laser:480,blink:520,gust:170,bone:460,pounce:330,frost:185,fireball:460,needles:140,stab:a+38,spook:210,jet:340,broccoli:130,serve:380,wrench:a+34,glass:260,bass:190,tk:TKRANGE,ui:400,wave:520,aura:380,rush:420,orb:520,realm:200,still:200,spark:a+30,inf:150,flurry:a+40}[curSp(b)]||(b.C.specials&&(spNext(b,true),0))||undefined;}   /* (several moves, and the one that is up has no reach of its own: another one is brought up, so the dummy is never left waiting on it) */
 /* ---- several special moves on one character (customs) ----
    C.specials: the list, when a custom has more than one (C.special is then the first). hasSp: does it have this one (for the always-on ones: Flight,
    Ultra Instinct). curSp: the move a dummy has up next (b.spSel, an index into the list). spNext: move on to the next (in Possess), or to any (in a fight). */
@@ -2128,7 +2278,7 @@ function animeStep(b,I){const A=b.anime,P=b.pts,hip=P[HIP],neck=P[NECK],head=P[H
       if(v.kind==='ragdoll'&&warded(v))continue;   /* Infinity: the wave breaks round it */
       let hit=false;const k=3.2/Math.sqrt(Math.max(.3,v.ms||1));
       const char=v.kind==='ragdoll'&&!(warded(v))&&!v.C.fireProof&&!uiOn(v);for(const p of v.pts){if(p.gone||distSeg(p.x,p.y,x1,y1,x2,y2)>w+p.r)continue;hit=true;if(!p.pin){const kk=front&&hyp(p.x-x2,p.y-y2)<70*s?k*2.4:k;p.px-=A.ax*kk;p.py-=A.ay*kk;}if(char)p.burnt=Math.min(.72,(p.burnt||0)+.06);}   /* (charred where the beam touched) */
-      if(hit&&v.kind==='ragdoll'&&!(warded(v))){provoke(v,b);damage(v,3.4);v.balance=Math.max(0,v.balance-.2);}}
+      if(hit&&v.kind==='ragdoll'&&!(warded(v))){provoke(v,b);mark(v,'power',b);damage(v,3.4);v.balance=Math.max(0,v.balance-.2);}}
     if(A.t>WAVECHARGE+WAVEDUR){if(A.bx1!==undefined)fx.push({type:'burnline',x1:A.bx1,y1:A.by1,x2:A.bx2,y2:A.by2,life:130,max:130});b.anime=null;}return;}   /* the smoke and embers left hanging where it went */
   if(A.k==='flurry'){if(!o){b.anime=null;return;}   /* Rapid Punches: for FLURRYT frames both fists fly at whoever it is, in turn, a light punch landing every fourth frame. It steps in to stay in reach, and the last one is a proper punch. */
     const th=o.pts[HIP],dx=th.x-hip.x,reach=b.dim.uarm+b.dim.farm+14*o.sc*o.C.scale,want=[NECK,HEAD,NECK,HIP][(A.n+(A.miss||0))%4];let q=o.pts[want];if(q.gone||!q.att||hyp(q.x-neck.x,q.y-neck.y)>reach+12*s){let bd=1e9;for(const k of [HEAD,NECK,HIP]){const u=o.pts[k];if(u.gone||(!u.att&&k!==HIP))continue;const d=hyp(u.x-neck.x,u.y-neck.y);if(d<bd){bd=d;q=u;}}}   /* head, chest, head, belly in turn; if that one is out of reach (or gone), whichever is nearest */
@@ -2161,7 +2311,7 @@ function sparkHit(b,o,q,dx,dy){const x=q.x,y=q.y;
   for(let i=0;i<26;i++){const a=rnd(0,6.2832),sp=rnd(4,13);part(x,y,Math.cos(a)*sp+dx*3,Math.sin(a)*sp+dy*3,rnd(14,28),rnd(1.5,3.6),pick(['#ff2a3a','#ff7a8a','#b0001c','#ffffff']),{type:1,g:0,drag:.92});}
   for(let i=0;i<14;i++){const a=rnd(0,6.2832),sp=rnd(3,9);part(x,y,Math.cos(a)*sp+dx*2,Math.sin(a)*sp+dy*2-1,rnd(18,32),rnd(1.6,3),'#0a0003',{type:7,g:.2,drag:.95});}
   shake=Math.max(shake,11);flash=Math.max(flash,.4);sfx('zap',1);sfx('boom',.75);if(timeScale===1){timeScale=.4;uiSlowEnd=frame+7;}
-  if(o.kind==='ragdoll'&&!o.dead&&!warded(o)){for(const p of o.pts)if(!p.pin){p.px-=dx*5.5;p.py-=dy*5.5-2.2;}damage(o,SPARKDMG*o.C.res.impact);/* the blow itself, on top of the punch (the user asked for far more damage): most of an ordinary dummy's health in one hit */if(!o.dead){o.stun=Math.max(o.stun,34);o.balance=0;}}}
+  if(o.kind==='ragdoll'&&!o.dead&&!warded(o)){for(const p of o.pts)if(!p.pin){p.px-=dx*5.5;p.py-=dy*5.5-2.2;}mark(o,'power',b);damage(o,SPARKDMG*o.C.res.impact);/* the blow itself, on top of the punch (the user asked for far more damage): most of an ordinary dummy's health in one hit */if(!o.dead){o.stun=Math.max(o.stun,34);o.balance=0;}}}
 const SPARKDMG=58;
 /* ---- the cut-scenes for the domains and for a domain clash (Settings: Move cinematics) ----
    While cine is set the game itself does not step: the loop calls cineStep, which only runs the cut-scene's own clock (in sixtieths of a second, so it
@@ -2222,7 +2372,7 @@ function stillStep(e){const by=e.by;e.r=Math.min(e.R,e.r+14);if(!by||by.remove||
     if(v.anime&&v.anime.k==='sign'){domainAnswer(v,v.anime.dom||'realm');return;}   /* caught in the middle of its own hand sign: that is an answer, and the two domains clash */
     if(!(v.stillT>=frame))stillBegin(v,by);v.stillT=frame+1;
     const age=frame-v.stillAt;v.know=(v.know||0)*1.022+11;                                              /* knowledge pours into its head, faster and faster (drawStilled shows it), and it is more than a head can take: */
-    if(age%12===11){blame(v,by);damage(v,v.maxHp*STILLDMG);}                                             /* it is hurt steadily, about a third of its health over the five seconds */
+    if(age%12===11){blame(v,by);mark(v,'power',by);damage(v,v.maxHp*STILLDMG);}                                             /* it is hurt steadily, about a third of its health over the five seconds */
     if(age===50&&!v.dead)bubble(v,pick(KNOWLINES),150);}}
 const STILLDMG=.013,KNOWLINES=['Too… much…','I can see everything…','So much to know…','My head…','It will not stop…','I understand… everything…'];
 function knowFmt(n){return n<1000?String(Math.round(n)):n<1e6?(n/1e3).toFixed(1)+'K':(n/1e6).toFixed(2)+'M';}
@@ -2365,7 +2515,7 @@ function special(b,t,player){
     case 'whip':if(startAttack(b,'punch',t,{whip:true,pow:1.4,label:'WHIP!'}))lbl('Whip arm!');break;
     case 'laser':{let x2=f>0?XR:XL,y2=head.y;if(t){const q=t.pts[NECK];x2=q.x;y2=q.y;}
       fx.push({type:'beam',x1:head.x+f*6,y1:head.y-2,x2,y2,life:14,max:14});sfx('laser');lbl('Eye laser!');
-      if(t&&!warded(t)){const dx=x2-head.x,dy=y2-head.y,d=hyp(dx,dy)||1,k=8/Math.sqrt(t.ms);for(const p of t.pts)if(!p.pin){p.px-=dx/d*k;p.py-=dy/d*k;}provoke(t,b);damage(t,15);t.stun=Math.max(t.stun,14);ignite(t,t.pts[NECK]);sparks(x2,y2,14,'#ff6a5a',6);}break;}
+      if(t&&!warded(t)){const dx=x2-head.x,dy=y2-head.y,d=hyp(dx,dy)||1,k=8/Math.sqrt(t.ms);for(const p of t.pts)if(!p.pin){p.px-=dx/d*k;p.py-=dy/d*k;}provoke(t,b);markFire(t,b);mark(t,'laser',b);damage(t,15);t.stun=Math.max(t.stun,14);ignite(t,t.pts[NECK]);sparks(x2,y2,14,'#ff6a5a',6);}break;}
     case 'blink':{let nx,dy=0;
       if(t){const th=t.pts[HIP],side=th.x>=hip.x?1:-1;nx=clamp(th.x+side*(34*b.sc+26*t.sc*t.C.scale),XL+30,XR-30);const leg=b.dim.thigh+b.dim.shin+P[FL].r;dy=groundBelow(nx,th.y-60)-leg*.95-hip.y;b.facing=nx>th.x?-1:1;}
       else nx=clamp(hip.x+f*170,XL+30,XR-30);
@@ -2381,9 +2531,13 @@ function special(b,t,player){
       best.hp=Math.min(best.maxHp,best.hp+best.maxHp*.25);best.pain=Math.max(0,best.pain-20);const q=best.pts[HEAD];for(let i=0;i<10;i++)part(q.x+rnd(-8,8),q.y+rnd(-4,8),rnd(-1,1),-rnd(.4,1.4),rnd(22,36),rnd(2,3.5),'#6fe38c',{type:1,g:-.01});
       b.brocShow=frame+40;sfx('bite',.4);lbl(best===b?'Broccoli break!':'Broccoli for '+best.C.name+'!');break;}
     case 'bass':djDrop(b,true);lbl('BASS DROP!');break;
+    case 'glass':{const o=t&&t.kind==='ragdoll'&&t!==b&&!t.dead?t:null;b.glassShow=frame+26;   // the sun through his magnifying glass: a hot, narrow beam that sets fire to what it falls on
+      if(o&&!allies(b,o)){const q=o.pts[NECK],h=P[f>0?HR:HL],d=hyp(q.x-h.x,q.y-h.y);if(d<specialRange(b)+30&&!warded(o)){fx.push({type:'beam',gold:true,x1:h.x+f*4,y1:h.y-9,x2:q.x,y2:q.y,life:18,max:18});sfx('laser',.5);
+        provoke(o,b);markFire(o,b);mark(o,'fire',b);damage(o,10*(o.C.res.fire>0?1:.4));o.stun=Math.max(o.stun,12);ignite(o,q);sparks(q.x,q.y,10,'#ffe066',5);lbl('BURNING GLASS!');break;}}
+      lbl('Nobody in range');b.spCd=40;break;}
     case 'wrench':{const o=t&&t.kind==='ragdoll'&&t!==b&&!t.dead?t:null;b.wrenchShow=frame+22;
       if(o&&isRobot(o)&&!rivals(b,o)&&(allies(b,o)||o.cid==='bolt')){o.hp=Math.min(o.maxHp,o.hp+o.maxHp*.35);sparks(o.pts[NECK].x,o.pts[NECK].y,8,'#ffd24a',4);sfx('click',.8);lbl('Quick fix!');break;}   // a robot on his side: a quick fix
-      if(o&&!allies(b,o)){const q=o.pts[NECK],dx=q.x-head.x,dy=q.y-head.y,dd=hyp(dx,dy)||1;if(dd<specialRange(b)+30&&!warded(o)){const k=7/Math.sqrt(o.ms);for(const p of o.pts)if(!p.pin){p.px-=dx/dd*k;p.py-=dy/dd*k*.4+1.5;}damage(o,16);o.stun=Math.max(o.stun,32);provoke(o,b);beatUp(b,o,16);hurtPart(o.pts[HEAD],.25);sparks(q.x,q.y,8,'#dfe7ff',5);sfx('thud',1);shake=Math.max(shake,2);}lbl('WRENCH!');break;}   // otherwise: a good whack with it
+      if(o&&!allies(b,o)){const q=o.pts[NECK],dx=q.x-head.x,dy=q.y-head.y,dd=hyp(dx,dy)||1;if(dd<specialRange(b)+30&&!warded(o)){const k=7/Math.sqrt(o.ms);for(const p of o.pts)if(!p.pin){p.px-=dx/dd*k;p.py-=dy/dd*k*.4+1.5;}mark(o,'weapon',b,'wrench');damage(o,16);o.stun=Math.max(o.stun,32);provoke(o,b);beatUp(b,o,16);hurtPart(o.pts[HEAD],.25);sparks(q.x,q.y,8,'#dfe7ff',5);sfx('thud',1);shake=Math.max(shake,2);}lbl('WRENCH!');break;}   // otherwise: a good whack with it
       lbl('Wrench');break;}
     case 'serve':if(t&&t.kind==='ragdoll'&&t!==b&&!t.dead&&!allies(b,t)&&(b.mode==='fight'||b.grudge===t||t.grudge===b)){b.facing=t.pts[HIP].x>=hip.x?1:-1;chiliThrow(b,t);b.chefShow=frame+10;lbl('Boiling chili!');break;}   /* in a fight: boiling chili soup instead of a meal */
     {let best=b,bf=b.hp/b.maxHp;                                                    // a plate for whoever nearby is worst off, himself included (no fatter for it)
@@ -2394,7 +2548,7 @@ function special(b,t,player){
       for(let i=0;i<26;i++){const a=rnd(-.38,.38),v=rnd(5,11);part(mx,my,f*Math.cos(a)*v,Math.sin(a)*v,rnd(16,30),rnd(3,6),pick(['#e8f8ff','#bfe6ff','#ffffff']),{type:2,g:0,drag:.94});}
       shards(mx+f*30,my,4);fluidFreeze(mx+f*75,my+35,100);sfx('freeze');lbl('Ice breath!');
       for(const o of bodies){if(o===b||o.remove||o.kind==='anchor'||(o.kind==='ragdoll'&&sameTeam(b,o)))continue;const q=o.pts[o.kind==='ragdoll'?NECK:0],dx=q.x-head.x,dy=q.y-head.y;if(dx*f<-10||dx*f>205||Math.abs(dy)>95)continue;if(o.kind==='ragdoll'&&uiOn(o)){uiDodge(o,q.x,q.y,f,0,b);uiDash(o,f);continue;}
-        if(o.kind==='ragdoll'&&o.cid!=='frost'&&!o.C.iceProof){provoke(o,b);freeze(o);o.frozen=230;damage(o,6);}else freeze(o);}
+        if(o.kind==='ragdoll'&&o.cid!=='frost'&&!o.C.iceProof){provoke(o,b);mark(o,'ice',b);freeze(o);o.frozen=230;damage(o,6);}else freeze(o);}
       break;}
     case 'fireball':{const h=P[f>0?HR:HL];let vx=f*15,vy=-2;if(t){const q=t.pts[NECK],dx=q.x-h.x,dy=q.y-h.y,d=hyp(dx,dy)||1;vx=dx/d*16;vy=dy/d*16-d*.012;}
       const fb=makeBone(h.x+f*6,h.y-6,vx,vy,b),fp=fb.pts[0];fb.fireb=true;fb.ms=.8;fp.m=.9;fp.im=1/.9;fp.r=8;sfx('whoosh',1.1);lbl('Fireball!');break;}
@@ -2542,7 +2696,8 @@ const GLUESAY=['Hold still, {v}. Glue time!','Let me glue you back together, {v}
   AIDDONE=['All patched up!','There. Good as new.','That should hold.','You will be fine, {v}.'],AIDTHANKS=['Thanks, {v}!','Much better. Thank you!','You are a lifesaver, {v}.','Ahh. That helps.'];
 function needsAid(o){return !o.dead&&!o.remove&&!!aidWound(o);}                     // only someone with a real wound: a bruise, a cut, a burn or a bleeding stump
 function aidDone(o){return o.dead||o.remove||!aidWound(o);}
-function canAid(b){return !b.dead&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk;}
+function openCase(b){return b.cid==='detective'&&bodies.some(o=>caseOk(b,o)&&!(b.invNo&&b.invNo.has(o.id))&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<950&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<200);}   /* the Detective looks for clues first, and helps people after that */
+function canAid(b){return !b.dead&&!b.inv&&!b.look&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk&&!openCase(b);}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
 function aidOk(b,o,busy){if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
  
@@ -2706,7 +2861,7 @@ function toppleStep(b){if(b.held||b.swim||b.anime||b.uiT>=frame||!headDown(b)){b
   if(!on&&!b.sup){b.invT=0;return;}
   b.invT=(b.invT||0)+1;if(b.invT<(b.rising?45:5))return;
   b.invT=0;b.invD=0;tumbleStart(b);b.hitGuard=Math.max(b.hitGuard||0,45);b.rising=true;}
-function tossed(b){if(b.kind!=='ragdoll')return;if(headDown(b))tumbleStart(b);const h=b.pts[HIP],q=b.pts[NECK];if(Math.max(hyp(h.x-h.px,h.y-h.py),hyp(q.x-q.px,q.y-q.py))>5)tumbleStart(b);}
+function tossed(b){if(b.kind!=='ragdoll')return;b.tossT=frame;if(headDown(b))tumbleStart(b);const h=b.pts[HIP],q=b.pts[NECK];if(Math.max(hyp(h.x-h.px,h.y-h.py),hyp(q.x-q.px,q.y-q.py))>5)tumbleStart(b);}
 function throwGrip(b){
   const g=b.grip;if(!g)return;const o=g.o,f=b.facing,q=g.q;releaseGrip(b);
   const k=13*Math.sqrt(b.C.str*b.sc)/Math.sqrt(Math.max(.5,o.ms));
@@ -2793,6 +2948,7 @@ const THINK={
   boo:['I went through all that for a wall.','Do I still pay rent if I am a ghost?','Sheets are itchy.','Booo… no, more feeling. BOOO.','I miss sandwiches.'],
   medic:['Broccoli time soon.','Somebody is slouching. I can feel it.','Did I pack enough bandages?','Everyone looks a bit pale.'],
   chef:['Needs more salt. Everything does.','What goes well with acid? Nothing.','Tonight: soup. Tomorrow: soup.','Somebody here has not eaten. I know it.'],
+  detective:['Everyone is a suspect.','That footprint was not there before.','The clues never lie. People do.','I should buy a bigger notebook.','It is too quiet. Suspiciously quiet.'],
   mechanic:['That squeak. Where is that squeak?','Did I tighten Bolt\'s left knee?','I had one bolt left over. Oh no.','I could build that better.'],
   dj:['Boots and cats and boots and cats.','That footstep was in B flat.','What if the drop… never drops?','Untz untz untz.'],
   cop:['Everyone is a suspect.','I left my doughnut in the car.','Nobody has done a crime for nine seconds.','That crate looks suspicious.'],
@@ -2828,7 +2984,7 @@ const THINK={
  byMean:['{v} looks easy to push over.','What is {v} staring at?','I could throw {v} over that wall.','{v} is all right. I will never say so.'],
  nearDead:['{v} is only resting. Right?','Somebody should do something.','That could have been me.'],
  nearHurt:['{v} does not look so good.','Ouch. Poor {v}.','Should I help {v}?'],
- who:{spike:['Do not hug {v}. Do not hug {v}.','So many thorns. Two steps back.'],zed:['He is friendly. He is friendly. He is friendly.','He smells like old socks.'],medic:['Please, no more broccoli.','Stand up straight. {v} is looking.'],chef:['Something smells delicious.','Is it lunchtime yet, {v}?'],cop:['Act natural.','I did nothing wrong. Did I?'],dj:['I cannot stop tapping my foot.'],boo:['I can see right through {v}.'],puff:['Do not poke {v}. Do not poke {v}.'],ember:['Nice and warm over here.','My eyebrows. My poor eyebrows.'],frost:['Brrr. It is chilly next to {v}.'],bob:['{v} is so nice. Suspiciously nice.'],bolt:['Where is the off switch?','Does {v} dream?'],bones:['Somebody give {v} a sandwich.'],jelly:['I want to poke {v}.'],noodle:['How long are those ARMS?'],shade:['Was {v} there a second ago?'],astro:['Can {v} hear me in there?']},
+ who:{detective:['Do I look guilty? I feel guilty.','{v} is writing something down. About me?'],spike:['Do not hug {v}. Do not hug {v}.','So many thorns. Two steps back.'],zed:['He is friendly. He is friendly. He is friendly.','He smells like old socks.'],medic:['Please, no more broccoli.','Stand up straight. {v} is looking.'],chef:['Something smells delicious.','Is it lunchtime yet, {v}?'],cop:['Act natural.','I did nothing wrong. Did I?'],dj:['I cannot stop tapping my foot.'],boo:['I can see right through {v}.'],puff:['Do not poke {v}. Do not poke {v}.'],ember:['Nice and warm over here.','My eyebrows. My poor eyebrows.'],frost:['Brrr. It is chilly next to {v}.'],bob:['{v} is so nice. Suspiciously nice.'],bolt:['Where is the off switch?','Does {v} dream?'],bones:['Somebody give {v} a sandwich.'],jelly:['I want to poke {v}.'],noodle:['How long are those ARMS?'],shade:['Was {v} there a second ago?'],astro:['Can {v} hear me in there?']},
  thing:{mine:['Is that a mine? That is a mine.','Do not step there.'],bomb:['Why is it ticking?','That is a bomb. Okay. That is a bomb.'],saw:['That is a very fast circle.','Keep all fingers close.'],crate:['I wonder what is in that crate.','I could fit in there.'],ball:['Kick it? Do not kick it. Kick it.'],balloon:['I want the balloon.','Would it carry me?'],turret:['Is that thing looking at me?'],pizza:['Pizza. Pizza. Pizza.','Nobody is watching the pizza…'],burger:['That food has my name on it.'],spikes:['Pointy floor. Bad floor.'],tesla:['My hair is standing up.'],trap:['That is cheese. No. It is a trap.'],peel:['Somebody will slip on that. Not me.'],press:['I will not stand under that.'],belt:['The floor is moving. Is it me?']},
  map:{party:['This song again?','I should have worn better shoes.'],prison:['How many days is it now?','I could dig. With what?','I am innocent. Mostly.'],hospital:['It smells of soap in here.','I only came for a plaster.'],play:['I am not too old for the slide.','First on the swings!'],city:['Rent must be terrible here.','Where did I park?'],volcano:['Why would anyone live here?','Is the ground… humming?'],water:['Did I wait an hour after lunch?','No running by the pool.'],towers:['Do not look down.','That is a long way to fall.'],moon:['I feel light.','Is the moon really cheese?'],gauntlet:['Who designed this place?!','One step at a time.'],empty:['It is very quiet in here.','Echo? …Echo?'],lab:['Are those scientists taking notes?','What are they testing?']}};
 /* what goes through its head right now: something urgent if there is something urgent, or else a pick between who it is, who is near, what is near and where it is */
@@ -2856,7 +3012,7 @@ function thoughtFor(b){const T=THINK,L=[],h=b.pts[HIP],own=b.C.lines&&b.C.lines.
 function thoughtStep(b){const B=b.thought;if(B&&(--B.life<=0||b.dead||b.bubble||(b.out&&!(b.sleep>0)&&!B.m)||b.burn>0||b.shock>0))b.thought=null;
   if(b.thought&&(B.up===undefined||b.t%6===0)){const h=b.pts[HEAD],top=h.y-h.r;let up=0;for(const o of bodies)if(o!==b&&o.bubble&&o.kind==='ragdoll'&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-54;if(Math.abs(p.x-h.x)<((typeof o.bubble.t==='string'&&o.bubble.t[0]!=='<'?o.bubble.t.length:6)+B.t.length)*3.1+30&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}for(const o of bodies)if(o!==b&&o.thought&&o.thought.life>B.life&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-56-(o.thought.up||0);if(Math.abs(p.x-h.x)<(o.thought.t.length+B.t.length)*3.1+26&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}B.upT=clamp(up,0,84);if(B.up===undefined)B.up=B.upT;}   /* the cloud floats up over whatever the others are saying */
   if(b.thought)B.up+=(B.upT-B.up)*.08;
-  if(!thinkOn||b.dead||b.thought)return;if(b.thinkCd===undefined)b.thinkCd=rnd(200,900)|0;if(--b.thinkCd>0)return;b.thinkCd=8;
+  if(!thinkOn||b.dead||b.thought||b.inv||b.look)return;if(b.thinkCd===undefined)b.thinkCd=rnd(200,900)|0;if(--b.thinkCd>0)return;b.thinkCd=8;
   if(b.bubble||b.sayLater||b.soc.partner||(!(b.sleep>0)&&(b.react||b.out||b.tumble||b.stun>0))||b.shock>0||b.burn>0||b.swim||b.callT>0||!b.pts[HEAD].att||b.pts[HEAD].gone||b.mode==='limp')return;
   const x=b.pts[HEAD].x,y=b.pts[HEAD].y;let n=0;for(const o of bodies)if(o!==b&&o.kind==='ragdoll'&&!o.remove&&!o.dead){const p=o.pts[HEAD];if(o.thought&&++n>=3)return;}   /* three at a time at most, and never on top of one another */
   let t=thoughtFor(b);if(t&&t===b.thinkLast)t=thoughtFor(b);if(!t||t===b.thinkLast)return;for(const o of bodies)if(o!==b&&o.thought&&!o.dead&&!o.remove){const p=o.pts[HEAD];if(Math.abs(p.x-x)<(o.thought.t.length+t.length)*3.1+26&&Math.abs(p.y-y)<70)return;}b.thinkLast=t;const m=130+t.length*2|0;b.thought={t,life:m,max:m};b.thinkCd=rnd(700,1500)|0;b.reactCd=Math.max(b.reactCd,m);}   /* (reactCd: its small talk waits until the thought is over; anything that really happens to it does not, see react) */
@@ -2870,7 +3026,7 @@ function drawThought(g,b,hd,top){const B=b.thought;g.font='600 11px system-ui';
   const y0=y+h+3.2,y1=top-2,nd=2+Math.round(up/9),cx=clamp(hd.rx,x+4,x+w-4);g.beginPath();for(let i=0;i<nd;i++){const k=(i+.75)/nd;puff(cx+(hd.rx-cx)*k+(i%2?1.5:-1.5),y0+(y1-y0)*k,3.3-1.7*k);}g.fill();
   g.fillStyle='#141a2c';g.textAlign='left';for(let i=0;i<n;i++)g.fillText(B.L[i],x+(w-(n>1?g.measureText(B.L[i]).width:B.w))/2,y+12.5+i*13);g.globalAlpha=1;}
 function besideWall(b){const P=b.pts;for(const i of [HIP,KL,KR,FL,FR]){const p=P[i];if(p.x<XL+34||p.x>XR-34)return true;for(const w of walls){if(p.x<w.minx-40||p.x>w.maxx+40||p.y<w.miny-40||p.y>w.maxy+40)continue;if(distSeg(p.x,p.y,w.x1,w.y1,w.x2,w.y2)<w.hw+26)return true;}}return false;}
-function canSocial(o){return !(traumaOn&&o.trauma>.6)&&!o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
+function canSocial(o){return !(traumaOn&&o.trauma>.6)&&!o.inv&&!o.look&&!o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
 /* Replies. A line that wants an answer leaves cv.pend = {r: the answers that fit it (or a function of the one answering), fun: whether a laugh or a high five can follow}. */
 const STMT=['Ha! True.','Tell me about it.','I know what you mean.','You are not wrong.','Fair enough.','Right?','Hm. Good to know.','Ha! Classic.','I hear you.'],
  QGEN=['Hmm… good question.','Not sure, honestly.','Maybe?','I try not to think about it.','I was wondering the same.'],
@@ -3004,7 +3160,7 @@ const QA=[['How is your day going?',['Not bad. Nobody has thrown me yet.','Great
   puff:['Careful with sharp things near me.','I feel light today.','I floated here by accident.','One pin and it is all over.'],bones:['I have a bone to pick with gravity.','I fall apart under pressure.','No skin off my back.','I am all bones, no secrets.'],
   jelly:['I bounce back from anything.','Poke me. Go on.','I am ninety percent wobble.','Slime time is all the time.'],frost:['Is it warm in here?','Stay frosty.','I do not do summer.','Fire and I do not get along.'],
   ember:['Is it hot in here, or is it just me?','I light up every room.','Water? No thank you.','I am on fire today. As always.'],spike:['No hugs. For your own good.','I am a little prickly today.','I only need a drink once a month.','Mind the spikes.'],
-  boo:['Boo! …Did I scare you?','I try to walk through walls. It rarely works.','Being a ghost is not so bad.','I have not slept in a hundred years.'],dj:['Any requests? No? Good.','I can hear a beat in anything.','Turn it up. Then turn it up again.','My neighbours love me. They have no choice.'],mechanic:['I built Bolt in my garage.','Every bolt in Bolt, I tightened myself.','If it is broken, I can fix it.','Smells like motor oil. Lovely.'],chef:['Nobody leaves my kitchen hungry.','I can smell when someone is hungry.','Salt fixes most things.','Taste is everything.'],medic:['Have you had your broccoli today?','Stretch before you get thrown.','Bend your knees when you land.','Drink water. Not the green stuff.'],
+  boo:['Boo! …Did I scare you?','I try to walk through walls. It rarely works.','Being a ghost is not so bad.','I have not slept in a hundred years.'],dj:['Any requests? No? Good.','I can hear a beat in anything.','Turn it up. Then turn it up again.','My neighbours love me. They have no choice.'],detective:['Where were you at noon?','I never forget a footprint.','Every body tells a story.','I am only asking questions.'],mechanic:['I built Bolt in my garage.','Every bolt in Bolt, I tightened myself.','If it is broken, I can fix it.','Smells like motor oil. Lovely.'],chef:['Nobody leaves my kitchen hungry.','I can smell when someone is hungry.','Salt fixes most things.','Taste is everything.'],medic:['Have you had your broccoli today?','Stretch before you get thrown.','Bend your knees when you land.','Drink water. Not the green stuff.'],
   cop:['Keep it civil, everyone.','No fighting on my watch.','I have my eye on this arena.','Move along. Nothing to see.'],chief:['Smell smoke? Tell me first.','Never play with lava.','Stop, drop and roll.','I have put out more fires than you have seen.'],
   human:['I just came here for a job interview.','Am I the only one who needs lunch?','Do any of you pay rent?','I am just a normal guy. I think.'],astro:['Gravity is so heavy down here.','I miss the stars.','Mission control would not believe this place.','My suit keeps the acid out.']};
 function oldPals(a,b){const p=(x,y)=>(a.cid===x&&b.cid===y)||(a.cid===y&&b.cid===x);return p('bob','redbob')||p('mechanic','bolt');}   /* (and the Mechanic and Bolt: he built him) */   /* Bob and Billy are best friends from the start (the user asked) */
@@ -3235,7 +3391,7 @@ const MODES={
       if(GUNS[b.gun.id].melee){const MO=meleeOpts(b);if(MO&&!b.atk&&b.atkCd<=0&&b.balance>.6&&Math.abs(dy)<130&&ad<(b.dim.uarm+b.dim.farm+14*t.sc*t.C.scale+MO.reach*.8)*1.2&&!(t.shield>0)&&!(frame<(b.zBiteT||0)&&ad<b.dim.uarm+b.dim.farm+26*t.sc*t.C.scale)){meleeAttack(b,t);b.zBiteT=frame+110;return;}}   // (b.zBiteT: it has just swung, so close up its next go is a bite: swinging every time, it never bit anyone)
       else if(ad>95&&!potOn(t,'invis')&&armedThink(b,I,t,dx,dy,ad)){I.mv=b.facing;I.speedMul=.45;return;}}
     if(b.atkCd<=0&&b.balance>.6)for(const hi of [HL,HR]){const h=b.pts[hi];if(!h.att)continue;
-      for(const q of t.pts)if(!(t.shield>0)&&hyp(h.x-q.x,h.y-q.y)<h.r+q.r+10){if(infOn(t)){b.atkCd=50;infRipple(t,q.x,q.y);break;}if(uiOn(t)){b.atkCd=50;uiDodge(t,q.x,q.y,b.facing,0,b);break;}b.atkCd=50;blame(t,b);damage(t,7);const imm=potOn(t,'immortal'),catching=b.cid!=='zed'&&!imm;if(imm&&frame-(t.immSaid||-999)>70){t.immSaid=frame;say(q.x,q.y-32,'IMMUNE','#ffe066',12);}if(catching)t.infect=Math.min(1,t.infect+.34);t.stun=Math.max(t.stun,6);confetti(q.x,q.y,6,'#8fd65a');say(q.x,q.y-16,'CHOMP','#9be56a',14);sfx('bite');   /* Zed's bite only hurts: the user asked for him not to infect anyone. Other zombies still do. */
+      for(const q of t.pts)if(!(t.shield>0)&&hyp(h.x-q.x,h.y-q.y)<h.r+q.r+10){if(infOn(t)){b.atkCd=50;infRipple(t,q.x,q.y);break;}if(uiOn(t)){b.atkCd=50;uiDodge(t,q.x,q.y,b.facing,0,b);break;}b.atkCd=50;blame(t,b);mark(t,'bite',b);damage(t,7);const imm=potOn(t,'immortal'),catching=b.cid!=='zed'&&!imm;if(imm&&frame-(t.immSaid||-999)>70){t.immSaid=frame;say(q.x,q.y-32,'IMMUNE','#ffe066',12);}if(catching)t.infect=Math.min(1,t.infect+.34);t.stun=Math.max(t.stun,6);confetti(q.x,q.y,6,'#8fd65a');say(q.x,q.y-16,'CHOMP','#9be56a',14);sfx('bite');   /* Zed's bite only hurts: the user asked for him not to infect anyone. Other zombies still do. */
         if(catching){if(t.infect>=1&&!t.dead)zombify(t);else if(t.dead&&canRise(t))t.rise=150;}return;}}}},
   dance:{name:'Dance',icon:'🕺',desc:'Busts out a rotating set of dance moves, talks about it, and asks bystanders to join in.',think(b,I){I.arms='dance';if(smoothOn){const hx=b.pts[HIP].x,A=b.ai;if(A.dnX===undefined||b.held||Math.abs(hx-A.dnX)>90)A.dnX=hx;I.mv=-Math.cos(b.t*.2)*DANCESWAY+clamp((A.dnX-hx)*.03,-.5,.5);}else I.mv=Math.sin(b.t*.05)*.35;danceTalk(b);}},   /* (b.ai.dnX: the spot it is dancing on. The sway alone let it creep across the room, so it is drawn gently back there) */   /* Smooth movement: instead of drifting to and fro, the hips sway on the beat, against the shoulders */
   flee:{name:'Flee',icon:'😱',desc:'Panics and runs from the cursor, fighters, zombies and bombs.',think(b,I){
@@ -3272,7 +3428,7 @@ const MODES={
 const DANCESTART=['Ooh, I love this song!','Finally, music!','Time to dance!','Watch and learn!'],
   DANCESOLO=['Check out these moves!','Uh! Yeah!','Can not stop, will not stop!','This is my jam!','Watch this one!','Feel the beat!','I could do this all day.','Who needs a dance floor?'],
   DANCEMOVE=['Hands in the air!','Disco time!','Beep boop. Robot mode.','Side to side!'],       // one per dance move
-  DANCECHAR={dj:['This one is my remix!','Feel that bass!'],mechanic:['Dancing like a well-oiled machine!','Bolt taught me this one. Well, I programmed it.'],chef:['Dancing works up an appetite!','A little spice in my step!'],bob:['Dummies can dance too!','Crash test? More like dance test.'],redbob:['Red dummies dance faster!','Crash test? More like dance test.'],brick:['I am surprisingly graceful.','Heavy, but light on my toes.'],noodle:['Noodle arms, activate!','So bendy!'],bolt:['EXECUTING DANCE.EXE','Groove subroutine engaged.'],
+  DANCECHAR={dj:['This one is my remix!','Feel that bass!'],detective:['Even a detective gets a night off.','I found a clue: this song is good.'],mechanic:['Dancing like a well-oiled machine!','Bolt taught me this one. Well, I programmed it.'],chef:['Dancing works up an appetite!','A little spice in my step!'],bob:['Dummies can dance too!','Crash test? More like dance test.'],redbob:['Red dummies dance faster!','Crash test? More like dance test.'],brick:['I am surprisingly graceful.','Heavy, but light on my toes.'],noodle:['Noodle arms, activate!','So bendy!'],bolt:['EXECUTING DANCE.EXE','Groove subroutine engaged.'],
     shade:['A ninja dances in silence. Mostly.','Stealth shuffle!'],puff:['Light on my feet!','Float like a balloon!'],bones:['Rattle them bones!','No body? No problem!'],jelly:['Wobble wobble!','Jiggle it!'],zed:['Braaains… and beats!','Even the dead can dance.','Do the monster shuffle!'],
     frost:['Cool moves only!','Do not make me melt!'],ember:['Too hot to handle!','This floor is on fire!'],spike:['Careful, I am a prickly dancer!','Stay sharp!'],boo:['Boo-gie time!','Doing the monster mash!'],astro:['Moonwalk time!','One small step, one giant shuffle!'],medic:['Dancing is good for the heart!','Doctor\'s orders: dance!'],cop:['Dancing on duty. Do not tell anyone.','Hands up! And wave them about.'],chief:['Stop, drop and rock and roll!','This dance floor is fireproof.'],human:['I only know two moves.','Nobody is watching, right?']},
   DANCEDUO=['Nice moves, {v}!','In sync, {v}!','Dance battle, {v}?','Go {v}, go {v}!'],DUOREPLY=['You too!','You are on!','Try to keep up!','Yeah!'],
@@ -3343,7 +3499,7 @@ function vitals(b){
     for(let i=0;i<=SHR;i++){const st=b.sticks[i];if(st.cut)continue;const a=st.p,c=st.q,d=(a.tox-c.tox)*.02;if(d>0){c.tox+=d;a.tox-=d*.4;}else if(d<0){a.tox-=d;c.tox+=d*.4;}}   // acid travels from part to part
     let sum=0;for(const p of P)if(p.tox>0){p.tox=p.tox<.01?0:p.tox*.9988;sum+=p.tox;}
     b.toxSum=sum;if(sum<=0){b.toxOn=false;b.toxSaid=false;if(b.washAt>frame-40&&!b.dead&&reactOn&&b!==possessed&&b.reactCd<=0){mutter(b,pick(['Ahh. Clean again.','Water! Finally.','That stung. Much better now.','All washed off.']),95);b.reactCd=100;}}   // rinsed clean in water: it says so
-    else if(!b.dead){if(b.cid!=='jelly'&&!b.zombie)damage(b,sum*.004);                                           // poisoned from the inside
+    else if(!b.dead){if(b.cid!=='jelly'&&!b.zombie)mark(b,'poison',null),damage(b,sum*.004);                                           // poisoned from the inside
       if(!b.toxSaid&&(P[HIP].tox>.3||P[NECK].tox>.3)){b.toxSaid=true;react(b,'acidIn',null,true);}}
   }
   if(b.bleed>0&&b.blood>0&&C.fluid){b.blood=Math.max(0,b.blood-b.bleed);b.bleed*=.9996;
@@ -3390,7 +3546,7 @@ function effectsOf(b){
   if(b.burn<=0&&P.some(p=>p.smolder>0))e.push(['Smoldering','#b0b6c4']);if(P.some(p=>p.burnt>.5))e.push(['Charred','#8a8078']);if(b.toxSum>.15)e.push(['Acid in body '+Math.round(Math.min(1,b.toxSum/5)*100)+'%','#b6ff5a']);
   if(b.lh&&!b.dead){const l=b.lh;if(l[2]>.2||l[3]>.2)e.push([l[2]>.2&&l[3]>.2?'Hurt legs':'Limping','#ffb37a']);if(l[0]>.2||l[1]>.2)e.push([l[0]>.2&&l[1]>.2?'Hurt arms':'Hurt arm','#ffb37a']);}
   if(goreOn){if(P.some(p=>p.bruise>.35))e.push(isSkel(b)?['Cracked bones','#d9d2bb']:['Bruised','#b58ad6']);if(b.C.fluidCol&&!isSkel(b)&&P.some(p=>p.gore>.35))e.push(['Bloody','#ff6a6a']);}
-  if(b.thornShow>=frame&&!b.dead)e.push(['Pulling out a thorn','#c9e58a']);if(b.djShow>=frame&&!b.dead)e.push(['Dropping the beat','#c58cff']);if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.cid==='medic'&&!b.C.custom&&!b.dead&&!b.zombie&&b.water!==undefined)e.push([(b.waterShow>=frame-2?'Drinking water: ':'Water: ')+b.water+' of 8 glasses',b.water<=3?'#ffb347':'#7cc4f5']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
+  if(b.thornShow>=frame&&!b.dead)e.push(['Pulling out a thorn','#c9e58a']);if(b.cid==='detective'&&!b.dead&&!b.zombie){if(b.inv)e.push([b.inv.done?'Naming the killer':b.inv.on?'Looking for clues':'On the way to a crime scene','#e0b75f']);else if(b.look)e.push(['Reading his case file','#e0b75f']);const F=b.file;if(F&&(F.sus.length||F.solved))e.push(['Case file: '+F.sus.length+(F.sus.length===1?' suspect':' suspects')+', '+F.solved+' solved','#e0b75f']);}if(b.djShow>=frame&&!b.dead)e.push(['Dropping the beat','#c58cff']);if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.cid==='medic'&&!b.C.custom&&!b.dead&&!b.zombie&&b.water!==undefined)e.push([(b.waterShow>=frame-2?'Drinking water: ':'Water: ')+b.water+' of 8 glasses',b.water<=3?'#ffb347':'#7cc4f5']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
   if(b.aidBy&&b.aidT>=frame-3&&b.aidBy.aidShow>=frame-3)e.push([glueOn(b)?'Being glued':'Being bandaged','#fff1c9']);if(b.pts.some(p=>p.band>.05&&p.att&&p.fire>0))e.push([b.pts.some(p=>p.band>.05&&p.glue)?'Glue on fire':'Bandage on fire','#ffb070']);else if(b.pts.some(p=>p.band>.05&&p.att))e.push([b.pts.some(p=>p.band>.05&&p.att&&!p.glue)?'Bandaged':'Glued','#f1e9d2']);if(b.tumble)e.push(['Tumbling','#cfd8f5']);
   if(b.deflate>0)e.push(['Deflating','#ffd9ec']);if(gravMode===2)e.push(['Weightless','#cfd8f5']);
   return e;
@@ -3652,10 +3808,10 @@ function ragThink(b){
   foodThink(b,I);
   if(b.fat>=2&&b.mode==='fight'&&b.t%300===150&&b.reactCd<=0&&b!==possessed&&Math.random()<.2*b.fat){bubble(b,customLine(b,'tired')||pick(['*pant* *pant*','Hold on… *wheeze*','Need… a break…','Too many… burgers…']),95);b.reactCd=110;}
   if(b.fat>0){I.speedMul*=1/(1+.13*b.fat);if(b.fat>=2&&I.mv)I.lean+=Math.sin(b.t*.28)*1.5*b.fat;}
-  if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy)cprThink(b,I);else b.cpr=null;phoneThink(b);}else{b.aid=null;b.aidBy=null;b.cpr=null;}
+  if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy&&!b.inv)cprThink(b,I);else b.cpr=null;phoneThink(b);}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
-  if(b.callT>0)callThink(b,I);if(b.spikeGuilt)spikeWait(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);if(b.cid==='dj'){if(curMap==='party'&&b.mode==='dance'&&b!==possessed&&!b.held){const h=b.pts[HIP],w=XR-XL,dx=XL+w*.9-h.x,up=FLOOR-190*Math.min(1,(FLOOR-CEIL)/560);if(h.y<up&&Math.abs(dx)<w*.1)I.mv=Math.abs(dx)>12?Math.sign(dx)*.55:0;}djLife(b);}   /* (at the Party the DJ stays behind the decks) */
- teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);if(b.thorns)thornThink(b,I);
+  if(b.callT>0)callThink(b,I);if(b.spikeGuilt)spikeWait(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);if(b.cid==='detective')detectiveLife(b,I);if(b.cid==='dj'){if(curMap==='party'&&b.mode==='dance'&&b!==possessed&&!b.held){const h=b.pts[HIP],w=XR-XL,dx=XL+w*.9-h.x,up=FLOOR-190*Math.min(1,(FLOOR-CEIL)/560);if(h.y<up&&Math.abs(dx)<w*.1)I.mv=Math.abs(dx)>12?Math.sign(dx)*.55:0;}djLife(b);}   /* (at the Party the DJ stays behind the decks) */
+ teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);if(b.thorns&&!b.inv)thornThink(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
     if(b.t%170===0)react(b,(grab&&grab.b===b)||(tele&&tele.b===b)?'lifted':'grabbed');}
@@ -3783,7 +3939,7 @@ function applyPose(b,I){
   if(sup){
     b.swimT=0;
     if(b.wasAir){b.wasAir=false;const v=b.fallV,th=Math.max(11,C.jump*(potOn(b,'jump')?1.45:1)+1.5);                      // touchdown: a drop harder than your own jump hurts
-      if(realFall&&v>th&&!b.held){const ex=v-th;                                                  /* not while the hand is carrying it: being set down is not a fall */b.balance=Math.max(0,b.balance-ex*.1/C.poise);if(ex>3.5)b.stun=Math.max(b.stun,ex*4/C.poise);damage(b,Math.min(b.maxHp*.3,Math.max(0,ex-2)*2.4*C.res.impact));b.hitGuard=40;b.landT=16;partHit(b,P[FL],ex*1.5);partHit(b,P[FR],ex*1.5);hurtPart(P[FL],ex*.05,0);hurtPart(P[FR],ex*.05,0);hurtPart(hip,ex*.03,0);
+      if(realFall&&v>th&&!b.held){const ex=v-th;                                                  /* not while the hand is carrying it: being set down is not a fall */b.balance=Math.max(0,b.balance-ex*.1/C.poise);if(ex>3.5)b.stun=Math.max(b.stun,ex*4/C.poise);markCrash(b,'fall');damage(b,Math.min(b.maxHp*.3,Math.max(0,ex-2)*2.4*C.res.impact));b.hitGuard=40;b.landT=16;partHit(b,P[FL],ex*1.5);partHit(b,P[FR],ex*1.5);hurtPart(P[FL],ex*.05,0);hurtPart(P[FR],ex*.05,0);hurtPart(hip,ex*.03,0);
         smoke(hip.x,gy,3);sfx('thud',Math.min(1.4,v/14));shake=Math.max(shake,Math.min(6,ex*.5));if(ex>3)react(b,'hit');}}
     if(b.landT>0){b.landT--;I.crouch=true;}                                                       // knees bend to soak it up
     if((I.jump||b.hopNow>=frame-1)&&b.jumpCd<=0&&k>.5&&legK===1){const jv=(1-.35*Math.max(LH[2],LH[3])-.25*Math.min(LH[2],LH[3]))*C.jump*(gravMode===1?.6:1)*(I.leap||1)*(potOn(b,'jump')?1.45:1);   /* (the Spring potion: every jump goes much higher) */for(const p of P)if(p.att&&!p.pin){p.py+=jv;p.px-=I.mv*(I.leap?3.2:1.5);}b.jumpCd=26;b.airT=12;b.planted=false;sfx('jump',.6);}
@@ -3937,7 +4093,7 @@ function fxStep(){
       if(k%22===8)for(const v of bodies){if(v===by||v.kind!=='ragdoll'||v.dead||v.remove||v.shield>0||allies(by,v))continue;const c=v.pts[NECK];if(hyp(c.x-e.x,c.y-e.y)>e.r)continue;   /* inside it, the cuts cannot miss */
         if(uiOn(v)){uiDodge(v,c.x,c.y,c.x>=e.x?1:-1,0,by);continue;}
         v.infOffT=frame+3;   /* (a Malevolent Shrine's cuts go through Infinity: its barrier is down for the cut) */   /* (except someone with Ultra Instinct) */
-        const a=rnd(0,3.1416),ca=Math.cos(a)*24,sa=Math.sin(a)*24;provoke(v,by);damage(v,4.2);v.stun=Math.max(v.stun,7);fx.push({type:'slash',x1:c.x-ca,y1:c.y-sa,x2:c.x+ca,y2:c.y+sa,life:9,max:9});bleedFx(v,c.x,c.y,5,Math.cos(a),Math.sin(a),3);if(v.C.tear!==0&&Math.random()<REALMCUT){const cand=[];for(let k=UAL;k<=SHR;k++){const st=v.sticks[k];if(!st.cut&&st.p.att&&st.q.att)cand.push(st);}   /* and now and then a cut goes right through a limb */if(cand.length){const st=pick(cand),t=rnd(.3,.7),lx=lerp(st.p.x,st.q.x,t),ly=lerp(st.p.y,st.q.y,t),ux=Math.cos(a),uy=Math.sin(a);swipeN++;sliceLimb(v,st,lx-ux*12,ly-uy*12,lx+ux*12,ly+uy*12,ux,uy,1.2);fx.push({type:'slash',x1:lx-ux*22,y1:ly-uy*22,x2:lx+ux*22,y2:ly+uy*22,life:9,max:9});}else if(!v.sticks[SN].cut&&Math.random()<.5)cutStick(v,v.sticks[SN]);}sfx('snip',.5);}
+        const a=rnd(0,3.1416),ca=Math.cos(a)*24,sa=Math.sin(a)*24;provoke(v,by);mark(v,'cut',by);damage(v,4.2);v.stun=Math.max(v.stun,7);fx.push({type:'slash',x1:c.x-ca,y1:c.y-sa,x2:c.x+ca,y2:c.y+sa,life:9,max:9});bleedFx(v,c.x,c.y,5,Math.cos(a),Math.sin(a),3);if(v.C.tear!==0&&Math.random()<REALMCUT){const cand=[];for(let k=UAL;k<=SHR;k++){const st=v.sticks[k];if(!st.cut&&st.p.att&&st.q.att)cand.push(st);}   /* and now and then a cut goes right through a limb */if(cand.length){const st=pick(cand),t=rnd(.3,.7),lx=lerp(st.p.x,st.q.x,t),ly=lerp(st.p.y,st.q.y,t),ux=Math.cos(a),uy=Math.sin(a);swipeN++;sliceLimb(v,st,lx-ux*12,ly-uy*12,lx+ux*12,ly+uy*12,ux,uy,1.2);fx.push({type:'slash',x1:lx-ux*22,y1:ly-uy*22,x2:lx+ux*22,y2:ly+uy*22,life:9,max:9});}else if(!v.sticks[SN].cut&&Math.random()<.5)cutStick(v,v.sticks[SN]);}sfx('snip',.5);}
       for(const v of bodies){if(v===by||v.kind!=='ragdoll'||v.remove)continue;                                                    /* the wall: whoever is inside stays inside */
         if(!e.in.has(v.id)){const c=v.pts[HIP];if(hyp(c.x-e.x,c.y-e.y)<(e.r>=e.R?e.R-12:e.r))e.in.add(v.id);else continue;}        /* (caught as the dome spreads over them, or by walking in) */
         let hitWall=false;for(const p of v.pts){if(p.gone||p.pin)continue;const dx=p.x-e.x,dy=p.y-e.y,d=hyp(dx,dy)||1e-6,lim=e.R-p.r-2,nx=dx/d,ny=dy/d,vx=p.x-p.px,vy=p.y-p.py,vn=vx*nx+vy*ny;
@@ -3981,7 +4137,7 @@ function zapFlow(){const zk=flow/5,x=mouse.x,y=mouse.y,p=findPoint(x,y,60+18*flo
 function shockTick(b,zk){zk=zk||1;const full=()=>{if(!b.zf||frame-b.zf>30){b.zf=frame;zap(b);}};
   if(b.kind!=='ragdoll'||b.shield>0||infOn(b)||uiOn(b)){full();return;}
   if(b.C.shockProof){const h=b.pts[HIP];sparks(h.x,h.y-20,3,'#bfe6ff',3);return;}
-  if(b.frozen>0)thaw(b,true);b.shock=Math.max(b.shock,18);b.stun=Math.max(b.stun,30);damage(b,1.6*zk*b.C.res.shock);if(Math.random()<.02*zk)ignite(b);
+  if(b.frozen>0)thaw(b,true);b.shock=Math.max(b.shock,18);b.stun=Math.max(b.stun,30);mark(b,'zap');damage(b,1.6*zk*b.C.res.shock);if(Math.random()<.02*zk)ignite(b);
   if(!b.zw||frame-b.zw>90){b.zw=frame;witness(b.pts[HIP].x,b.pts[HIP].y,'seeZap',b,null,b.C.name,'gasp',320);}}
 function lightning(x,y){
   const p=findPoint(x,y,230);let tx=x,ty=Math.min(FLOOR,groundBelow(x,y));
@@ -4242,7 +4398,7 @@ function fluidBodies(){
     const buried=RG&&hs>=6&&hsUp>=3&&!b.dead&&!b.pts[HEAD].gone&&b.pts[HEAD].att&&needsAir(b);if(buried)sandChoke(b);else if(RG)b.sandSaid=false;
     if(!sub){if(RG){if(b.swimHold>3)b.swimHold=3;/* out of the liquid altogether: stop paddling almost at once */if(b.swimHold>0)b.swimHold--;b.swim=b.swimHold>0;if(!b.swim)b.liqType=null;if(b.air<100&&!buried&&!(b.chokeT>=frame-1))b.air=Math.min(100,b.air+1.5);}continue;}
     if(RG){b.liqType=cl>=cw&&cl>=ca&&cl>=ch?'lava':ca>cw&&ca>=ch?'acid':ch>cw?'honey':'water';if(ch>=2)b.honeyT=frame;b.wadeT=(b.pts[FL].gr||b.pts[FR].gr)&&!b.pts[NECK].in?Math.min(40,(b.wadeT||0)+1):Math.max(0,(b.wadeT||0)-1);if(b.pts[HIP].dense&&sub>=5&&!(b.wadeT>15))b.swimHold=20;/* swim only when properly under: hips well inside the liquid, and not when standing on the bottom with the chest out */else if(b.swimHold>0)b.swimHold--;b.swim=b.swimHold>0;
-      if(b.pts[HEAD].deep&&!b.dead&&needsAir(b)){b.air=Math.max(0,b.air-.25);if(b.air<=0)damage(b,.22);if(b.t%26===0){const hd=b.pts[HEAD];part(hd.x,hd.y-hd.r,rnd(-.3,.3),-1.2,26,3,'#e6f3ff',{type:1,g:-.03});}}
+      if(b.pts[HEAD].deep&&!b.dead&&needsAir(b)){b.air=Math.max(0,b.air-.25);if(b.air<=0){mark(b,'drown',null);damage(b,.22);}if(b.t%26===0){const hd=b.pts[HEAD];part(hd.x,hd.y-hd.r,rnd(-.3,.3),-1.2,26,3,'#e6f3ff',{type:1,g:-.03});}}
       else if(b.air<100&&!buried&&!(b.chokeT>=frame-1))b.air=Math.min(100,b.air+1.5);}
     if(cw){
       b.wet=Math.min(900,(b.wet||0)+8);
@@ -4251,16 +4407,16 @@ function fluidBodies(){
         if(p.fire>0){for(let i=0;i<3;i++)wisp(p.x,p.y-p.r);if(frame-hissT>8){hissT=frame;sfx('hiss',.6);}}p.fire=0;p.heat=0;p.smolder=0;}
       if(RG&&b.dead&&cw>=3&&!b.washed){b.washed=true;const dirty=b.rot>0||b.deadFor>600;b.deadFor=0;b.deadT=0;if(b.rot>0){b.rot=0;b.rotShown=0;repal(b);}
         if(dirty){const h=b.pts[HIP];say(h.x,h.y-40,'CLEAN!','#9fe8ff',16);for(let i=0;i<14;i++){const q=pick(b.pts);part(q.x+rnd(-8,8),q.y-rnd(0,14),rnd(-.6,.6),-rnd(.5,1.6),rnd(30,50),rnd(2,3.5),pick(['#ffffff','#bfe6ff','#9fe8ff']),{type:1,g:-.02});}}}
-      if(RG&&!b.dead&&b.cid==='ember'){b.douseT=frame;damage(b,Math.min(.32,.045*cw));if(frame%5===0){const q=pick(b.pts);wisp(q.x,q.y-q.r);}if(frame-hissT>10){hissT=frame;sfx('hiss',.45);}}   /* the more of her is in it, the faster it puts her out: a wet foot stings, a dunking is deadly in about five seconds */
-      if(RG&&!b.dead&&b.C.waterWeak){damage(b,Math.min(.32,.045*cw));if(frame%6===0){const q=pick(b.pts);wisp(q.x,q.y-q.r);}}   /* weak to water: it stings, more the deeper in */
+      if(RG&&!b.dead&&b.cid==='ember'){b.douseT=frame;mark(b,'water',null);damage(b,Math.min(.32,.045*cw));if(frame%5===0){const q=pick(b.pts);wisp(q.x,q.y-q.r);}if(frame-hissT>10){hissT=frame;sfx('hiss',.45);}}   /* the more of her is in it, the faster it puts her out: a wet foot stings, a dunking is deadly in about five seconds */
+      if(RG&&!b.dead&&b.C.waterWeak){mark(b,'water',null);damage(b,Math.min(.32,.045*cw));if(frame%6===0){const q=pick(b.pts);wisp(q.x,q.y-q.r);}}   /* weak to water: it stings, more the deeper in */
       if(RG&&!b.dead&&cw>=3){if(b.frozen<=0)b.cold=Math.min(62,b.cold+.28);
         if(b.cid==='spike'&&b.hp<b.maxHp){b.hp=Math.min(b.maxHp,b.hp+.06);if(frame%30===0){const q=pick(b.pts);part(q.x,q.y-q.r,0,-.8,30,3,'#9bff8a',{type:1,g:-.02});}}
-        if(b.cid==='bolt'&&frame%24===0){b.shock=Math.max(b.shock,10);damage(b,4);const q=pick(b.pts);sparks(q.x,q.y,6,'#bfe6ff',4);sfx('zap',.3);}}
+        if(b.cid==='bolt'&&frame%24===0){b.shock=Math.max(b.shock,10);mark(b,'water',null);damage(b,4);const q=pick(b.pts);sparks(q.x,q.y,6,'#bfe6ff',4);sfx('zap',.3);}}
       if(b.kind==='bomb'&&b.xk!=='nade'&&b.xk!=='c4'&&b.xk!=='mini')b.fuse++;   /* a grenade, a C4 charge and a cluster bomblet have no burning fuse: they go off underwater too */   // a wet fuse will not burn
     }
     if(cl){
       b.wet=0;if(b.cid!=='ember'&&!(b.C&&b.C.fireProof))/* (b.C: only dummies have a character. A crate or ball in lava has none, and asking it stopped the whole game: it froze and the arena went blank) */for(const p of b.pts)if(p.in==='lava'){p.heat=1.5;p.burnt=Math.min(1,p.burnt+.03);p.melt=(p.melt||0)+1;if(b.kind==='crate')p.fuel=Math.max(0,p.fuel-.006);}
-      if(RG){if(b.frozen>0)thaw(b);if(!b.dead){if(b.cid==='ember')b.hp=Math.min(b.maxHp,b.hp+.1);else if(!b.C.fireProof)damage(b,cl*(b.C.res.fire>0?.34:.1));}
+      if(RG){if(b.frozen>0)thaw(b);if(!b.dead){if(b.cid==='ember')b.hp=Math.min(b.maxHp,b.hp+.1);else if(!b.C.fireProof)mark(b,'lava',null),damage(b,cl*(b.C.res.fire>0?.34:.1));}
         for(let i=UAL;i<=SHR;i++){const st=b.sticks[i];if(!st.cut&&b.C.tear!==0&&st.q.in==='lava'&&st.q.melt>70&&Math.random()<.03)cutStick(b,st);}
         const hp=b.pts[HIP];if(b.dead&&hp.in==='lava'&&hp.melt>420){for(const p of b.pts)for(let i=0;i<2;i++)addFlame(p.x,p.y,rnd(-1,1),rise(),rnd(12,20));removeBody(b);}}
       else if(b.kind==='bomb')b.fuse=Math.min(b.fuse,2);
@@ -4270,7 +4426,7 @@ function fluidBodies(){
     }
     if(ca){
       for(const p of b.pts)if(p.in==='acid'){if(RG&&b.C.acidK===0)continue;p.acid=(p.acid||0)+(RG&&b.C.acidK>1?2:1);if(RG){p.tox=Math.min(1,p.tox+.022);b.toxOn=true;}if(Math.random()<.06)part(p.x,p.y,rnd(-.3,.3),-rnd(.3,.9),rnd(18,30),rnd(2,4),'#d8ffb0',{type:1,g:-.02});}
-      if(RG){if(!b.dead&&b.cid!=='jelly')damage(b,ca*(b.cid==='bones'?.2:.11)*(b.C.acidK===undefined?1:b.C.acidK));
+      if(RG){if(!b.dead&&b.cid!=='jelly')mark(b,'acid',null),damage(b,ca*(b.cid==='bones'?.2:.11)*(b.C.acidK===undefined?1:b.C.acidK));
         for(let i=UAL;i<=SHR;i++){const st=b.sticks[i];if(!st.cut&&b.C.tear!==0&&st.q.in==='acid'&&st.q.acid>250&&Math.random()<.03)cutStick(b,st);}
         /* first the flesh goes: each part that has soaked long enough is bare bone (limbs soonest, then the head, then the chest), and by then the dummy is dead. Bones is bones already. */
         if(b.cid!=='jelly'&&b.cid!=='bones')for(let i=0;i<=SHR;i++){const st=b.sticks[i];if(st.skel||st.gone||Math.max(st.p.acid||0,st.q.acid||0)<=(i===SP?175:i===SN?140:100))continue;st.skel=true;mayhem+=6;
@@ -4711,7 +4867,7 @@ function gizmoStep(){
       if(G.type==='belt'){for(const p of b.pts)if(!p.pin&&p.x>x0&&p.x<x1&&p.y+p.r>G.y-5&&p.y<G.y+8){const v=p.x-p.px;p.px=p.x-(v+(G.dir*3.2-v)*.25);}}
       else if(G.type==='spikes'){let hit=null;for(const p of b.pts)if(!p.gone&&p.x>x0&&p.x<x1&&p.y+p.r>G.y-13&&p.y<G.y+6){hit=p;break;}if(!hit)continue;
         if(b.kind==='balloon'){popBalloon(b);continue;}if(b.kind!=='ragdoll')continue;const fresh=!(b.spikeT>=frame-2);b.spikeT=frame;
-        if(!b.dead){damage(b,fresh?7:.3);if(fresh){b.stun=Math.max(b.stun,10);react(b,'hit');}}hurtPart(hit,fresh?.25:.01,fresh?.3:.01);if(fresh||frame%8===0)bleedFx(b,hit.x,hit.y,fresh?5:2,0,-1,3);if(pasteOn)partHit(b,hit,fresh?8:.8);}
+        if(!b.dead){mark(b,'spiketrap',null);damage(b,fresh?7:.3);if(fresh){b.stun=Math.max(b.stun,10);react(b,'hit');}}hurtPart(hit,fresh?.25:.01,fresh?.3:.01);if(fresh||frame%8===0)bleedFx(b,hit.x,hit.y,fresh?5:2,0,-1,3);if(pasteOn)partHit(b,hit,fresh?8:.8);}
       else if(G.type==='glue'){let foot=false;for(const p of b.pts)if(!p.pin&&p.x>x0&&p.x<x1&&p.y+p.r>G.y-7&&p.y<G.y+8){p.px=p.x-(p.x-p.px)*.22;p.py=p.y-(p.y-p.py)*.22;foot=true;}       // stuck
         if(foot&&b.kind==='ragdoll'&&!b.held){b.gluedT=frame;for(const p of b.pts)if(!p.pin)p.px=p.x-(p.x-p.px)*.2;}}
       else if(G.type==='pizza'){if(b.kind!=='ragdoll'||b.dead||noFood(b))continue;let touch=false;for(const fi of [FL,FR,HL,HR,HIP,HEAD]){const p=b.pts[fi];if(Math.abs(p.x-G.x)<18+p.r&&p.y+p.r>G.y-22&&p.y-p.r<G.y+4)touch=true;}if(!touch)continue;const h=b.pts[HEAD];
@@ -4744,7 +4900,7 @@ function gizmoDestroy(G){
       if(uiOn(b)){const d=b.pts[HIP].x>=G.x?1:-1;uiDodge(b,hit.x,hit.y,d,0,null);uiDash(b,d);G.shut=40;sfx('snip',1);sparks(G.x,G.y-8,6,'#c9d2e3',4);return;}   /* Ultra Instinct: it shuts on nothing */
       G.shut=40;sfx('snip',1);sfx('thud',.5);sparks(G.x,G.y-8,6,'#c9d2e3',4);
       if(b.kind==='balloon')popBalloon(b);else if(b.kind==='crate')crateHit(b,14);
-      else if(b.kind==='ragdoll'){G.shut=260;G.hb=b;G.hq=hit;if(!b.dead){damage(b,20);b.stun=Math.max(b.stun,40);react(b,'hit');}hurtPart(hit,.5,.6);bleedFx(b,hit.x,hit.y,9,0,-1,4);if(pasteOn)partHit(b,hit,12);const h=b.pts[HEAD];say(h.x,h.y-34,'SNAP!','#ffe066',16);}
+      else if(b.kind==='ragdoll'){G.shut=260;G.hb=b;G.hq=hit;if(!b.dead){mark(b,'beartrap',null);damage(b,20);b.stun=Math.max(b.stun,40);react(b,'hit');}hurtPart(hit,.5,.6);bleedFx(b,hit.x,hit.y,9,0,-1,4);if(pasteOn)partHit(b,hit,12);const h=b.pts[HEAD];say(h.x,h.y-34,'SNAP!','#ffe066',16);}
       return;}
     return;}
   if(G.type==='press'){const BH=24,up=G.y-G.h+12+BH,py0=G.yb===undefined?up:G.yb,t=G.t=((G.t||0)+1)%170;
@@ -4760,7 +4916,7 @@ function gizmoDestroy(G){
         const ny=Math.min(yb+p.r,G.y-Math.min(p.r,3));if(ny>p.y){p.y=ny;p.py=ny-(t<96?3:0);}n++;fp=fp||p;if(last&&b.kind==='ragdoll'){hurtPart(p,.5,.6);if(pasteOn)partHit(b,p,20);}}
       if(!n||!last)continue;
       if(b.kind==='balloon')popBalloon(b);else if(b.kind==='crate')crateHit(b,70);else if(b.kind==='bomb')ignite(b);
-      else if(b.kind==='ragdoll'){if(!b.dead){damage(b,24+n*7);b.stun=Math.max(b.stun,70);tumbleStart(b);react(b,'hit');}bleedFx(b,fp.x,fp.y,8+n*2,0,-1,6);}}
+      else if(b.kind==='ragdoll'){if(!b.dead){mark(b,'crusher',G.boot?HAND:null);damage(b,24+n*7);b.stun=Math.max(b.stun,70);tumbleStart(b);react(b,'hit');}bleedFx(b,fp.x,fp.y,8+n*2,0,-1,6);}}
     if(last){shake=Math.max(shake,6);sfx('thud',1.4);sparks(x0,G.y-2,6,'#ffe9a8',5);sparks(x1,G.y-2,6,'#ffe9a8',5);smoke(G.x,G.y-4,3);}
     return;}
   if(G.type==='burner'){const t=G.t=((G.t||0)+1)%190,fire=t>=110;if(t<96)return;                        /* from 96 it glows; the fire comes at 110 */
@@ -4841,7 +4997,7 @@ function chainsawAt(x,y){const R=20;let hit=false;
   for(const o of bodies){if(o.remove||o.kind==='anchor'||o.kind==='saw'||o.maxx<x-R-24||o.minx>x+R+24||o.maxy<y-R-24||o.miny>y+R+24)continue;
     if(o.kind==='ragdoll'){if(o.shield>0)continue;let on=false;for(const st of chainPieces(o))if(distSeg(x,y,st.p.x,st.p.y,st.q.x,st.q.y)<R+st.w){on=true;break;}if(!on&&!o.pts[HEAD].gone&&hyp(x-o.pts[HEAD].x,y-o.pts[HEAD].y)<R+o.pts[HEAD].r)on=true;if(!on)continue;
       if(infOn(o)){infRipple(o,x,y);continue;}if(uiOn(o)){const d=o.pts[HIP].x>=x?1:-1;uiDodge(o,o.pts[NECK].x,o.pts[NECK].y,d,0,null);uiDash(o,d);continue;}
-      hit=true;damage(o,1.6);o.stun=Math.max(o.stun,8);
+      hit=true;mark(o,'chainsaw',HAND);damage(o,1.6);o.stun=Math.max(o.stun,8);
       if(o.C.tear!==0)chainCut(o,x,y,R);   /* sections are cut out of it. (Someone who cannot be cut, a ghost, is worn away part by part as before:) */
       else for(let i=0;i<=SHR;i++){const st=o.sticks[i];if(st.gone||distSeg(x,y,st.p.x,st.p.y,st.q.x,st.q.y)>R+st.w)continue;const full=PART_HP[i]*o.C.hp/100*o.sc*o.sc;if(st.hp===undefined||st.hp>full)st.hp=full;st.hp-=Math.max(4,full/25);hurtPart(st.p,.04,.05);hurtPart(st.q,.04,.05);if(st.hp<=0){destroyPart(o,i);if(o.remove)break;}}
       if(!o.remove&&frame%2===0){if(canBleed(o))bleedFx(o,x+rnd(-10,10),y+rnd(-10,10),1,rnd(-1,1),-1,5);else part(x+rnd(-10,10),y+rnd(-10,10),rnd(-4,4),rnd(-5,-1),rnd(15,30),rnd(2,3),'#f2eedf',{g:.25});}}
@@ -4850,7 +5006,7 @@ function chainsawAt(x,y){const R=20;let hit=false;
 function gloveGo(x,y,ux,uy){const L=170,R=30;let any=false;gloveFx.push({x,y,ux,uy,f:frame});if(gloveFx.length>8)gloveFx.shift();sfx('whoosh',.9);
   for(const o of bodies){if(o.remove||o.kind==='anchor'||o.kind==='saw')continue;let on=false;for(const p of o.pts){if(p.gone)continue;const t=clamp((p.x-x)*ux+(p.y-y)*uy,0,L);if(hyp(p.x-(x+ux*t),p.y-(y+uy*t))<R+(p.r||0)){on=true;break;}}if(!on)continue;
     if(o.kind==='ragdoll'){if(o.shield>0)continue;const q=o.pts[NECK];if(infOn(o)){infRipple(o,q.x,q.y);continue;}if(uiOn(o)){uiDodge(o,q.x,q.y,ux>=0?1:-1,uy,null);continue;}
-      damage(o,24*o.C.res.impact);o.stun=Math.max(o.stun,40);tumbleStart(o);react(o,'hit');hurtPart(q,.3,0);say(q.x,q.y-40,'POW!','#ffe066',20);}
+      mark(o,'hand',HAND);damage(o,24*o.C.res.impact);o.stun=Math.max(o.stun,40);tumbleStart(o);react(o,'hit');hurtPart(q,.3,0);say(q.x,q.y-40,'POW!','#ffe066',20);}
     else if(o.kind==='balloon'){popBalloon(o);continue;}else if(o.kind==='crate')crateHit(o,18);
     for(const p of o.pts)if(!p.pin){p.px-=ux*17;p.py-=uy*17-3;}any=true;}
   if(any){shake=Math.max(shake,5);sfx('thud',1.3);}}
@@ -4905,7 +5061,7 @@ function gadgetStep(){
     for(let i=0;i<LN;i++)if(LTYPE[i]<ROCK&&LY[i]>FLOOR-16){LVY[i]-=rnd(0,2.5);LVX[i]+=rnd(-1.5,1.5);}
     if(frame%3===0)smoke(rnd(XL,XR),FLOOR-4,1);if(frame%10===0)sfx('roar',1);}
   if(raining){for(let i=0;i<5;i++)part(rnd(XL,XR+20),CEIL+2,-1.2,rnd(15,19),70,rnd(8,14),'#9cc4ff',{type:6,g:0,drag:1});
-    for(const b of bodies){if(b.kind==='anchor')continue;b.wet=Math.min(900,(b.wet||0)+3);if(b.cid==='ember'&&b.kind==='ragdoll'&&!b.dead){b.douseT=frame;damage(b,.07);if(frame%7===0){const q=pick(b.pts);wisp(q.x,q.y-q.r);}}if(b.kind==='ragdoll'&&!b.dead&&b.frozen<=0)b.cold=Math.min(48,b.cold+.2);
+    for(const b of bodies){if(b.kind==='anchor')continue;b.wet=Math.min(900,(b.wet||0)+3);if(b.cid==='ember'&&b.kind==='ragdoll'&&!b.dead){b.douseT=frame;mark(b,'water',HAND);damage(b,.07);if(frame%7===0){const q=pick(b.pts);wisp(q.x,q.y-q.r);}}if(b.kind==='ragdoll'&&!b.dead&&b.frozen<=0)b.cold=Math.min(48,b.cold+.2);
       for(const p of b.pts){if(p.fire>0){p.fire-=.03;if(p.fire<=0){p.fire=0;p.smolder=200;}if(Math.random()<.1)wisp(p.x,p.y);}if(p.heat>0)p.heat*=.9;}}
     if(frame%420===200){const rs=bodies.filter(o=>o.kind==='ragdoll'&&!o.dead&&o!==possessed);if(rs.length)react(pick(rs),'inRain');}
     if(frame%3===0&&liqCount[WATER]<1500)fluidAdd(WATER,rnd(XL+10,XR-10),CEIL+8,rnd(-.5,.5),10);          // rain is real water: it puddles
@@ -5005,7 +5161,7 @@ function limbShave(b,s,root,x1,y1,x2,y2,dx,dy,pw){
   fx.push({type:'shard',b,col:limbCol(b,root,s),rim:ch.length>=2?[ch[0][0],ch[0][1],ch[1][0],ch[1][1]]:null,rimC:s.skel?'#6b6252':cutCol(b),cx:0,cy:0,poly:off,gx:g0[0],gy:g0[1],x:a.x+g0[0]*ux-g0[1]*uy,y:a.y+g0[0]*uy+g0[1]*ux,
     vx:lerp(a.x-a.px,q.x-q.px,t)+NX*sep+dx*pw*.6,vy:lerp(a.y-a.py,q.y-q.py,t)+NY*sep+dy*pw*.6-.6,ang:Math.atan2(uy,ux),spin:rnd(-.1,.1),rad:Math.sqrt(ar/3.1416),ext,life:300,max:300,born:performance.now(),sw:swipeN});
   sfx('snip',.8);mayhem+=4;(t<.5?a:q).gore=Math.max((t<.5?a:q).gore||0,.7);bleedFx(b,wx,wy,4+frac*14,NX,NY,3);
-  if((a.att||q.att)&&!b.dead){if(canBleed(b))b.bleed+=(.006+.03*frac)*b.C.bleedK;react(b,'hit',null,true);if(b.cid!=='bones')damage(b,(2+frac*26)*(root===SP?1.6:1));}
+  if((a.att||q.att)&&!b.dead){if(canBleed(b))b.bleed+=(.006+.03*frac)*b.C.bleedK;react(b,'hit',null,true);markSoft(b,'blade',HAND);if(b.cid!=='bones')damage(b,(2+frac*26)*(root===SP?1.6:1));}
   return true;}
 /* ---- slicing a piece off the head ----
    The blade across the head takes off only what is on the far side of it (it used to take the whole head off at the neck, however little was cut).
@@ -5036,7 +5192,7 @@ function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its 
   fx.push({type:'shard',b,img,ih:img.ih,cx:0,cy:0,poly:Q,gx:g0[0],gy:g0[1],x:hd.x+g0[0]*co-g0[1]*si,y:hd.y+g0[0]*si+g0[1]*co,vx:hd.x-hd.px+NX*sep+dx*pw*.6,vy:hd.y-hd.py+NY*sep+dy*pw*.6-.8,ang,spin:rnd(-.09,.09),rad:Math.sqrt(a/3.1416),ext:r*1.1,life:300,max:300,born:performance.now(),sw:swipeN});
   sfx('snip');mayhem+=8;hd.gore=1;bleedFx(b,wx,wy,8+frac*24,NX,NY,4);if(b.frozen>0){b.ice=null;b.frozen=1;}
   if(!b.dead&&hd.att){if(canBleed(b))b.bleed+=(.012+.05*frac)*b.C.bleedK;react(b,'hit',null,true);witness(wx,wy,'seeLimb',b,null,b.C.name,'gasp');
-    if(hd.cutA>=HEADDEAD&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,5+frac*90);}
+    markSoft(b,'blade',HAND);if(hd.cutA>=HEADDEAD&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,5+frac*90);}
   return 1;}
 /* ---- Brute Force: a part pulled right out ----
    The bone that joins the grabbed part to the rest (BRUTEIN: for each joint, the bone on its body side) is torn through close to the body, so the part
@@ -5046,7 +5202,7 @@ const BRUTEPULL=20,SINEWMAX=78,BRUTEIN=[SN,SP,SP,UAL,FAL,UAR,FAR,THL,SHL,THR,SHR
 function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b)||b.C.tear===0)return false;
   const d=hyp(dx,dy)||1;dx/=d;dy/=d;const want=BRUTEIN[b.pts.indexOf(p)];let s=null,sr=-1;
   for(let k=0;k<b.sticks.length;k++){const t=b.sticks[k];if(t.cut||t.kind!=='bone'||t.nocut||(t.p!==p&&t.q!==p))continue;const root=t.src===undefined?k:t.src;if(root>SHR)continue;if(root===want){s=t;sr=root;break;}if(!s){s=t;sr=root;}}
-  if(!s)return false;
+  if(!s)return false;mark(b,'hand',HAND);
   const n0=b.pts.length,nearP=s.p===p,tf=sr===SP?(nearP?.14:.86):(nearP?.86:.14);                 /* a limb tears at its far end from the hand (the joint); the body tears next to the hand */
   swipeN++;sliceLimb(b,s,p.x,p.y,p.x,p.y,dx,dy,1.6,tf);if(!s.cut)return false;
   const A=b.pts.length>=n0+2?b.pts[n0]:s.p,B=b.pts.length>=n0+2?b.pts[n0+1]:s.q;                 /* (a neck or a short stub comes apart at the joint itself) */
@@ -5075,7 +5231,7 @@ function sliceLimb(b,s,x1,y1,x2,y2,dx,dy,pw,tf){if(warded(b))return;   // tf: cu
   for(const q of [A,s.p,B,s.q])if(!q.att&&!q.pin){q.px-=dx*pw*.9;q.py-=dy*pw*.9;}                       /* the severed part goes with the swipe */
   if(!live)return;
   b.bleed+=.035*b.C.bleedK;if(root>=UAL&&!b.dead){react(b,root<=FAR?'arm':'leg',null,true);witness(cx,cy,'seeLimb',b,null,b.C.name,'gasp');}
-  if(!b.pts[HEAD].att&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,sub?8:22);
+  markSoft(b,'blade',HAND);if(!b.pts[HEAD].att&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,sub?8:22);
 }
 /* how far forward a part of a dummy is drawn (root: which of its ten bones the piece belongs to): the front arm over the front leg over the head over the body over the back leg over the back arm */
 function bladeZ(b,root){const back=(turnOn&&b.fs!==undefined?b.fs:b.facing)>0?0:1;return root>=UAL&&root<=FAR?((root<UAR?0:1)===back?1:6):root>=THL&&root<=SHR?((root<THR?0:1)===back?2:5):root===SN?4:3;}
@@ -5131,7 +5287,7 @@ let grab=null,tele=null,ropeA=null,wallA=null,aim=null,powerCd=0,fanA=null;
 const ambulances=[],AMBCALL=['Hello? We need an ambulance!','I am calling an ambulance!','Ambulance! Hurry!','Please send help. It is {v}.'];
 /* Phoning does not wait for CPR any more (the user: "i have amublance on and sometimes they never call them"). It only ever came after a whole round of CPR, and with several bodies about, or a badly shaken helper, the panic broke that off every time; a dropped call (two ambulances out already) or a dead paramedic was never made up for. Now anyone calm enough to hold a phone rings if a body has lain there a while with nobody at it: soon if he cannot do CPR himself (too shaken, did it himself, tried already, too far off), later otherwise. The mean, enemies, zombies and Zed still do not. o.ambWait: reported, waiting for an ambulance to be free; o.ambN: how many came for nothing */
 function ambCan(o){return o.kind==='ragdoll'&&o.dead&&!o.remove&&!o.zombie&&!(o.rise>0)&&!(o.frozen>0)&&!(o.burn>0)&&!o.held&&!o.liqType&&o.pts[HEAD].att&&!o.sticks[SP].cut&&!o.sticks[SP].gone&&!(o.rot>.3)&&!(o.medNo&&o.medNo.size)&&!((o.ambN||0)>=3)&&!crewLost(o);}
-function phoneThink(b){if((b.t+b.id*11)%30||b.callT>0||b.cpr||b.aid||b.medic||b.cop||b.ff||b.C.mean||b.zombie||b.cid==='zed'||b.cid==='medic'||b.C.role==='medic'||b===possessed||b.held||b.out||b.stun>0||b.sleep>0||b.burn>0||b.frozen>0||b.shock>0||b.swim||b.liqType||b.tumble||b.grudge||b.atk||(b.fearOf&&(b.fearZ||Math.abs(b.fearOf.pts[HIP].x-b.pts[HIP].x)<200))||b.cuffT>frame||b.balance<.6||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'))return;
+function phoneThink(b){if((b.t+b.id*11)%30||b.callT>0||b.inv||b.cpr||b.aid||b.medic||b.cop||b.ff||b.C.mean||b.zombie||b.cid==='zed'||b.cid==='medic'||b.C.role==='medic'||b===possessed||b.held||b.out||b.stun>0||b.sleep>0||b.burn>0||b.frozen>0||b.shock>0||b.swim||b.liqType||b.tumble||b.grudge||b.atk||(b.fearOf&&(b.fearZ||Math.abs(b.fearOf.pts[HIP].x-b.pts[HIP].x)<200))||b.cuffT>frame||b.balance<.6||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'))return;
   const h=b.pts[HIP];let best=null,bd=1e9;
   for(const o of bodies){if(o===b||!ambCan(o)||o.ambCalled||o.ambWait||rivals(b,o)||(o.cprNow&&o.cprT>=frame-60))continue;const c=o.pts[HIP],d=Math.abs(c.x-h.x);if(d>900||Math.abs(c.y-h.y)>260||d>=bd)continue;
     const no=(b.trauma||0)>.6||hurtThem(b,o)||(o.cprN||0)>=2||(o.cprBy&&o.cprBy.has(b.id))||d>440;if((o.deadFor||0)<(no?300:900)||bodies.some(q=>q!==b&&!q.dead&&!q.remove&&q.callT>0&&q.callFor===o))continue;bd=d;best=o;}
@@ -5419,7 +5575,7 @@ const TOOLS={
     step(){if(!mouse.down){this.lx=undefined;return;}if(this.lx===undefined){this.lx=mouse.x;this.ly=mouse.y;}const d=hyp(mouse.x-this.lx,mouse.y-this.ly),k=Math.max(1,Math.ceil(d/10));for(let i=1;i<=k;i++)this.paint(lerp(this.lx,mouse.x,i/k),lerp(this.ly,mouse.y,i/k));this.lx=mouse.x;this.ly=mouse.y;},   // every cell the cursor passed through, however fast it moved
     paint(x,y){if(mouse.alt){concreteRemove(x,y);return;}if(concreteAdd(x,y)&&!(frame-this.sf<6)){this.sf=frame;sfx('click',.5);}}},
   hammer:{name:'Hammer',icon:'🔨',desc:'Click to bring a hammer down on that spot. It flattens whatever is under it, cracks crates and shakes the ground.',
-    down(){const x=mouse.x,y=mouse.y;explode(x,y,74,10,18,{col:'#ffd24a'});for(const b of bodies){if(b.kind==='anchor'||(b.kind==='ragdoll'&&uiOn(b)))continue;for(const p of b.pts)if(!p.pin&&hyp(p.x-x,p.y-y)<70)p.py-=7;}sparks(x,y,12,'#ffe9a8',6);say(x,y-26,'BONK!','#ffe066',18);shake=Math.max(shake,5);sfx('thud',1.2);witness(x,y,'seeBoom',null,null,'','duck',260);}},
+    down(){const x=mouse.x,y=mouse.y;explode(x,y,74,10,18,{col:'#ffd24a',hk:'giant hammer'});for(const b of bodies){if(b.kind==='anchor'||(b.kind==='ragdoll'&&uiOn(b)))continue;for(const p of b.pts)if(!p.pin&&hyp(p.x-x,p.y-y)<70)p.py-=7;}sparks(x,y,12,'#ffe9a8',6);say(x,y-26,'BONK!','#ffe066',18);shake=Math.max(shake,5);sfx('thud',1.2);witness(x,y,'seeBoom',null,null,'','duck',260);}},
   firework:{name:'Firework',icon:'🎆',desc:'Click to launch a firework straight up from that spot, or drag to aim and let go to send it that way. Hold still for a volley. Each one bursts a different way: balls, long glittering trails, rings, golden willows, crackling stars, double bursts, palms, hearts and stars. It carries along anything it hits on the way up.',
     last:-99,n:0,down(){aim={x:mouse.x,y:mouse.y};this.last=frame;this.n=0;},
     step(){if(!aim||!mouse.down)return;if(hyp(mouse.x-aim.x,mouse.y-aim.y)<14){if(frame-this.last>=14){fwLaunch(aim.x,aim.y);this.last=frame;this.n++;}}else this.last=frame;},   /* held still: a volley straight up, about four a second. Dragged away: it is being aimed instead */
@@ -5453,14 +5609,14 @@ const TOOLS={
 };
 const POWERS={
   blast:{name:'Blast',icon:'💥',desc:'Click for a shockwave that hurls everything away.',
-    down(){if(powerCd>0)return;powerCd=12;explode(mouse.x,mouse.y,250,24,5,{col:'#9fd0ff'});witness(mouse.x,mouse.y,'seeBoom',null,null,'','duck',400);sparks(mouse.x,mouse.y,20,'#cfe6ff',9);sfx('boom',.6);}},
+    down(){if(powerCd>0)return;powerCd=12;explode(mouse.x,mouse.y,250,24,5,{col:'#9fd0ff',hk:'blast of air'});witness(mouse.x,mouse.y,'seeBoom',null,null,'','duck',400);sparks(mouse.x,mouse.y,20,'#cfe6ff',9);sfx('boom',.6);}},
   hole:{name:'Black Hole',short:'Hole',icon:'🌀',desc:'Hold to open a black hole that sucks everything in.',
     step(){if(!mouse.down){this.on=false;return;}if(!this.on){this.on=true;witness(mouse.x,mouse.y,'seeHole',null,null,'','run',540);}const R=470;
       for(const b of bodies){if(b.kind==='anchor')continue;let near=false;
         for(const p of b.pts){if(p.pin)continue;const dx=mouse.x-p.x,dy=mouse.y-p.y,d=hyp(dx,dy);if(d>R)continue;const f=.45+1.7*(1-d/R),ux=dx/(d||1),uy=dy/(d||1);
           p.px-=ux*f-uy*.55*(1-d/R);p.py-=uy*f+ux*.55*(1-d/R)+gravity*b.grav*.8*(1-d/R);
           if(d<60){near=true;p.px=p.x-(p.x-p.px)*.82;p.py=p.y-(p.y-p.py)*.82;}}
-        if(b.kind==='ragdoll'){if(near){damage(b,.2);if(pasteOn)for(const p of b.pts)if(hyp(p.x-mouse.x,p.y-mouse.y)<60)partHit(b,p,.7);}const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<300)b.stun=Math.max(b.stun,8);}}
+        if(b.kind==='ragdoll'){if(near){mark(b,'hand',HAND);damage(b,.2);if(pasteOn)for(const p of b.pts)if(hyp(p.x-mouse.x,p.y-mouse.y)<60)partHit(b,p,.7);}const h=b.pts[HIP];if(hyp(h.x-mouse.x,h.y-mouse.y)<300)b.stun=Math.max(b.stun,8);}}
       if(frame%2===0){const a=rnd(0,6.3),r=rnd(60,160);part(mouse.x+Math.cos(a)*r,mouse.y+Math.sin(a)*r,-Math.cos(a)*4-Math.sin(a)*3,-Math.sin(a)*4+Math.cos(a)*3,22,2.5,'#c79bff',{type:1,g:0,drag:1});}}},
   bolt:{name:'Lightning',short:'Zap',icon:'⚡',desc:'Click to call down a bolt. It chains between nearby bodies. Hold it down for a steady stream of electricity that keeps shocking whatever it touches and arcs to anyone near; the Flow setting (or the mouse wheel) sets how strong it is.',
     down(){ZF.on=true;ZF.t=0;if(powerCd>0)return;powerCd=14;lightning(mouse.x,mouse.y);},up(){ZF.on=false;ZF.t=0;},
@@ -5498,7 +5654,7 @@ const POWERS={
       for(const b of bodies){if(b.kind==='anchor'||b.maxx<x-10||b.minx>x+10)continue;let hit=false;
         for(const p of b.pts)if(Math.abs(p.x-x)<p.r+7&&p.y<end+4){hit=true;if(p.fire<=0)p.heat+=.22;}
         if(b.kind==='ragdoll'&&b.C.tear!==0)for(let i=UAL;i<=SHR;i++){const st=b.sticks[i];if(!st.cut&&(st.p.x-x)*(st.q.x-x)<0&&Math.random()<.035)cutStick(b,st);}
-        if(hit){if(b.kind==='ragdoll'){damage(b,.55);if(pasteOn)for(const p of b.pts)if(Math.abs(p.x-x)<p.r+7)partHit(b,p,.8);b.stun=Math.max(b.stun,6);if(b.frozen>0)thaw(b);}else if(b.kind==='balloon')popBalloon(b);else if(b.kind==='bomb')b.fuse=Math.min(b.fuse,8);}}
+        if(hit){if(b.kind==='ragdoll'){mark(b,'beam',HAND);damage(b,.55);if(pasteOn)for(const p of b.pts)if(Math.abs(p.x-x)<p.r+7)partHit(b,p,.8);b.stun=Math.max(b.stun,6);if(b.frozen>0)thaw(b);}else if(b.kind==='balloon')popBalloon(b);else if(b.kind==='bomb')b.fuse=Math.min(b.fuse,8);}}
       for(const l of links)if(l.kind==='rope'&&(l.p.x-x)*(l.q.x-x)<0)l.heat=(l.heat||0)+.06;
       sparks(x,end,2,'#ffd6d0',6);if(Math.random()<.2)addPatch(x,end,rnd(80,160));if(end>FLOOR-4)addScorch(x,.02);
       if(frame%7===0)sfx('laser',.5);shake=Math.max(shake,1.5);}},
@@ -5627,11 +5783,11 @@ function gunShoot(G,mx,my,ax,ay,by){                           // one pull of th
   if(G.flame){for(let i=0;i<3;i++){const t=a+rnd(-.15,.15),sp=rnd(7,11);addFlame(mx,my,Math.cos(t)*sp,Math.sin(t)*sp,rnd(12,19),rnd(18,28));}
     const R=155;for(const o of bodies){if(o===by||o.remove||o.kind==='anchor'||(o.kind==='ragdoll'&&(warded(o)||(by&&sameTeam(by,o))||(zo&&!isZombie(o)))))continue;if(o.maxx<mx-R||o.minx>mx+R||o.maxy<my-R||o.miny>my+R)continue;let hit=false;
       for(const p of o.pts){if(p.gone)continue;const dx=p.x-mx,dy=p.y-my,d=hyp(dx,dy);if(d>R||d<1||(dx*ax+dy*ay)/d<.92)continue;p.heat+=.11*(1-d/R*.6);hit=true;}
-      if(hit&&by&&o.kind==='ragdoll'&&frame%15===0)provoke(o,by);}
+      if(hit&&o.kind==='ragdoll')markFire(o,by||HAND);if(hit&&by&&o.kind==='ragdoll'&&frame%15===0)provoke(o,by);}
     if(frame%9===0)sfx('roar',.45);return;}
   if(G.grenade){const b=makeBomb(mx,my),p=b.pts[0];b.fuse=70;b.owner=by||null;p.px=mx-ax*17;p.py=my-ay*17+2;sfx('pop',1.1);smoke(mx,my,3);return;}
   const buck=G.n>=6?++shotSeq:0;                                 // a load of buckshot: its pellets know they came from the same blast, and from where
-  for(let i=0;i<G.n;i++){const t=a+rnd(-G.spread,G.spread),sp=G.sp*rnd(.93,1.05);bullets.push({x:mx,y:my,lx:mx,ly:my,vx:Math.cos(t)*sp,vy:Math.sin(t)*sp,sp,dmg:G.dmg,push:G.push,pierce:G.pierce||0,life:G.life||45,last:by||null,by:by||null,dead:false,ox:mx,oy:my,shot:buck,sn:G.scope?1:0,zOnly:zo});}
+  for(let i=0;i<G.n;i++){const t=a+rnd(-G.spread,G.spread),sp=G.sp*rnd(.93,1.05);bullets.push({x:mx,y:my,lx:mx,ly:my,vx:Math.cos(t)*sp,vy:Math.sin(t)*sp,sp,dmg:G.dmg,push:G.push,pierce:G.pierce||0,life:G.life||45,last:by||null,by:by||null,tur:G===TURGUN,gn:G===TURGUN?'turret':(G.name||'gun').toLowerCase(),dead:false,ox:mx,oy:my,shot:buck,sn:G.scope?1:0,zOnly:zo});}
   if(bullets.length>400)bullets.splice(0,bullets.length-400);
   sfx('shot',G.vol);if(G.shake)shake=Math.max(shake,G.shake);sparks(mx,my,2,'#ffd27a',3);
 }
@@ -5868,7 +6024,7 @@ function meleeStep(id){meleeHold(id);const G=MELEE[id],W=MW,L=G.reach*MWSC,ox=W.
       for(const p of b.pts){if(!p.att||p.gone)continue;const d=distSeg(p.x,p.y,x,y,tx,ty)-p.r;if(d<bd){bd=d;best=p;hx=x;hy=y;htx=tx;hty=ty;}}if(bd<=3)break;}
     if(!best||bd>3)continue;W.hit.set(b,frame+14);const sw=Math.min(40,W.sp),pw=Math.min(1.6,sw/14)*G.pow,imp=Math.min(15,sw*.42*G.pow);   // a blow: harder the faster it was swung
     for(const p of b.pts){if(p.pin||!p.att)continue;const k=p===best?1:.35;p.px-=ux*imp*k;p.py-=uy*imp*k+(p===best?1.5:0);}
-    if(!b.dead){damage(b,Math.min(32,(3+sw*.6)*G.pow*(b.C.res.impact||1)));b.stun=Math.max(b.stun,8+sw*.6+(G.daze||0));b.balance*=Math.max(0,1-pw*.5);if(G.daze&&sw>9)b.dizzy=Math.max(b.dizzy||0,G.daze*3);hurtPart(best,Math.min(1,pw*.6),G.cut>=.5?.3:0);}
+    if(!b.dead){mark(b,'weapon',HAND,G.name.toLowerCase());damage(b,Math.min(32,(3+sw*.6)*G.pow*(b.C.res.impact||1)));b.stun=Math.max(b.stun,8+sw*.6+(G.daze||0));b.balance*=Math.max(0,1-pw*.5);if(G.daze&&sw>9)b.dizzy=Math.max(b.dizzy||0,G.daze*3);hurtPart(best,Math.min(1,pw*.6),G.cut>=.5?.3:0);}
     if(G.cut>=.5&&sw>9){swipeN++;slash(hx-ux*12,hy-uy*12,htx+ux*12,hty+uy*12,ux,uy,null);slash(hx,hy,htx,hty,ux,uy,null);}   // a blade swung hard enough cuts where it passes
     sparks(best.x,best.y,G.cut>=.5?6:10,G.cut>=.5?'#eef4ff':'#fff3b0',G.cut>=.5?3.5:4.5);if(!G.cut||G.cut<.5)ring(best.x,best.y,20+sw,'#fff3b0',8,2);else if(goreOn&&canBleed(b))bleedFx(b,best.x,best.y,6,ux,uy,4);   // the impact: sparks and a ring for a blunt blow, a spray for a blade
     say(best.x,best.y-24,G.label,'#ffd24a',14);sfx(G.cut>=.5?'snip':G.daze?'hit':'thud',.7);shake=Math.max(shake,Math.min(5,sw*.15));}}
@@ -5898,7 +6054,7 @@ function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=b.gun&&GUNS[b.gun.id]&
   if(++K.t>IMPALET){impaleEnd(b,[dx,dy]);return;}
   I.mv=0;I.jump=false;I.arms='five';I.fx=neck.x+b.facing*(b.dim.uarm+b.dim.farm)*.92;I.fy=neck.y+9*bs;I.fmv=9;b.atkCd=Math.max(b.atkCd,8);   /* the sword arm straight out, the weapon along it */
   {const cx=clamp(tx,XL+q.r,XR-q.r),cy=clamp(ty,CEIL+q.r,FLOOR-q.r);q.pin=true;q.imp=true;q.x=cx;q.y=cy;q.px=cx;q.py=cy;}                                              /* the victim hangs on the blade */
-  o.topT=frame;o.stun=Math.max(o.stun,8);o.balance=Math.min(o.balance,.25);if(!o.dead){damage(o,.34);o.bleed+=.0012*o.C.bleedK;provoke(o,b);}
+  o.topT=frame;o.stun=Math.max(o.stun,8);o.balance=Math.min(o.balance,.25);if(!o.dead){mark(o,'weapon',b,b.gun&&GUNS[b.gun.id]?GUNS[b.gun.id].name.toLowerCase():'blade');damage(o,.34);o.bleed+=.0012*o.C.bleedK;provoke(o,b);}
   if(K.t%7===0)bleedFx(o,q.x+dx*o.sticks[SP].w*.5,q.y+dy*o.sticks[SP].w*.5,3,dx,dy,3);}
 function meleeOpts(b){const G=b.gun&&GUNS[b.gun.id];if(!G||!G.melee)return null;const h=gunHand(b);if(!h)return null;return{side:h===b.pts[HR]?1:0,pow:G.pow,label:G.label,reach:G.reach*b.sc,cut:G.cut||0,daze:G.daze||0,weapon:true};}
 function meleeAttack(b,t){const o=meleeOpts(b);if(o&&GUNS[b.gun.id].pierce&&!b.impale&&Math.random()<PIERCEP){o.thrust=true;o.label='PIERCE!';o.pow*=1.1;o.cut=.02;}   /* a thrust: it runs them through (no limbs lopped off this time) */
@@ -5952,7 +6108,7 @@ function bulletHit(bl,b,p){
       sparks(x,y,8,'#dfe8ff',5);ring(x,y,14,'#ffffff',8,2);sfx('click',.6);if(frame-(b.uiSaid||-999)>55){b.uiSaid=frame;say(x,y-18,'RETURNED','#dfe8ff',12);}return;}
     uiDodge(b,x,y,ux,uy,bl.by);bl.last=b;return;}                                          /* Ultra Instinct: the bullet goes by (it is not stopped, and cannot hit this dummy again) */
   if(b.C.bulletK===0){sparks(x,y,5,'#ffe9a8',4);if(frame-(b.immSaid||-999)>70){b.immSaid=frame;say(x,y-16,'IMMUNE','#a5f5b6',12);}bl.dead=true;return;}   /* says so now and then: otherwise it just looks as if the gun does nothing */
-  const head=p===b.pts[HEAD],dmg=bl.dmg*(head?1.7:1)*(b.C.bulletK||1);if(bl.by&&!bl.by.remove)provoke(b,bl.by);
+  const head=p===b.pts[HEAD],dmg=bl.dmg*(head?1.7:1)*(b.C.bulletK||1);if(bl.by&&!bl.by.remove)provoke(b,bl.by);mark(b,'bullet',bl.by||(bl.tur?null:HAND),bl.gn);
   if(head&&bl.shot&&b.C.tear!==0&&!b.sticks[SN].gone&&hyp(x-bl.ox,y-bl.oy)<105){const H=b.headShot&&b.headShot.id===bl.shot?b.headShot:(b.headShot={id:bl.shot,n:0});if(++H.n>=3){headBurst(b,ux,uy);bl.dead=true;return;}}   // point-blank buckshot to the head
   if(head&&bl.sn&&b.C.tear!==0&&!b.sticks[SN].gone&&(b.snipeHits=(b.snipeHits||0)+1)>=2){headBurst(b,ux,uy);bl.dead=true;return;}   // a sniper round: the second one to land on a head, alive or dead, takes it off
   if(head&&b.dead&&b.C.tear!==0&&!b.sticks[SN].gone&&(b.headHits=(b.headHits||0)+1)>=6){headBurst(b,ux,uy);bl.dead=true;return;}   // and a dead dummy's head gives way after six bullets from any gun
@@ -6116,7 +6272,7 @@ function potionStep(b){const T=b.pot,P=b.pts;let any=false;
     else if(k==='virus'){if(b.zombie||potOn(b,'immortal')){T.virus=0;continue;}b.infect=Math.min(1,(b.infect||0)+(b.virusK||.0028));if(b.infect>=1){T.virus=0;zombify(b);}}   // the infection spreads over about two seconds, then it turns
     else if(k==='immortal')b.hp=b.maxHp;   // (and whatever else lowers it, it is topped straight back up)
     else if(k==='fire'){if(b.burn>0)extinguish(b);for(const p of P){p.heat=0;p.fire=0;}}
-    else if(k==='poison')damage(b,.12);
+    else if(k==='poison')mark(b,'poison',HAND),damage(b,.12);
     else if(k==='jump'){if(b.t%150===0&&b.sup&&b.balance>.7&&b!==possessed&&!b.atk&&!b.soc.partner&&(b.mode==='stand'||isWalk(b)||b.mode==='dance'))b.hopNow=frame;}   // it cannot help bouncing now and then
     else if(k==='skel'){b.bleed=0;if(!b.zombie)b.infect=0;if(b.t%30===0)skelOn(b);}}   // nothing to bleed, nothing to infect (and any piece cut since goes to bone too)
   if(!any)b.pot=null;}
@@ -6189,7 +6345,7 @@ Object.assign(TOOLS,{
     down(){const a=makeAnchor(mouse.x,mouse.y).pts[0],len=clamp(groundBelow(mouse.x,mouse.y)-mouse.y-34,50,170),b=makeBowl(mouse.x,mouse.y+len,21,22);links.push({p:a,q:b.pts[0],len,len0:len,stiff:1,kind:'rope',w:5,cut:false,tear:0});sfx('click');}},
 });
 function bowlHit(o,v){const p=o.pts[0],now=hyp(p.x-p.px,p.y-p.py),was=hyp(p.vx0,p.vy0),vx=was>now?p.vx0:p.x-p.px,vy=was>now?p.vy0:p.y-p.py,sp=Math.max(now,was);if(sp<3.5||v.kind!=='ragdoll'||warded(v)||frame<(v.bowlT||0))return;v.bowlT=frame+26;   // a heavy ball going at any speed takes a dummy off its feet
-  damage(v,Math.min(45,(sp-2)*2.1*Math.sqrt(p.m/9))*v.C.res.impact);v.balance=0;v.stun=Math.max(v.stun,18+sp);v.planted=false;for(const q of v.pts)if(!q.pin){q.px-=vx*.55;q.py-=vy*.55-2.5;}
+  mark(v,'bowl',HAND);damage(v,Math.min(45,(sp-2)*2.1*Math.sqrt(p.m/9))*v.C.res.impact);v.balance=0;v.stun=Math.max(v.stun,18+sp);v.planted=false;for(const q of v.pts)if(!q.pin){q.px-=vx*.55;q.py-=vy*.55-2.5;}
   if(o.spiky&&!(v.uiT>=frame)&&!infOn(v)){let q=null,qd=1e9;for(const u of v.pts){if(u.gone)continue;const e=hyp(u.x-p.x,u.y-p.y);if(e<qd){qd=e;q=u;}}if(q){damage(v,10*v.C.res.impact);hurtPart(q,.5,.6);bleedFx(v,q.x,q.y,10,vx/(sp||1),vy/(sp||1),5);partHit(v,q,16);}}   /* a mace: its spikes tear open the part they strike */
   const c=v.pts[HIP];sfx('thud',1);if(sp>9){say(c.x,c.y-50,'STRIKE!','#ffe066',16);shake=Math.max(shake,3);}}
 function makeBowl(x,y,r,m){const b=makeBall(x,y),p=b.pts[0];b.bowl=true;b.ms=m*.7;b.bounce=.16;b.fric=.012;p.r=r;p.m=m;p.im=1/m;return b;}   // a ball with real weight: a bowling ball, or the ball of a wrecking ball
@@ -6466,10 +6622,11 @@ function hatPath(g,b,hd){const id=b.C.headOf||b.cid;if(!HATS.has(id))return;cons
   else if(id==='noodle'){cap(-2*u,1.02);g.moveTo(3.2*u,-r-3*u);g.arc(0,-r-3*u,3.2*u,0,6.3);}
   else if(id==='human'){cap(-2*u,1.02);}
   else if(id==='dj'){cap(-2*u,1.04);g.rect(-f*r*.92-r*.27,-r*.48,r*.54,r*.98);const w=2.6*u,A=r*1.14;g.moveTo(-A-w/2,-1*u);g.arc(0,-1*u,A+w/2,PI,2*PI);g.lineTo(A-w/2,-1*u);g.arc(0,-1*u,A-w/2,0,PI,true);g.closePath();}
+  else if(id==='detective'){R(-r*1.42,-5.6*u,r*2.84,2.7*u);g.moveTo(-r*.95,-4.4*u);g.lineTo(-r*.8,-r*1.38);g.lineTo(r*.8,-r*1.38);g.lineTo(r*.95,-4.4*u);g.closePath();}
   else if(id==='mechanic'){cap(-2.4*u,1.03);R(-f*r*.35,-3.4*u,-f*r*.95,2.2*u);}
   else if(id==='chef'){R(-r*.86,-r*1.04,r*1.72,r*.54);for(const [cx,cy,cr] of [[-r*.48,-r*1.24,r*.5],[r*.48,-r*1.24,r*.5],[0,-r*1.5,r*.6]]){g.moveTo(cx+cr,cy);g.arc(cx,cy,cr,0,2*PI);}}
   g.restore();}
-const HATS=new Set(['cop','chief','medic','noodle','human','chef','mechanic','dj']);
+const HATS=new Set(['cop','chief','medic','noodle','human','chef','mechanic','dj','detective']);
 /* a tint laid over a head and whatever is worn on it, in one go; a sliced head keeps its slices (the same cuts drawHead makes), so nothing is tinted where the head is gone */
 /* one bruise spot at the p end of a part: its rim, greener and yellower than the middle once it heals, and the middle, which shrinks as the green closes in on it. Two flat tones and no more: the user wants it in the style of the game */
 function brSpot(g,b,p,q,t0,t1,v,w,rim){const own=BRUISE[b.cid],age=brAge(p),h=own?0:clamp((age-500)/500,0,1),al=Math.min(.36,v*1.1)*(1+.4*h),W=w*(.34+.2*v),X=t=>lerp(p.rx,q.rx,t),Y=t=>lerp(p.ry,q.ry,t),
@@ -6527,6 +6684,10 @@ function drawHead(g,b,x,y,ang){
     case 'dj':g.fillStyle='#1d1a2b';g.beginPath();g.arc(0,-2*u,r*1.04,PI,2*PI);g.closePath();g.fill();g.fillStyle='#ff4fc3';g.beginPath();g.moveTo(f*r*.1,-r*1.12);g.quadraticCurveTo(f*r*.95,-r*1.05,f*r*1.02,-1.6*u);g.quadraticCurveTo(f*r*.62,-r*.62,f*r*.1,-r*1.12);g.fill();   // dark hair with a pink streak
       g.strokeStyle='#eef1fa';g.lineWidth=2.6*u;g.lineCap='butt';g.beginPath();g.arc(0,-1*u,r*1.14,PI*1.02,PI*1.98);g.stroke();                       // headphones: the band over the top, and the near cup over the ear with its light
       rr(g,-f*r*.92-r*.27,-r*.48,r*.54,r*.98,r*.24);g.fillStyle='#eef1fa';g.fill();rr(g,-f*r*.92-r*.17,-r*.35,r*.34,r*.72,r*.16);g.fillStyle='#2b2540';g.fill();g.fillStyle=b.dead?'#4a4460':'hsl('+((b.t*2)%360)+',90%,65%)';g.beginPath();g.arc(-f*r*.92,0,r*.11,0,6.3);g.fill();break;
+    case 'detective':g.fillStyle='#4a3524';g.fillRect(-f*r*.98,-3.4*u,f*r*.42,5*u);   // a fedora: short dark hair behind the ear, the crown with its dent, a dark band, the brim
+      g.fillStyle='#6e5338';g.beginPath();g.moveTo(-r*.95,-4.4*u);g.lineTo(-r*.8,-r*1.26);g.quadraticCurveTo(-r*.74,-r*1.4,-r*.52,-r*1.38);g.quadraticCurveTo(0,-r*1.16,r*.52,-r*1.38);g.quadraticCurveTo(r*.74,-r*1.4,r*.8,-r*1.26);g.lineTo(r*.95,-4.4*u);g.closePath();g.fill();
+      g.fillStyle='#2f221a';g.beginPath();g.moveTo(-r*.96,-4.4*u);g.lineTo(-r*.9,-8*u);g.lineTo(r*.9,-8*u);g.lineTo(r*.96,-4.4*u);g.closePath();g.fill();
+      g.fillStyle='#5b432c';rr(g,-r*1.42,-5.6*u,r*2.84,2.7*u,1.3*u);g.fill();break;
     case 'mechanic':g.fillStyle='#d9622b';g.beginPath();g.arc(0,-2.4*u,r*1.03,PI,2*PI);g.closePath();g.fill();g.fillStyle='#a8461c';g.fillRect(-f*r*.35,-3.4*u,-f*r*.95,2.2*u);   // a cap worn backwards: the peak sticks out behind
       g.fillStyle='#39414f';g.fillRect(-r*.2,-r*.86,r*1.05*f,r*.14);for(const k of [.12,.5]){g.fillStyle='#39414f';g.beginPath();g.arc(f*r*k,-r*.8,r*.2,0,6.3);g.fill();g.fillStyle='#8fd0ff';g.beginPath();g.arc(f*r*k,-r*.8,r*.13,0,6.3);g.fill();}   // goggles pushed up on the cap
       g.fillStyle='rgba(40,30,25,.35)';g.beginPath();g.ellipse(-f*r*.38,r*.3,r*.2,r*.1,.3,0,6.3);g.fill();break;   // and a smear of grease on the cheek
@@ -6583,7 +6744,7 @@ function drawBelly(g,b){
   g.restore();}
 /* the neckline: the shirt's round top drawn again over the bottom of the neck, then the neck coming out of a small U-shaped opening with a darker hem round it.
    Only where there is a shirt to see (shirt and skin differ), and not on a painted body (it has its own collar), a bare skeleton, or a cut neck or chest. */
-const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human','chef','mechanic','dj']);   // the built-in characters that wear a shirt or a coat
+const CLOTHED=new Set(['brick','noodle','zed','medic','cop','chief','human','chef','mechanic','dj','detective']);   // the built-in characters that wear a shirt or a coat
 function nkU(g,k,ex){const at=(t,v)=>[k.ox+k.nx*t-k.ux*v,k.oy+k.ny*t-k.uy*v];let p=at(k.hw+ex,-ex-1);g.moveTo(p[0],p[1]);   // the outline of the neck opening (ex: that much bigger all round)
   for(let i=0;i<=14;i++){const q=i/14*PI;p=at((k.hw+ex)*Math.cos(q),(k.dep+ex)*Math.sin(q));g.lineTo(p[0],p[1]);}p=at(-k.hw-ex,-ex-1);g.lineTo(p[0],p[1]);}
 function hasCollar(b){const S=b.sticks,sp=S[SP],sn=S[SN],hd=b.pts[HEAD],pal=b.pal;   /* only those who wear a top get a collar (the user asked): no collar on a robot, a balloon, a snowman, a slime and so on */
@@ -6733,6 +6894,10 @@ function drawRag(g,b){
       g.strokeStyle='#e9ffd0';g.lineWidth=1.1*b.sc;g.beginPath();for(let i=0;i<4;i++){const x=L*(.18+i*.2);g.moveTo(x,-w*.48);g.lineTo(x+2*b.sc,-w*.5-4*b.sc);g.moveTo(x,w*.48);g.lineTo(x+2*b.sc,w*.5+4*b.sc);}g.stroke();}
     else if(b.cid==='mechanic'){const OV='#3d5f86';g.fillStyle=OV;g.fillRect(L*.36,-w*.38,L*.4,w*.76);g.fillRect(L*.74,-w*.34,L*.27,w*.14);g.fillRect(L*.74,w*.2,L*.27,w*.14);g.fillRect(0,-w*.52,L*.38,w*1.04);   // overalls: the bib, its two straps, the trousers part up to the waist
       g.fillStyle='#2c4766';g.fillRect(L*.44,-w*.16,L*.15,w*.32);g.fillStyle='#e0b341';for(const yy of [-.27,.27]){g.beginPath();g.arc(L*.72,yy*w,Math.max(.9,w*.07),0,6.3);g.fill();}}   // a bib pocket and two brass buttons
+    else if(b.cid==='detective'){const f=b.facing,D='#8f7141';g.fillStyle='#f1ece0';g.beginPath();g.moveTo(L*1.02,-w*.2);g.lineTo(L*.62,f*w*.06);g.lineTo(L*1.02,w*.2);g.closePath();g.fill();   // a trench coat: the shirt and tie in the opening, lapels, a belt with a buckle, two rows of buttons
+      g.fillStyle='#7a2f2f';g.beginPath();g.moveTo(L*.98,-w*.05);g.lineTo(L*.66,f*w*.05);g.lineTo(L*.98,w*.06);g.closePath();g.fill();
+      g.fillStyle=D;for(const k of [-1,1]){g.beginPath();g.moveTo(L*1.02,k*w*.16);g.lineTo(L*.6,f*w*.05);g.lineTo(L*.74,k*w*.4);g.lineTo(L*1,k*w*.42);g.closePath();g.fill();}
+      g.fillRect(L*.16,-w*.52,L*.11,w*1.04);g.fillStyle='#e0b341';g.fillRect(L*.15,-w*.1+f*w*.06,L*.13,w*.2);g.fillStyle='#5b432c';for(const yy of [-.2,.2])for(const xx of [.38,.52]){g.beginPath();g.arc(L*xx,yy*w,Math.max(.8,w*.05),0,6.3);g.fill();}}
     else if(b.cid==='dj'){const EQ=['#ff5ad1','#ffd24a','#7dff9a','#5ad1ff'];for(let i=0;i<4;i++){const h=b.dead?.05:.1+.3*Math.abs(Math.sin(b.t*(.11+i*.023)+i*1.9));g.fillStyle=EQ[i];g.fillRect(L*.36,w*(-.34+i*.18),L*h,w*.13);}}   // an equaliser on the chest
     else if(b.cid==='chef'){g.fillStyle='#2a2a30';for(const yy of [-.2,.2])for(let i=0;i<3;i++){g.beginPath();g.arc(L*(.48+i*.15),yy*w,Math.max(.8,w*.055),0,6.3);g.fill();}}   // a chef's jacket: two rows of buttons
     else if(b.cid==='medic'){g.fillStyle='#d8343a';g.fillRect(L*.5,-w*.09,L*.28,w*.18);g.fillRect(L*.6,-w*.26,L*.08,w*.52);}
@@ -6770,6 +6935,7 @@ function drawRag(g,b){
     if(FC&&hd.gore>.05){const n0=at(b.facing*3*u,3*u),n1=at(b.facing*3.4*u,(6+hd.gore*5)*u);g.globalAlpha=Math.min(1,hd.gore*1.2);g.strokeStyle=FC;g.lineWidth=2*u;g.lineCap='round';g.beginPath();g.moveTo(n0[0],n0[1]);g.lineTo(n1[0],n1[1]);g.stroke();g.globalAlpha=GA;}}                                                              // a bleeding nose
   {const nc=nkClip(g,b,ARM[1-back][0]);arm(1-back,false);if(nc)g.restore();}if(b.gun)drawHeldGun(g,b,1-back,S[ARM[1-back][1]].skel?BN:pal.skin);
   if(b.rot>.35){g.fillStyle='#14140f';for(let i=0;i<4;i++){const q=P[i===0?HEAD:i===1?HIP:i===2?NECK:KL];if(q.gone||!q.att)continue;const a=b.t*.11+i*2.1;g.beginPath();g.arc(q.rx+Math.cos(a*1.7+i)*17,q.ry-11+Math.sin(a*2.3+i)*9,1.5,0,6.3);g.fill();}}
+  if(b.cid==='detective'){drawFile(g,b);if(b.glassShow>=frame-2)drawGlass(g,b);}
   if(b.wrenchShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx,h.ry);g.rotate(-b.facing*.55);g.strokeStyle='#9aa6b8';g.lineWidth=2.6*u;g.lineCap='round';g.beginPath();g.moveTo(0,4*u);g.lineTo(0,-8.5*u);g.stroke();
     g.fillStyle='#9aa6b8';g.fillRect(-3.4*u,-10.6*u,6.8*u,2.8*u);g.fillRect(-3.4*u,-14.4*u,2.2*u,4.6*u);g.fillRect(1.2*u,-14.4*u,2.2*u,4.6*u);g.restore();}   // a spanner: handle and open jaw
   if(b.chefShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*3*u,h.ry-2*u);   /* the Chef's plate: a hot meal, steaming */
@@ -6835,6 +7001,7 @@ function drawRagOverlay(g,b){
     if(b.hurtShow>0||b===selected){const w=34,x=hd.rx-w/2,y=top-4,f=clamp(b.hp/b.maxHp,0,1);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y-1,w+2,6);g.fillStyle=f>.5?'#5ae07a':f>.25?'#ffd24a':'#ff5a5a';g.fillRect(x,y,w*f,4);if(b.infect>0&&!b.zombie){g.fillStyle='#9be56a';g.fillRect(x,y+5,w*b.infect,2);}}
     if(b===possessed&&b.spCd>0){g.fillStyle='rgba(125,240,255,.8)';g.fillRect(hd.rx-17,top+3,34*(1-clamp(b.spCd/80,0,1)),2);}
   }
+  if(b.caseShow>=frame-2)drawCase(g,b);
   if(b.thought&&!b.dead&&!b.bubble)drawThought(g,b,hd,top);
   if(b.bubble&&!b.dead){const B=b.bubble;g.font='600 11px system-ui';const bic=typeof B.t==='string'&&B.t[0]==='<',w=bic?32:g.measureText(B.t).width+14,x=clamp(hd.rx-w/2,XL+4,XR-w-4),y=top-40;g.globalAlpha=Math.min(1,B.life/12);
     g.fillStyle='rgba(255,255,255,.95)';rr(g,x,y,w,19,8);g.fill();g.beginPath();g.moveTo(hd.rx-4,y+18);g.lineTo(hd.rx+4,y+18);g.lineTo(hd.rx,y+25);g.closePath();g.fill();
@@ -7067,7 +7234,7 @@ function render(a){
       g.globalCompositeOperation=GLOWOP;g.setLineDash([2.5,13]);g.lineDashOffset=-frame*.35;g.strokeStyle='rgba(255,150,50,'+(.85*t*t).toFixed(3)+')';g.lineWidth=2.4;g.beginPath();g.moveTo(e.x1,e.y1-(1-t)*10);g.lineTo(e.x2,e.y2-(1-t)*10);g.stroke();g.setLineDash([]);g.restore();}   /* with embers drifting up out of it */
     else if(e.type==='bflash'){g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;g.lineJoin='round';g.lineCap='round';const R=e.r*(1.3-t*.55),gr=g.createRadialGradient(e.x,e.y,R*.08,e.x,e.y,R);gr.addColorStop(0,'rgba(0,0,0,'+(.9*t).toFixed(3)+')');gr.addColorStop(.65,'rgba(46,0,10,'+(.55*t).toFixed(3)+')');gr.addColorStop(1,'rgba(140,0,24,0)');g.fillStyle=gr;g.beginPath();g.arc(e.x,e.y,R,0,6.3);g.fill();   /* the dark burst, */
       g.globalAlpha=Math.min(1,t*1.6);for(const B of e.bolts[(frame>>1)&1]){g.beginPath();B.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.strokeStyle='rgba(255,30,50,.95)';g.lineWidth=6*t+3;g.stroke();g.strokeStyle='#0a0003';g.lineWidth=3*t+1.2;g.stroke();}g.restore();}   /* and the black bolts, red at the edges */
-    else if(e.type==='beam'){g.globalAlpha=t;for(const [lw,col] of [[12,'rgba(255,70,60,.45)'],[4,'#ffd6d0']]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(e.x1,e.y1);g.lineTo(e.x2,e.y2);g.stroke();}}
+    else if(e.type==='beam'){g.globalAlpha=t;for(const [lw,col] of e.gold?[[9,'rgba(255,224,102,.45)'],[3,'#fffbe0']]:[[12,'rgba(255,70,60,.45)'],[4,'#ffd6d0']]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(e.x1,e.y1);g.lineTo(e.x2,e.y2);g.stroke();}}
     else if(e.type==='slash'){g.globalAlpha=t;g.strokeStyle=lightBg?'#40508a':'#fff';g.lineWidth=3*t;g.beginPath();g.moveTo(e.x1,e.y1);g.lineTo(e.x2,e.y2);g.stroke();}
     else if(e.type==='shard'){g.save();g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,e.life/45);g.translate(e.x,e.y);g.rotate(e.ang);g.translate(-e.gx,-e.gy);g.beginPath();for(let i=0;i<e.poly.length;i++)g.lineTo(e.poly[i][0],e.poly[i][1]);g.closePath();if(e.col){g.fillStyle=e.col;g.fill();if(e.rim){g.strokeStyle=e.rimC;g.lineWidth=1.6;g.lineCap='butt';g.beginPath();g.moveTo(e.rim[0],e.rim[1]);g.lineTo(e.rim[2],e.rim[3]);g.stroke();}}else{g.clip();if(e.img)g.drawImage(e.img,-e.ih/2,-e.ih/2,e.ih,e.ih);else{g.translate(-e.cx,-e.cy);drawProp(g,e.b);}}g.restore();}}
   if(curId==='skylaser'&&mouse.down&&POWERS.skylaser.end){const e=POWERS.skylaser.end;g.globalAlpha=1;for(const [lw,col] of [[22,'rgba(255,60,50,.25)'],[10,'rgba(255,120,90,.6)'],[3,'#fff']]){g.strokeStyle=col;g.lineWidth=lw*(.85+.15*Math.sin(frame*.9));g.beginPath();g.moveTo(mouse.x,CEIL);g.lineTo(mouse.x,e);g.stroke();}}
@@ -8102,7 +8269,7 @@ icoApply();customsLoad();buildUI();icoTop();defCharUI();$('setDefChar').onchange
 setInfo('<b>'+icoInl(TOOLS.grab.icon)+' Grab</b> — drag a ragdoll around, or pick a tool, power, character or mode.');
 requestAnimationFrame(loop);
 // test / debug hooks
-window.__flop={get bodies(){return bodies;},get links(){return links;},get walls(){return walls;},get fx(){return fx;},tick(n=1){for(let i=0;i<n;i++)step();render(1);},spawn:(id,x,y,m)=>makeRagdoll(id,x,y,m),setMode,applyMode,pickTool,select,mouse,keys,TOOLS,POWERS,CHARS,MODES,explode,boom,lightning,freeze,ignite,revive,scaleBody,makeCrate,makeBall,makeBomb,makeShot,makeBalloon,special,
+window.__flop={mark,deathCause,CLUE,fileOf,get bodies(){return bodies;},get links(){return links;},get walls(){return walls;},get fx(){return fx;},tick(n=1){for(let i=0;i<n;i++)step();render(1);},spawn:(id,x,y,m)=>makeRagdoll(id,x,y,m),setMode,applyMode,pickTool,select,mouse,keys,TOOLS,POWERS,CHARS,MODES,explode,boom,lightning,freeze,ignite,revive,scaleBody,makeCrate,makeBall,makeBomb,makeShot,makeBalloon,special,
   press(c){pressed[c]=true;},bruiseLevel,setPaste,destroyPart,partHit,setGore,get stains(){return stains;},get parts(){return parts;},setRealFall,setTeam,sameTeam,splitTeams,TEAMS,setReactOn,setThinkOn,thoughtFor,bubble,heard,toSelf,THINK,witness,react,loadMap,MAPS,get map(){return curMap;},setZoom,get zoom(){return zoom;},get cam(){return[camX,camY];},camStep,setFlow,get flow(){return flow;},fluid:{add:fluidAdd,get n(){return LN;},get count(){return liqCount;},get X(){return LX;},get Y(){return LY;},get VX(){return LVX;},get VY(){return LVY;},get T(){return LTYPE;},get RHO(){return LRHO;},get cap(){return FMAX;},near:fluidCount,erase:fluidErase,freeze:fluidFreeze,block(t,x0,y0,nx,ny){for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)fluidAdd(t,x0+(i+(j&1)*.5)*FD0,y0+j*FD0*.866,0,0);}},get pads(){return pads;},get fans(){return fans;},get portals(){return portals;},makeSaw,makeMine,makeMeteor,setSocial,get quake(){return quake;},get raining(){return raining;},updateVitals,vitalsTarget,effectsOf,setShowVit,addPatch,get flames(){return flames;},get fires(){return fires;},get scorch(){return scorch;},stats:()=>({mayhem,kos,frame,n:bodies.length}),rags:()=>bodies.filter(b=>b.kind==='ragdoll')};
 </script>
 <div id="mDock"></div>
