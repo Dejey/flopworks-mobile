@@ -90,7 +90,7 @@ select.tb option{background:#18213a;color:#dfe7ff}
 .cc canvas{width:36px;height:38px;display:block;margin-top:7px}
 .cc span{font-size:9.5px;font-weight:700;margin-top:3px}.cc span.lg{font-size:8px;letter-spacing:-.2px}.cc span.xl{font-size:6.8px;letter-spacing:-.3px}
 .cc:hover{background:#1f2a4b}
-.cc.on{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a inset}
+.cc{transition:border-color .25s,box-shadow .25s}.cc.on{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a inset}
 #modes{display:grid;grid-template-columns:repeat(5,84px);gap:4px}
 .mc{height:37px;background:#151d33;border:1px solid #27335a;border-radius:8px;cursor:pointer;color:#dfe7ff;font:inherit;font-size:12px;display:flex;align-items:center;gap:5px;padding:0 7px}
 .mc i{font-style:normal;font-size:17px}
@@ -5163,6 +5163,8 @@ function filmThink(b,I){
   return true;}
 MODES.influencer={name:'Influencer',icon:'🤳',desc:'Strolls about with a phone and films anyone who is hurt, and anyone patching someone up. Never helps. Filming earns followers: enough of them and fans start asking for selfies. (Settings can switch the filming off.)',think(b,I){if(filmOn&&filmThink(b,I))return;b.film=null;fanMeet(b);wander(b,I,.55);}};
 let curChar='bob',curMode='stand';
+/* the yellow ring on a character's card: a short flash when it is dropped in, then gone (it used to stay on the last one, which the user found annoying to look at). Only with the Spawn tool in hand does it stay, to show whom that places */
+let ccT=0;function ccMark(id,hold){clearTimeout(ccT);document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',id!==null&&x.dataset.id===id));if(id!==null&&!hold)ccT=setTimeout(()=>ccMark(null),350);}
 const TOOLS={
   grab:{name:'Grab',icon:'✋',desc:'Drag any body part and fling it. Grabbing a ragdoll selects it. It scoops up liquid and sand too: press on water, lava, acid, honey or sand, carry the blob, and let go to throw it.',
     down(){const p=findPoint(mouse.x,mouse.y,42);if(p){grab=p;if(p.b.kind==='ragdoll'){select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'lifted',null,true);witness(p.x,p.y,'seeLift',null,p.b,p.b.C.name,'look');}}}else{select(null);liquidGrab();}},
@@ -6054,7 +6056,7 @@ let cur=TOOLS.grab,curId='grab';
 const MIDLIQ={gluel:[HONEY,true],honey:[HONEY],water:[WATER],blood:[WATER,2],lava:[LAVA],acid:[ACID]};let midLast='bolt';const MID={on:false,self:{}};
 function midStep(){if(midLast==='bolt'){ZF.t=Math.max(ZF.t,14)+1;zapFlow();return;}   // the electricity stream, straight away
   const L=MIDLIQ[midLast];if(!L)return;const a=mouse.alt;mouse.alt=false;pour(L[0],MID.self,L[1]);mouse.alt=a;}   // or the last liquid, at the Flow setting
-function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;if((MIDLIQ[id]||id==='sand')&&altLock)altLock=false;   /* Alt left on from another tool made a freshly picked liquid soak up instead of pour */if(MIDLIQ[id])midLast=id;else if(id==='bolt')midLast='bolt';
+function pickTool(id){const t=TOOLS[id]||POWERS[id];if(!t)return;if(id==='spawn')ccMark(curChar,true);else if(curId==='spawn')ccMark(null);if((MIDLIQ[id]||id==='sand')&&altLock)altLock=false;   /* Alt left on from another tool made a freshly picked liquid soak up instead of pour */if(MIDLIQ[id])midLast=id;else if(id==='bolt')midLast='bolt';
   if(t.toggle){const on=t.toggle();document.querySelector('[data-id="'+id+'"]').classList.toggle('tog',on);return;}
   if(cur.up)cur.up();ropeA=null;wallA=null;aim=null;fanA=null;gun=null;cur=t;curId=id;
   document.querySelectorAll('.ib').forEach(e=>e.classList.toggle('on',e.dataset.id===id));setInfo('<b>'+icoInl(t.icon)+' '+t.name+'</b> — '+t.desc);}
@@ -7030,14 +7032,14 @@ addEventListener('pointermove',ev=>{const D=ccDrag;if(!D)return;const P=ccPt(ev)
   if(!D.on){if(D.touch?(dy<-14&&-dy>Math.abs(dx)):hyp(dx,dy)>8){D.on=true;const g=D.gh=document.createElement('img');g.src=D.pic.toDataURL();g.style.cssText='position:fixed;left:0;top:0;width:58px;pointer-events:none;z-index:9999;transform:translate(-50%,-75%);transition:opacity .1s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))';document.body.appendChild(g);}else return;}
   const w=ccWorld(P[0],P[1]);D.gh.style.left=P[0]+'px';D.gh.style.top=P[1]+'px';D.gh.style.opacity=w.ok?'1':'.4';if(ev.cancelable)ev.preventDefault();},{passive:false});
 addEventListener('pointerup',ev=>{const D=ccDrag;ccDrag=null;if(!D||!D.on)return;D.gh.remove();D.card._drag=true;setTimeout(()=>{D.card._drag=false;},0);   // (the click that follows a drag is not a second drop)
-  const P=ccPt(ev),w=ccWorld(P[0],P[1]);if(!w.ok)return;audioKick();const C=CHARS[D.id];if(!C)return;curChar=D.id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===D.id));
+  const P=ccPt(ev),w=ccWorld(P[0],P[1]);if(!w.ok)return;audioKick();const C=CHARS[D.id];if(!C)return;curChar=D.id;ccMark(D.id,curId==='spawn');
   spawnChar(D.id,w.x,w.y);setInfo('<b>'+C.name+'</b> dropped in. Drag a card to put a dummy exactly where you want it, or click it to drop one in.');});
 addEventListener('pointercancel',()=>{if(ccDrag&&ccDrag.gh)ccDrag.gh.remove();ccDrag=null;});
 function charCard(id){const C=CHARS[id],e=document.createElement('button');e.className='cc';e.dataset.id=id;e.tabIndex=-1;
   const c=document.createElement('canvas');c.width=112;c.height=116;portraits.push([c,id]);drawPortrait(c,id);e.appendChild(c);const s=document.createElement('span');e.appendChild(s);
   e._label=()=>{s.textContent=C.name;{const L=Math.max(...String(C.name).split(/\s+/).map(w=>w.length));s.className=L>=10?'xl':L>=8?'lg':'';}   /* a long word (Mechanic, or a custom name) gets smaller, tighter letters so it stays on its card */e.title=C.name+' the '+C.tag+' — '+C.desc+' Special: '+C.spName+'.'+(C.custom?' Hover for the edit button and the bin.':'');};e._label();
   e.addEventListener('pointerdown',ev=>ccDragStart(ev,id,e,c));e.ondragstart=ev=>ev.preventDefault();
-  e.onclick=()=>{if(e._drag)return;audioKick();curChar=id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',x.dataset.id===id));spawnChar(id);setInfo('<b>'+C.name+'</b> the '+C.tag+' — '+C.desc+' Special: <b>'+C.spName+'</b>.'+(C.custom?' Hover its card for the edit button and the bin.':''));e.blur();};
+  e.onclick=()=>{if(e._drag)return;audioKick();curChar=id;ccMark(id,curId==='spawn');spawnChar(id);setInfo('<b>'+C.name+'</b> the '+C.tag+' — '+C.desc+' Special: <b>'+C.spName+'</b>.'+(C.custom?' Hover its card for the edit button and the bin.':''));e.blur();};
   if(C.custom){e.oncontextmenu=ev=>{ev.preventDefault();makerOpen(id);};                       // your own characters: hovering shows an edit button and a bin
     const t=document.createElement('span'),ed=document.createElement('i'),del=document.createElement('i'),rest=()=>{del.classList.remove('arm');del.innerHTML=ICO.svg(ICO.XI.bin,12,true);del.title='Delete this character';};t.className='cct';
     ed.innerHTML=ICO.svg(ICO.XI.pencil,12,true);ed.title='Edit this character';ed.onclick=ev=>{ev.stopPropagation();makerOpen(id);};rest();
@@ -7228,7 +7230,6 @@ function buildUI(){
   {const e=document.createElement('button');e.className='cc new';e.id='ccNew';e.tabIndex=-1;e.title='Make your own character: pick a head, choose its colours and paint on it.';e.innerHTML='＋<span>Create</span>';e.onclick=()=>{audioKick();makerOpen(null);e.blur();};$('chars').appendChild(e);}
   for(const id in MODES){if(id==='zombie')continue;   /* no Zombie button in the modes bar (the user asked): dummies still turn by a bite, the Zombify power or the virus */
     const M=MODES[id],e=document.createElement('button');e.className='mc';e.dataset.id=id;e.tabIndex=-1;e.title=M.desc;e.innerHTML='<i>'+M.icon+'</i>'+M.name;if(M.name.length>8){e.style.fontSize='10.5px';e.style.padding='0 5px';e.style.gap='3px';}e.onclick=()=>{audioKick();applyMode(id);sfx('click');e.blur();};$('modes').appendChild(e);}
-  document.querySelector('.cc[data-id="bob"]').classList.add('on');
   TEAMS.forEach((T,i)=>{const e=document.createElement('button');e.className='tc';e.dataset.t=i;e.tabIndex=-1;e.title=i?'Team '+T.name:'No team';e.innerHTML=i?'<i style="background:'+T.col+'"></i>':'<i style="border:2px dashed '+T.col+'"></i>';e.onclick=()=>{audioKick();setTeam(i);sfx('click');e.blur();};$('teams').appendChild(e);});
   $('ttgt').onclick=()=>select(null);$('bSplit').onclick=()=>{audioKick();splitTeams();sfx('click');};syncTeamUI();
   $('tgt').onclick=()=>select(null);
