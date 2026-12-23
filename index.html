@@ -392,7 +392,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
   <h4>Ragdolls</h4>
   <div class="sgroup">
     <label class="srow"><span class="si">💬</span><span class="st"><b>Socializing</b><small>They wave, chat, laugh and high-five each other</small></span><input type="checkbox" id="setSoc" checked><i class="sw"></i></label>
-    <label class="srow"><span class="si">💭</span><span class="st"><b>Thoughts</b><small>Now and then a little cloud shows what a dummy is thinking: about itself, whoever is near, or what just happened. Nobody else can hear it</small></span><input type="checkbox" id="setThink" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si">💭</span><span class="st"><b>Thoughts</b><small>Now and then a little cloud shows what a dummy is thinking, and what it would say to itself or with nobody around. Off: it says those things out loud</small></span><input type="checkbox" id="setThink" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🩹</span><span class="st"><b>First aid</b><small>Dummies bandage wounds, try in vain to revive the dead, then call an ambulance. Never for someone they hurt themselves, but Spike does call one if his spikes kill someone</small></span><input type="checkbox" id="setAid" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🤳</span><span class="st"><b>Influencers film</b><small>Influencers film the hurt and the helpers instead of helping; their phone screens show top left</small></span><input type="checkbox" id="setFilm" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👮</span><span class="st"><b>Police arrest</b><small>Custom characters with the Police officer role taser and handcuff anyone they see starting a fight</small></span><input type="checkbox" id="setArrest" checked><i class="sw"></i></label>
@@ -1149,7 +1149,7 @@ function traumaThink(b,I){
           if(b.mode==='stand'||isWalk(b))b.react={t:55,x:best.pts[HIP].x,kind:'look'};}}
       else b.trauma=Math.min(1,b.trauma+.0045*k*(1-bd/300));b.traumaPeak=Math.max(b.traumaPeak||0,b.trauma);}}   // and it keeps getting to them while it lies there in view
   if(!b.deadNear||b.dead){const r=b.sleep>0?4:b.soc.partner?3:b.cheerT>frame?2:1;b.trauma=Math.max(0,b.trauma-.00012*r);   // gets over it, slowly (faster asleep, with someone to talk to, or cheered up)
-    if(b.traumaPeak>.5&&b.trauma<.12){b.traumaPeak=0;if(reactOn&&b!==possessed&&!b.bubble&&b.reactCd<=0&&!b.soc.partner){bubble(b,pick(TROK),95);b.reactCd=100;}}}
+    if(b.traumaPeak>.5&&b.trauma<.12){b.traumaPeak=0;if(reactOn&&b!==possessed&&!b.bubble&&b.reactCd<=0&&!b.soc.partner){mutter(b,pick(TROK),95);b.reactCd=100;}}}
   const t=b.trauma;if(t<.2||b===possessed||b.held||b.sleep>0||b.out||b.balance<.6||!(b.mode==='stand'||isWalk(b)||b.mode==='run'))return;
   I.lean+=Math.sin(frame*1.9+b.id)*t*3;                                                                // trembling
   if(t>.4)I.speedMul*=1-.35*t;                                                                         // hesitant, slow steps
@@ -1158,7 +1158,7 @@ function traumaThink(b,I){
     if(t>.75&&(frame+b.id*7)%300===0&&!(b.callT>0)){b.react={t:125,x:d.pts[HIP].x,kind:'run'};if(reactOn&&!b.bubble){bubble(b,pick(TRPANIC),100);b.reactCd=110;}return;}   // panic: runs from it
     if(Math.abs(dx)<130){I.mv=dx>0?-.55:.55;b.facing=dx>0?1:-1;}                                       // backs away, still staring at it
     if(t>.55&&((frame+b.id*13)%420)<70){const s2=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*5*s2;I.fy=P[HEAD].y+1*s2;I.fmv=6;I.crouch=t>.8;}}   // covers its eyes
-  if(reactOn&&!b.soc.partner&&!b.bubble&&b.reactCd<=0&&(frame+b.id*31)%(t>.6?330:560)===0){bubble(b,traumaLine(b,TRMUT[t>.6?1:0],b.traumaOf),100);b.reactCd=100;}   // mutters about it
+  if(reactOn&&!b.soc.partner&&!b.bubble&&b.reactCd<=0&&(frame+b.id*31)%(t>.6?330:560)===0){mutter(b,traumaLine(b,TRMUT[t>.6?1:0],b.traumaOf),100);b.reactCd=100;}   // mutters about it
 }
 function traumaTalk(cv,sp,li){const ts=sp.trauma||0,tl=li.trauma||0;   /* in a chat: the shaken one talks about it, or the other asks if they are alright */
   if(ts>=tl){bubble(sp,traumaLine(sp,TRTALK,sp.traumaOf),105);cv.pend={r:(s2,l2)=>(s2.trauma||0)>.3?['I know. I cannot either.','Me neither.','I keep seeing it too.']:TRTALKR.map(l=>l.split('{x}').join(l2.traumaOf||'them'))};sp.trauma=Math.max(0,ts-.06);}
@@ -1646,19 +1646,19 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
   if(!b.thornTry||b.thornCd>frame)return;
   if(!A){let h=null,hand=-1;for(const q of T){if(q.t0>frame-20)continue;const i=thornPick(b,q);if(i>=0){h=q;hand=i;break;}}
     if(!h){b.thornCd=frame+40;return;}
-    A=b.thornPl={h,hand,t:0,near:0,tug:0,need:h.big?3:1+((Math.random()*3)|0),miss:0};if(b.soc.partner)endChat(b);if(!b.thornGot&&reactOn&&b.reactCd<40){bubble(b,pick(THORNGO),85);b.reactCd=90;}}
+    A=b.thornPl={h,hand,t:0,near:0,tug:0,need:h.big?3:1+((Math.random()*3)|0),miss:0};if(b.soc.partner)endChat(b);if(!b.thornGot&&reactOn&&b.reactCd<40){mutter(b,pick(THORNGO),85);b.reactCd=90;}}
   const h=A.h;if(!T.includes(h)||!thornHand(b,A.hand)){b.thornPl=null;b.thornCd=frame+20;return;}
   A.t++;b.thornShow=frame+3;b.jam=0;                                 // (thorns never drop out by themselves: the user asked)
   const q=thornAt(b,h),hip=b.pts[HIP],hd=b.pts[A.hand?HR:HL],leg=thornLeg(b,h);if(A.t===1)A.f=Math.abs(q.x-hip.x)>6*s?(q.x>=hip.x?1:-1):b.facing;b.facing=A.f;
   I.mv=0;I.jump=false;I.arms='pluck';I.fh=A.hand;I.fout=thornArm(b,h)>=0;I.fmv=8;if(leg){I.crouch=true;I.lean=17+Math.min(3,A.miss)*5;}
   const pull=A.near?((A.t-A.near)%34)/34:0,out=pull>.35?Math.min(1,(pull-.35)/.45):0;h.tug=out*2.6+(out?Math.sin(b.t*1.7)*.5:0);
   I.fx=q.x+Math.cos(q.a)*out*4*s;I.fy=q.y+Math.sin(q.a)*out*4*s;
-  if(!A.near){if(hyp(hd.x-q.x,hd.y-q.y)<hd.r+((leg?15:9)+A.miss*7)*s)A.near=A.t;else if(A.t>70){A.t=1;A.miss++;if(reactOn&&b.reactCd<=0){bubble(b,pick(THORNFAR),80);b.reactCd=100;}}return;}   /* cannot get at it: it stretches further and tries again, and never gives up on one (the user asked) */
+  if(!A.near){if(hyp(hd.x-q.x,hd.y-q.y)<hd.r+((leg?15:9)+A.miss*7)*s)A.near=A.t;else if(A.t>70){A.t=1;A.miss++;if(reactOn&&b.reactCd<=0){mutter(b,pick(THORNFAR),80);b.reactCd=100;}}return;}   /* cannot get at it: it stretches further and tries again, and never gives up on one (the user asked) */
   if((A.t-A.near)%34!==33)return;A.tug++;                                                        // the end of a tug
   if(A.tug<A.need){damage(b,.4);bleedFx(b,q.x,q.y,2,Math.cos(q.a),Math.sin(q.a),2);if(reactOn&&b.reactCd<60){bubble(b,pick(THORNTUG),60);b.reactCd=80;}return;}
   h.tug=0;b.thornPl=null;b.thornCd=frame+24;
   T.splice(T.indexOf(h),1);b.thornGot++;if(h.big){damage(b,2.5);bleedFx(b,q.x,q.y,12,Math.cos(q.a),Math.sin(q.a)-.3,5);}b.thornHeld={p:hd,l:h.l,big:h.big,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
-  if(reactOn){const last=!T.length;bubble(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
+  if(reactOn){const last=!T.length;mutter(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;
@@ -2471,7 +2471,7 @@ const ZREACT={
    {v} becomes the name of whoever it is about. Where a character has no line of its own for a moment, the usual ones are used. */
 const MKGROUPS=['Meeting and chatting','Fighting','Things that happen to it','Things it sees','Helping','Dancing and filming'];
 const MKLINES=[
-  ['arrive','Arriving','Here I am!',0],['hello','Saying hello','Hi {v}! / Hey there',0],['chat','Chatting','Nice day, {v}.',0],['bye','Saying goodbye','See you, {v}!',0],['idle','Thinking aloud','Hmm…',0],['think','Private thoughts (in a cloud)','What is for lunch? / I miss my bed.',0],
+  ['arrive','Arriving','Here I am!',0],['hello','Saying hello','Hi {v}! / Hey there',0],['chat','Chatting','Nice day, {v}.',0],['bye','Saying goodbye','See you, {v}!',0],['idle','Muttering to itself (a thought)','Hmm…',0],['think','Private thoughts (in a cloud)','What is for lunch? / I miss my bed.',0],
   ['concern','Concerned about someone hurt','Whoa, {v}, are you okay?!',0],['carebye','Goodbye to someone hurt','Take care of yourself, {v}!',0],['hurt','Asked about its own bruises','I have been better.',0],
   ['five','High five','High five!',0],['laugh','Laughing','Haha!',0],['thanks','Thanking a helper','You are a lifesaver, {v}.',0],
   ['love','To the one it loves','I missed you!',0],['grief','The one it loves is killed','No… not you!',0],['hug','Hugging the one it loves','Come here, you.',0],['gift','Giving its love a flower','For you, {v}.',0],['jealous','Its love chats with someone else','Who is THAT, {v}?',0],['enemy','Spotting its enemy','You again!',0],['defend','A friend is attacked','Leave {v} alone!',0],
@@ -2597,7 +2597,7 @@ function cprCarry(b,o,A,I){const hip=b.pts[HIP],sc=b.C.scale*b.sc;
   {const hv=hip.x-hip.px;for(const p of o.pts){if(p.pin||!p.att||p.gone)continue;const vx=p.x-p.px,w=G.includes(p)?.22:.1;p.px=p.x-(vx+(hv-vx)*w);}for(const p of G)if(!p.pin)p.py+=.25;}   // the body slides along with it (a dead weight on the floor would otherwise stop it), the end in its hands a little off the ground
   if(Math.abs(hip.x-C.lx)>1.2){C.lx=hip.x;C.still=0;}else C.still++;
   const far=Math.abs(c.x-C.x0),wall=(C.dir>0&&hip.x>XR-70)||(C.dir<0&&hip.x<XL+70);
-  if((far>150&&C.t%10===0&&!cprDanger(b,o))||wall||C.still>90||C.t>720){cprDrop(b);A.t=0;A.dir=0;A.walk=0;if(reactOn&&far>60){bubble(b,pick(CPRSAFE),80);b.reactCd=100;}return false;}
+  if((far>150&&C.t%10===0&&!cprDanger(b,o))||wall||C.still>90||C.t>720){cprDrop(b);A.t=0;A.dir=0;A.walk=0;if(reactOn&&far>60){mutter(b,pick(CPRSAFE),80);b.reactCd=100;}return false;}
   return true;}
 /* Spike and those his spikes killed (the user: "why doesent spike call an ambulance for someone his spikes killed"). After an attack he did nothing at all, since nobody helps someone they hurt themselves; after an accident he gave CPR first, which only pierced them more. Now he keeps his hands off and phones straight away, however it happened, as soon as he is calm */
 const SPIKECALL=['Oh no. My spikes did that to {v}!','{v}? I did not mean to! I am calling for help.','I had better not touch {v}. I will call someone.','Not again… Hang on, {v}!'];
@@ -2641,7 +2641,7 @@ function cprThink(b,I){
   A.t++;const nm=o.C.name;
   if(A.t===1){bubble(b,customLine(b,'cpr',nm)||pick(CPRSAY).replace('{v}',nm),110);b.reactCd=120;}
   else if(A.t===R1+6||A.t===R2+3*CY){bubble(b,customLine(b,'cpr',nm)||pick(CPRMID).replace('{v}',nm),100);b.reactCd=120;}
-  if(A.t>=END){bubble(b,customLine(b,'cprfail',nm)||pick(CPRFAIL).replace('{v}',nm),125);b.reactCd=150;b.cpr=null;b.aidCd=300;o.cprN=(o.cprN||0)+1;(o.cprBy||(o.cprBy=new Set())).add(b.id);b.sadT=1200;b.sadFor=o;if(!o.ambCalled&&!o.ambWait){b.callT=190;b.callFor=o;}}
+  if(A.t>=END){b.cpr=null;bubble(b,customLine(b,'cprfail',nm)||pick(CPRFAIL).replace('{v}',nm),125);b.reactCd=150;b.cpr=null;b.aidCd=300;o.cprN=(o.cprN||0)+1;(o.cprBy||(o.cprBy=new Set())).add(b.id);b.sadT=1200;b.sadFor=o;if(!o.ambCalled&&!o.ambWait){b.callT=190;b.callFor=o;}}
 }
 // grieving: slumped, slow, crying, not dancing; it lifts at once if the friend is brought back after all
 function sadThink(b,I){const f=b.sadFor;
@@ -2649,7 +2649,7 @@ function sadThink(b,I){const f=b.sadFor;
   b.sadT--;
   if(b.mode==='stand'||isWalk(b)||b.mode==='dance'){I.speedMul*=.55;I.lean+=7;if(I.arms==='dance'||I.arms==='wave'){I.arms='idle';I.mv=0;}}
   if(b.t%38===0){const hd=b.pts[HEAD];part(hd.x+b.facing*4*b.sc,hd.y+2,0,.4,40,2,'#7fc4ff',{g:.12});}
-  if(b.t%420===200&&b.reactCd<=0&&!b.soc.partner&&!b.aid&&!b.cpr&&f){bubble(b,customLine(b,'sad',f.C.name)||pick(SADSAY).replace('{v}',f.C.name),100);b.reactCd=110;}
+  if(b.t%420===200&&b.reactCd<=0&&!b.soc.partner&&!b.aid&&!b.cpr&&f){mutter(b,customLine(b,'sad',f.C.name)||pick(SADSAY).replace('{v}',f.C.name),100);b.reactCd=110;}
 }
 function aidThink(b,I){
   const P=b.pts,hip=P[HIP];
@@ -2661,7 +2661,7 @@ function aidThink(b,I){
   if(!A){if(b.aidCd>0||(b.t+b.id*7)%30||thornsFirst(b))return;let best=null,bd=1e9;
     for(const o of bodies){if(!aidOk(b,o)||!needsAid(o))continue;const d=Math.abs(o.pts[HIP].x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best){b.guiltN=(b.guiltN||0)+1;if(b.guiltN>=14&&b.reactCd<=0&&!b.bubble)for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.remove||!hurtThem(b,o)||o.zombie||!(o.dead||aidWound(o)))continue;const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>320||Math.abs(c.y-hip.y)>120)continue;
-        bubble(b,customLine(b,'sorry',o.C.name)||pick(['I did that to {v}…','I should not have hit {v}.','This is my fault.','I cannot fix what I did.','Sorry, {v}…']).replace('{v}',o.C.name),105);b.reactCd=120;b.guiltN=0;break;}
+        mutter(b,customLine(b,'sorry',o.C.name)||pick(['I did that to {v}…','I should not have hit {v}.','This is my fault.','I cannot fix what I did.','Sorry, {v}…']).replace('{v}',o.C.name),105);b.reactCd=120;b.guiltN=0;break;}
       return;}
     A=b.aid={o:best,w:aidWound(best),prog:0,n:0,walk:0,bad:0,said:false};if(b.soc.partner)endChat(b);}
   const o=A.o;
@@ -2757,8 +2757,15 @@ function zombieSpeak(t){
   const g=pick(['Urrgh','Hrrr','Braaains','Mmmrrgh','Grrrh','Uuuhh']);
   return keep.length?g+'… '+keep.join('… ')+'…':g+'…';
 }
+/* Talking to nobody is thinking (the user: "if a dummy is talking by himself or to himself make him think"). mutter: a line meant for itself, always a thought. bubble: anything else it would say turns into a thought as well when there is nobody near to hear it; screams, and words to someone it is reviving, filming for or ringing up, are still said out loud. With Thoughts off in the settings everything is spoken, as before */
+const OUTCRY=/^\W*(ow+|ouch|argh|a+h+|ya+h+|yikes|whoa+|wa+h+|hot|help|ghhk|hhhkk|glub|mmp?h|mmf)\b|[AO]{3,}|^\*/i;
+function heard(b){const h=b.pts[HIP];for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.out||o.sleep>0)continue;const c=o.pts[HIP];if(Math.abs(c.x-h.x)<460&&Math.abs(c.y-h.y)<260)return true;}return false;}
+function mutter(b,t,life){if(!thinkOn||b.kind!=='ragdoll'||(b.zombie&&!b.C.custom)||typeof t!=='string'||t[0]==='<'||OUTCRY.test(t)){bubble(b,t,life);return;}
+  if(b.dead||!b.pts[HEAD].att)return;const m=Math.max(life||95,100+t.length*1.6)|0;b.bubble=null;b.thought={t,life:m,max:m,m:true};b.thinkLast=t;b.thinkCd=Math.max(b.thinkCd||0,420);}
+function toSelf(b,t){return thinkOn&&b.kind==='ragdoll'&&!b.dead&&!b.zombie&&b!==possessed&&!b.held&&!(b.burn>0)&&!(b.shock>0)&&!(b.hurt>0)&&!b.swim&&!b.tumble&&!b.cpr&&!b.medic&&!b.aid&&!b.film&&!(b.callT>0)&&!b.soc.partner&&!(b.react&&b.react.kind!=='look'&&t.includes('!'))&&!OUTCRY.test(t)&&!heard(b);}
 function bubble(b,t,life,raw){if(typeof t==='string'&&t[0]==='<')raw=true;   /* (a drawn icon in a bubble, the hands of rock paper scissors: never reworded) */
  if(b.kind==='ragdoll'&&!b.pts[HEAD].att)return;   /* nothing to speak with */
+ if(!raw&&typeof t==='string'&&toSelf(b,t)){mutter(b,t,life);return;}
  if(b.C&&b.C.mean&&!b.zombie&&!raw&&typeof t==='string')t=meanSpeak(t);   // a mean one says nothing that is not mean
  if(b.zombie&&!raw&&!(b.C&&b.C.custom))t=zombieSpeak(t);b.bubble={t,life:life||95};}   /* (and says them plainly: only the stock characters turn to groaning) */
 /* ---- thoughts (the user: "make it so dummys can think thoughts") ----
@@ -2845,8 +2852,8 @@ function thoughtFor(b){const T=THINK,L=[],h=b.pts[HIP],own=b.C.lines&&b.C.lines.
   if(o){if(mean)add(V(T.byMean,o),3);else if(o.cid===b.cid&&!b.C.custom)add(T.nearMe,4);else if(o.hp<o.maxHp*.5)add(V(T.nearHurt,o),5);else if(o.C.mean)add(V(T.nearMean,o),4);
     else{if(oldPals(b,o)||metN(b,o)>=3||(RELN>0&&relGood(b,o)))add(V(T.pal,o),3.5);else add(V(T.near,o),2);if(!o.C.custom&&T.who[o.cid]&&!undeadPals(b,o))add(V(T.who[o.cid],o),2.5);}}
   let s=0;for(const q of L)s+=q[1];if(!s)return null;let r=Math.random()*s;for(const q of L){r-=q[1];if(r<=0&&q[1]>0)return pick(q[0]);}return null;}
-function thoughtStep(b){const B=b.thought;if(B&&(--B.life<=0||b.dead||b.bubble||(b.out&&!(b.sleep>0))||b.burn>0||b.shock>0))b.thought=null;
-  if(b.thought&&(B.up===undefined||b.t%6===0)){const h=b.pts[HEAD],top=h.y-h.r;let up=0;for(const o of bodies)if(o!==b&&o.bubble&&o.kind==='ragdoll'&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-54;if(Math.abs(p.x-h.x)<((typeof o.bubble.t==='string'&&o.bubble.t[0]!=='<'?o.bubble.t.length:6)+B.t.length)*3.1+30&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}B.upT=clamp(up,0,64);if(B.up===undefined)B.up=B.upT;}   /* the cloud floats up over whatever the others are saying */
+function thoughtStep(b){const B=b.thought;if(B&&(--B.life<=0||b.dead||b.bubble||(b.out&&!(b.sleep>0)&&!B.m)||b.burn>0||b.shock>0))b.thought=null;
+  if(b.thought&&(B.up===undefined||b.t%6===0)){const h=b.pts[HEAD],top=h.y-h.r;let up=0;for(const o of bodies)if(o!==b&&o.bubble&&o.kind==='ragdoll'&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-54;if(Math.abs(p.x-h.x)<((typeof o.bubble.t==='string'&&o.bubble.t[0]!=='<'?o.bubble.t.length:6)+B.t.length)*3.1+30&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}for(const o of bodies)if(o!==b&&o.thought&&o.thought.life>B.life&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-56-(o.thought.up||0);if(Math.abs(p.x-h.x)<(o.thought.t.length+B.t.length)*3.1+26&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}B.upT=clamp(up,0,84);if(B.up===undefined)B.up=B.upT;}   /* the cloud floats up over whatever the others are saying */
   if(b.thought)B.up+=(B.upT-B.up)*.08;
   if(!thinkOn||b.dead||b.thought)return;if(b.thinkCd===undefined)b.thinkCd=rnd(200,900)|0;if(--b.thinkCd>0)return;b.thinkCd=8;
   if(b.bubble||b.sayLater||b.soc.partner||(!(b.sleep>0)&&(b.react||b.out||b.tumble||b.stun>0))||b.shock>0||b.burn>0||b.swim||b.callT>0||!b.pts[HEAD].att||b.pts[HEAD].gone||b.mode==='limp')return;
@@ -3334,7 +3341,7 @@ function vitals(b){
   if(b.toxOn){
     for(let i=0;i<=SHR;i++){const st=b.sticks[i];if(st.cut)continue;const a=st.p,c=st.q,d=(a.tox-c.tox)*.02;if(d>0){c.tox+=d;a.tox-=d*.4;}else if(d<0){a.tox-=d;c.tox+=d*.4;}}   // acid travels from part to part
     let sum=0;for(const p of P)if(p.tox>0){p.tox=p.tox<.01?0:p.tox*.9988;sum+=p.tox;}
-    b.toxSum=sum;if(sum<=0){b.toxOn=false;b.toxSaid=false;if(b.washAt>frame-40&&!b.dead&&reactOn&&b!==possessed&&b.reactCd<=0){bubble(b,pick(['Ahh. Clean again.','Water! Finally.','That stung. Much better now.','All washed off.']),95);b.reactCd=100;}}   // rinsed clean in water: it says so
+    b.toxSum=sum;if(sum<=0){b.toxOn=false;b.toxSaid=false;if(b.washAt>frame-40&&!b.dead&&reactOn&&b!==possessed&&b.reactCd<=0){mutter(b,pick(['Ahh. Clean again.','Water! Finally.','That stung. Much better now.','All washed off.']),95);b.reactCd=100;}}   // rinsed clean in water: it says so
     else if(!b.dead){if(b.cid!=='jelly'&&!b.zombie)damage(b,sum*.004);                                           // poisoned from the inside
       if(!b.toxSaid&&(P[HIP].tox>.3||P[NECK].tox>.3)){b.toxSaid=true;react(b,'acidIn',null,true);}}
   }
@@ -3515,7 +3522,7 @@ function arrest(o,by){o.cuffT=frame+1500;o.crimeT=0;o.grudge=null;o.atk=null;o.f
   for(const m of bodies)if(m.kind==='ragdoll'&&m.grudge===o&&m.grudgeT>2)m.grudgeT=2;                 // whoever was fighting them lets it go
   if(reactOn){bubble(by,customLine(by,'arrest',o.C.name)||pick(COPCUFF).split('{v}').join(o.C.name),110);by.reactCd=120;if(o!==possessed)o.sayLater={t:55,line:customLine(o,'arrested',by.C.name)||pick(CUFFED),force:true};}}
 function cuffThink(b,I){
-  if(b.cuffT<=frame){b.cuffT=0;if(reactOn&&b.reactCd<=0&&b!==possessed){bubble(b,pick(CUFFFREE),90);b.reactCd=100;}return;}
+  if(b.cuffT<=frame){b.cuffT=0;if(reactOn&&b.reactCd<=0&&b!==possessed){mutter(b,pick(CUFFFREE),90);b.reactCd=100;}return;}
   I.mv=0;I.jump=false;I.kneel=true;I.lean=7;I.arms='cuffed';b.atk=null;b.grudge=null;b.cop=null;b.ff=null;if(b.soc.partner)endChat(b);
   if(b.mode==='fight'||b.mode==='flee'){b.mode=b.calmMode&&b.calmMode!=='fight'?b.calmMode:'stand';if(selected===b)syncModeUI();}}
 function fireFight(b,I){const hip=b.pts[HIP];let A=b.ff;
@@ -3524,7 +3531,7 @@ function fireFight(b,I){const hip=b.pts[HIP];let A=b.ff;
     for(const o of bodies){if(o===b||o.remove||o.kind==='anchor')continue;let hot=false;if(o.kind==='ragdoll'){if(o.burn>0&&!immuneTo(o,'fire'))hot=true;}else for(const p of o.pts)if(p.fire>0){hot=true;break;}if(!hot)continue;
       const p=o.pts[o.kind==='ragdoll'?HIP:0],d=Math.abs(p.x-hip.x);if(d<bd&&Math.abs(p.y-hip.y)<260){bd=d;best=p;bo=o;}}
     for(const f of fires){if(f.life<=0)continue;const d=Math.abs(f.x-hip.x);if(d<bd&&Math.abs(f.y-hip.y)<260){bd=d;best=f;bo=null;}}
-    if(!best){if(A&&A.n>20&&reactOn&&b.reactCd<=0){bubble(b,pick(FFDONE),90);b.reactCd=100;}b.ff=null;return;}
+    if(!best){if(A&&A.n>20&&reactOn&&b.reactCd<=0){mutter(b,pick(FFDONE),90);b.reactCd=100;}b.ff=null;return;}
     if(!A){A=b.ff={n:0,said:false};if(b.soc.partner)endChat(b);}A.p=best;A.o=bo;}
   const tx=A.p.x,ty=A.p.y,dx=tx-hip.x,d=Math.abs(dx);b.facing=dx>=0?1:-1;I.jump=false;b.fearOf=null;
   if(!A.said&&reactOn){A.said=true;bubble(b,customLine(b,'firefight',A.o&&A.o.kind==='ragdoll'?A.o.C.name:'')||pick(FFSAY),100);b.reactCd=110;}
@@ -3604,7 +3611,7 @@ function ragThink(b){
   if(b.C.role&&b!==possessed&&b.mode!=='limp'&&!b.cvc)roleThink(b,I);if(b.cuffT)cuffThink(b,I);if(b.zombie&&!P[HEAD].att)zHeadThink(b,I);else if(b.headCarry)b.headCarry=false;if(hasSp(b.C,'ui'))uiThink(b,I);if(b.anime)animeStep(b,I);if(b.atk&&b.atk.spark&&frame%2===0){const h=P[b.atk.side?HR:HL],a=rnd(0,6.2832),d=rnd(14,26);part(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,-Math.cos(a)*2.4,-Math.sin(a)*2.4,9,rnd(1.5,2.8),pick(['#ff2a3a','#ff7a8a','#b0001c']),{type:1,g:0});}if(b.impale)impaleStep(b,I);if(b.impaledBy&&(b.impaledBy.remove||!b.impaledBy.impale||b.impaledBy.impale.o!==b))b.impaledBy=null;if(b.auraT>frame&&!b.dead&&frame%3===0)part(P[HIP].x+rnd(-14,14),P[HIP].y+rnd(-34,20),rnd(-.3,.3),-rnd(1.5,3.2),rnd(12,20),rnd(1.5,3),pick(['#ffe066','#fff3b0','#ffb62e']),{type:1,g:-.04});
   if(b.drinkT>frame){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*7*s;I.fy=P[HEAD].y+6*s;I.fmv=8;}                                    // bottle to its lips
   else if(b.flowerT>frame&&I.arms==='idle'&&!b.lvA){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HIP].x+b.facing*11*s;I.fy=P[NECK].y+15*s;I.fmv=5;}   // carrying the flower it was given, up at its chest   // a job to do; and anyone in handcuffs stays put
-  if(b.C.lines&&b.C.lines.idle&&!b.C.temper&&reactOn&&b!==possessed&&b.reactCd<=0&&!b.bubble&&(b.t+b.id*29)%560===0&&(b.mode==='stand'||isWalk(b))&&!b.grudge&&!b.soc.partner&&b.balance>.6){bubble(b,customLine(b,'idle'),85);b.reactCd=100;}   // its own muttering, now and then
+  if(b.C.lines&&b.C.lines.idle&&!b.C.temper&&reactOn&&b!==possessed&&b.reactCd<=0&&!b.bubble&&(b.t+b.id*29)%560===0&&(b.mode==='stand'||isWalk(b))&&!b.grudge&&!b.soc.partner&&b.balance>.6){mutter(b,customLine(b,'idle'),85);b.reactCd=100;}   // its own muttering, now and then
   if(b.t%12===0&&!b.zombie&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance'||b.mode==='flee')&&!undeadKin(b)&&!b.medic&&!(b.cuffT>frame)&&!(b.sleep>0)&&!(b.frozen>0)&&b.balance>.5){   /* zombies: anyone who sees one near is afraid of it, and runs (b.fearZ: this fear is of a zombie) */
     const hp=P[HIP],see=b.gun&&GUNS[b.gun.id]&&!GUNS[b.gun.id].melee?ZSEE*1.7:ZSEE,z=nearestRag(b,o=>!o.dead&&!o.remove&&isZombie(o)&&o.cid!=='zed'&&!potOn(o,'invis')&&Math.abs(o.pts[HIP].x-hp.x)<see&&Math.abs(o.pts[HIP].y-hp.y)<170);   // (someone with a gun takes on a zombie from further off)
     const zg=!!(z&&b.gun&&GUNS[b.gun.id]&&!GUNS[b.gun.id].melee&&gunHand(b));   /* (zg: it has a gun in its hand) */
@@ -5180,7 +5187,7 @@ function chefLife(b,I){if(b!==possessed)b.chefHint=false;   // (so the B tip sho
       const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>420||Math.abs(c.y-hip.y)>90)continue;const hurt=1-o.hp/o.maxHp,want=frame-(o.fedT===undefined?-1e9:o.fedT)>3600;
       if(urgent?hurt<.5:(hurt<.15&&!want))continue;const sc=hurt*3+(want?.5:0)-Math.abs(c.x-hip.x)/420;if(sc>bs){bs=sc;best=o;}}
     if(!best&&urgent)return;if(urgent)b.chefUrg=frame+200;
-    A=b.chef={o:best,t:0,walk:0,hurt:!!best&&best.hp<best.maxHp*.85};if(b.soc.partner)endChat(b);bubble(b,best?pick(A.hurt?CHEFHURT:CHEFGIVE).split('{v}').join(best.C.name):pick(CHEFSELF),105);b.reactCd=110;}
+    A=b.chef={o:best,t:0,walk:0,hurt:!!best&&best.hp<best.maxHp*.85};if(b.soc.partner)endChat(b);(best?bubble:mutter)(b,best?pick(A.hurt?CHEFHURT:CHEFGIVE).split('{v}').join(best.C.name):pick(CHEFSELF),105);b.reactCd=110;}
   b.chefShow=frame;
   if(A.o){const o=A.o;if(o.dead||o.remove||o.liqType||o.held||o.burn>0||o.tumble){b.chef=null;return;}
     const q=o.pts[o.pts[HEAD].att?HEAD:NECK],dx=q.x-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.8+14*b.sc;b.facing=dx>=0?1:-1;
@@ -5205,7 +5212,7 @@ function medicLife(b,I){const own=b.cid==='medic';                       // the 
       /* 30 to 50 seconds between broccolis (the user asked for a longer wait) */let best=null,bd=1e9;
     for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||o.hp>=o.maxHp*(urgent?.5:.85)||o.burn>0||o.frozen>0||o.held||o.liqType||o.tumble||o.mode==='fight'||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidT>=frame-3))continue;const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>380||Math.abs(c.y-hip.y)>90)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best&&(urgent||!own))return;if(urgent)b.brocUrg=frame+200;
-    A=b.broc={o:best,t:0,walk:0};if(b.soc.partner)endChat(b);bubble(b,best?pick(BROCGIVE).replace('{v}',best.C.name):pick(BROCSELF),105);b.reactCd=110;}
+    A=b.broc={o:best,t:0,walk:0};if(b.soc.partner)endChat(b);(best?bubble:mutter)(b,best?pick(BROCGIVE).replace('{v}',best.C.name):pick(BROCSELF),105);b.reactCd=110;}
   b.brocShow=frame;
   if(A.o){const o=A.o;if(o.dead||o.remove||o.liqType||o.held||o.burn>0||o.tumble){b.broc=null;return;}
     const q=o.pts[o.pts[HEAD].att?HEAD:NECK],dx=q.x-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.8+14*b.sc;b.facing=dx>=0?1:-1;
@@ -5226,11 +5233,11 @@ function medicThink(b,I){
   if(b.held||b.tumble||b.balance<.8||b.swim||b.burn>0||b.react||b.fearOf||b.mode==='fight'||b.mode==='limp'||b.mode==='possess'||b.mode==='zombie')return;   // being thrown about, on fire, fighting: the job waits
   if(b.soc.partner)endChat(b);M.t++;
   if(M.state==='go'||M.state==='work'){
-    if(hurtThem(b,o)){bubble(b,'I… cannot. Not after what I did.',110);b.reactCd=120;M.state='back';return;}
+    if(hurtThem(b,o)){mutter(b,'I… cannot. Not after what I did.',110);b.reactCd=120;M.state='back';return;}
     if(o.remove||!o.dead){M.state='back';if(!o.remove&&!o.zombie){bubble(b,'Up already? Good.',100);b.reactCd=110;}return medicThink(b,I);}
     const q=o.pts[NECK],h=o.pts[HIP],cx=(q.x+h.x)/2,cy=(q.y+h.y)/2,dx=cx-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.7+12*b.sc;b.facing=dx>=0?1:-1;
-    if(d<240&&Math.abs(cy-hip.y)<140&&(!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3||o.zombie)){bubble(b,pick(['There is nothing I can do.','Too late for this one.']),110);b.reactCd=120;(o.medNo||(o.medNo=new Set())).add(b.id);M.state='back';return;}
-    if(d>(M.w>0?reach*1.8:reach)||Math.abs(cy-hip.y)>110||o.burn>0||o.liqType||o.held){M.state='go';M.kx=undefined;I.mv=d>reach?Math.sign(dx):0;I.speedMul=1.25;I.arms='idle';if(++M.walk>2400){bubble(b,'I cannot reach them.',100);M.state='back';}return;}
+    if(d<240&&Math.abs(cy-hip.y)<140&&(!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3||o.zombie)){mutter(b,pick(['There is nothing I can do.','Too late for this one.']),110);b.reactCd=120;(o.medNo||(o.medNo=new Set())).add(b.id);M.state='back';return;}
+    if(d>(M.w>0?reach*1.8:reach)||Math.abs(cy-hip.y)>110||o.burn>0||o.liqType||o.held){M.state='go';M.kx=undefined;I.mv=d>reach?Math.sign(dx):0;I.speedMul=1.25;I.arms='idle';if(++M.walk>2400){mutter(b,'I cannot reach them.',100);M.state='back';}return;}
     M.state='work';M.w=(M.w||0)+1;I.mv=0;I.jump=false;I.kneel=true;I.lean=13;if(M.kx===undefined)M.kx=hip.x;I.kneelX=M.kx;o.cprNow=b;o.cprT=frame;b.cprShow=frame;   /* kneels where he stopped and stays there: unanchored he slid away from the body, stood up, walked back and knelt again, over and over */
     (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;
     I.arms='cpr';I.fx=cx-Math.sign(dx)*4;I.fy=cy-8*b.sc;I.fmv=7;
@@ -6291,7 +6298,7 @@ function temperMood(b){const T=TEMPER[b.C.temper];
   if(b.tmAt===undefined){b.tm=T.mix[0][0];b.tmAt=frame+rnd(120,300);}                                 // starts on its commonest face
   else if(frame>=b.tmAt){let tot=0;for(const q of T.mix)tot+=q[1];let r=Math.random()*tot,pk=T.mix[0][0];for(const q of T.mix){r-=q[1];if(r<=0){pk=q[0];break;}}
     const was=b.tm;b.tm=pk;b.tmAt=frame+rnd(pk===T.mix[0][0]?200:90,pk===T.mix[0][0]?520:230);                                                         // it stays longest on the commonest one
-    if(pk===T.mix[0][0]&&was!==pk&&reactOn&&b!==possessed&&!b.bubble&&b.reactCd<=0&&b.bodyLive!==false&&Math.random()<.3){bubble(b,customLine(b,'idle')||pick(T.say),80);b.reactCd=90;}}
+    if(pk===T.mix[0][0]&&was!==pk&&reactOn&&b!==possessed&&!b.bubble&&b.reactCd<=0&&b.bodyLive!==false&&Math.random()<.3){mutter(b,customLine(b,'idle')||pick(T.say),80);b.reactCd=90;}}
   return b.tm;}
 /* What a line of speech sounds like, so a custom character's face can follow its words: the first rule that fits wins.
    Nothing fits a plain remark, and then the face is the character's temperament (or the ordinary chatting face). */
@@ -8081,7 +8088,7 @@ setInfo('<b>'+icoInl(TOOLS.grab.icon)+' Grab</b> — drag a ragdoll around, or p
 requestAnimationFrame(loop);
 // test / debug hooks
 window.__flop={get bodies(){return bodies;},get links(){return links;},get walls(){return walls;},get fx(){return fx;},tick(n=1){for(let i=0;i<n;i++)step();render(1);},spawn:(id,x,y,m)=>makeRagdoll(id,x,y,m),setMode,applyMode,pickTool,select,mouse,keys,TOOLS,POWERS,CHARS,MODES,explode,boom,lightning,freeze,ignite,revive,scaleBody,makeCrate,makeBall,makeBomb,makeShot,makeBalloon,special,
-  press(c){pressed[c]=true;},bruiseLevel,setPaste,destroyPart,partHit,setGore,get stains(){return stains;},get parts(){return parts;},setRealFall,setTeam,sameTeam,splitTeams,TEAMS,setReactOn,setThinkOn,thoughtFor,THINK,witness,react,loadMap,MAPS,get map(){return curMap;},setZoom,get zoom(){return zoom;},get cam(){return[camX,camY];},camStep,setFlow,get flow(){return flow;},fluid:{add:fluidAdd,get n(){return LN;},get count(){return liqCount;},get X(){return LX;},get Y(){return LY;},get VX(){return LVX;},get VY(){return LVY;},get T(){return LTYPE;},get RHO(){return LRHO;},get cap(){return FMAX;},near:fluidCount,erase:fluidErase,freeze:fluidFreeze,block(t,x0,y0,nx,ny){for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)fluidAdd(t,x0+(i+(j&1)*.5)*FD0,y0+j*FD0*.866,0,0);}},get pads(){return pads;},get fans(){return fans;},get portals(){return portals;},makeSaw,makeMine,makeMeteor,setSocial,get quake(){return quake;},get raining(){return raining;},updateVitals,vitalsTarget,effectsOf,setShowVit,addPatch,get flames(){return flames;},get fires(){return fires;},get scorch(){return scorch;},stats:()=>({mayhem,kos,frame,n:bodies.length}),rags:()=>bodies.filter(b=>b.kind==='ragdoll')};
+  press(c){pressed[c]=true;},bruiseLevel,setPaste,destroyPart,partHit,setGore,get stains(){return stains;},get parts(){return parts;},setRealFall,setTeam,sameTeam,splitTeams,TEAMS,setReactOn,setThinkOn,thoughtFor,bubble,heard,toSelf,THINK,witness,react,loadMap,MAPS,get map(){return curMap;},setZoom,get zoom(){return zoom;},get cam(){return[camX,camY];},camStep,setFlow,get flow(){return flow;},fluid:{add:fluidAdd,get n(){return LN;},get count(){return liqCount;},get X(){return LX;},get Y(){return LY;},get VX(){return LVX;},get VY(){return LVY;},get T(){return LTYPE;},get RHO(){return LRHO;},get cap(){return FMAX;},near:fluidCount,erase:fluidErase,freeze:fluidFreeze,block(t,x0,y0,nx,ny){for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)fluidAdd(t,x0+(i+(j&1)*.5)*FD0,y0+j*FD0*.866,0,0);}},get pads(){return pads;},get fans(){return fans;},get portals(){return portals;},makeSaw,makeMine,makeMeteor,setSocial,get quake(){return quake;},get raining(){return raining;},updateVitals,vitalsTarget,effectsOf,setShowVit,addPatch,get flames(){return flames;},get fires(){return fires;},get scorch(){return scorch;},stats:()=>({mayhem,kos,frame,n:bodies.length}),rags:()=>bodies.filter(b=>b.kind==='ragdoll')};
 </script>
 <div id="mDock"></div>
 <div id="mQuick"></div>
