@@ -402,6 +402,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
     <label class="srow"><span class="si"></span><span class="st"><b>Fast liquid</b><small>Liquid is drawn more coarsely, which costs much less when there is a lot of it: switch it on if pools and waves make the game slow. Its edges are a little less fine; it flows exactly the same</small></span><input type="checkbox" id="setFastLiq"><i class="sw"></i></label>
     <label class="srow"><span class="si"></span><span class="st"><b>Low-end mode</b><small>For a slow phone or computer: a softer picture, far fewer sparks and flames, thinner fireworks, and liquid drawn the fast way. Switch it on if the game runs slowly; nothing about how things behave changes</small></span><input type="checkbox" id="setLow"><i class="sw"></i></label>
     <label class="srow"><span class="si">😱</span><span class="st"><b>Reactions</b><small>They shout, gasp, run and duck at what happens, disasters included</small></span><input type="checkbox" id="setReact" checked><i class="sw"></i></label><label class="srow"><span class="si"></span><span class="st"><b>Trauma</b><small>Seeing a dead body shakes them: they tremble, keep away from it, cover their eyes, talk about it and take a while to get over it</small></span><input type="checkbox" id="setTrauma" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si"></span><span class="st"><b>Walk through each other</b><small>A dummy that wants to get past another one goes straight through them. Punches, grabs and throws still land. Off: they bump into each other and get in the way</small></span><input type="checkbox" id="setPass" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👀</span><span class="st"><b>Watch your finger</b><small>Standing dummies turn to face your finger and wave when it comes near. Off: they take no notice of it</small></span><input type="checkbox" id="setWatch" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall: everyone drifts down slowly, always the right way up, and a fall never hurts</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
     <label class="srow"><span class="si">🫠</span><span class="st"><b>Full destruction</b><small>Every body part can be smashed, until the dummy is paste</small></span><input type="checkbox" id="setPaste"><i class="sw"></i></label>
@@ -640,7 +641,7 @@ const CHARS={
   col:{skin:'#b97f55',shirt:'#5b2fa8',pants:'#23243a',shoe:'#e8ecf5'},face:'normal'},   /* (the user asked for a DJ) headphones, and a purple hoodie with an equaliser that moves */
  detective:{name:'Detective',tag:'Investigator',desc:'Works out who killed whom. Walks over to a body, kneels down with his magnifying glass, reads the clues (spikes, burns, bites, bullet holes) and names the killer. Then he phones the Assassin, who deals with that killer. Carries a case file of suspects everywhere: he crosses names off as he goes and circles the killer in red. In a fight: a burning beam of light through the magnifying glass.',scale:1.03,mass:1.05,speed:2.4,jump:10,str:1,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.9,fire:1,shock:1},special:'glass',spName:'Burning glass',spCd:280,
   col:{skin:'#dcaa7c',shirt:'#b9975f',pants:'#4a4038',shoe:'#2a1c14'},face:'normal'},   /* (the user asked for a detective) a fedora and a trench coat; see detectiveLife */
- assassin:{name:'Assassin',tag:'Hired blade',desc:'Works for the Detective. When a killer is named, the Detective phones him: he steps out of a cloud of smoke, draws his knife, hunts that killer down and is gone again. Vanishes and strikes from behind. Leaves everyone else alone.',scale:1.04,mass:1,speed:3.3,jump:12.5,str:1.15,rate:1.4,pose:1.1,poise:1.6,grav:1,bounce:.12,hp:130,tear:3,gib:.4,res:{impact:.7,fire:.4,shock:.6},special:'ambush',spName:'Smoke strike',spCd:220,
+ assassin:{name:'Assassin',tag:'Hired blade',desc:'Works for the Detective. When a killer is named, the Detective phones him: he steps out of a cloud of smoke, draws his knife, hunts that killer down and is gone again. Vanishes and strikes from behind, and his knife is sharp enough to slice parts off. Leaves everyone else alone.',scale:1.04,mass:1,speed:3.3,jump:12.5,str:1.15,rate:1.4,pose:1.1,poise:1.6,grav:1,bounce:.12,hp:130,tear:3,gib:.4,res:{impact:.7,fire:.4,shock:.6},special:'ambush',spName:'Smoke strike',spCd:220,
   col:{skin:'#d3a27a',shirt:'#434a5e',pants:'#363c4d',shoe:'#1b1e27'},face:'ninja'},   /* (the user asked for him; Shade, the ninja, stays as he is) a hood, a red mask and a red sash; see hitThink */
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
@@ -1867,9 +1868,25 @@ function thornThink(b,I){const T=b.thorns,HH=b.thornHeld;if((!T||!T.length)&&!HH
   h.tug=0;b.thornPl=null;b.thornCd=frame+24;
   T.splice(T.indexOf(h),1);b.thornGot++;mark(b,'thorn',b.thornBy||null);if(h.big){damage(b,2.5);bleedFx(b,q.x,q.y,12,Math.cos(q.a),Math.sin(q.a)-.3,5);}b.thornHeld={p:hd,l:h.l,big:h.big,a:q.a+PI,f:b.facing,t:0,seen:frame};b.thornCd=frame+36;damage(b,.6);b.pain=Math.max(0,b.pain-6);bleedFx(b,q.x,q.y,5,Math.cos(q.a),Math.sin(q.a)-.2,3);sfx('pop',.5);
   if(reactOn){const last=!T.length;mutter(b,pick(last&&b.thornGot>1?THORNDONE:THORNOUT),80);b.reactCd=70;}}
+/* ---- getting past each other (the user asked; the setting "Walk through each other") ----
+   Someone on the move with another dummy in the way goes straight through them (b.pass, as helpers already did; b.phz: and no nudging apart meanwhile). Not through whoever it is after or running from, or who is after it,
+   nor through a zombie on the hunt, and never when someone is held, thrown or swinging: punches, bites, grabs and thrown bodies still land. */
+let passOn=true;function setPassOn(v){passOn=v;$('setPass').checked=v;try{localStorage.setItem('flopworksM.pass',v?'1':'0');}catch(e){}}
+function eyeing(a,o){return a.grudge===o||a.soc.partner===o||a.fearOf===o||!!(a.atk&&a.atk.target===o)||!!(a.hit&&a.hit.o===o)||!!(a.cop&&a.cop.o===o);}
+function passBy(b,I){
+  if(Math.abs(I.mv)<.2||b.dead||b===possessed||b.held||b.tumble||b.grip||b.atk||b.pounce>0||b.balance<.6||b.mode==='limp'||b.mode==='dance'||b.jam>0)return;
+  const h=b.pts[HIP],d=I.mv>0?1:-1,bv=Math.max((h.x-h.px)*d,Math.abs(I.mv)*b.C.speed*(I.speedMul||1)*.7);   /* (how fast it would like to go: squeezed in a crowd it hardly moves) */if(hyp(h.x-h.px,h.y-h.py)>9)return;   /* thrown: it hits whoever it hits */
+  const bs=b.sc*b.C.scale,zb=isZombie(b)&&b.cid!=='zed',brawl=b.mode==='fight'&&!b.grudge&&!b.hit;
+  for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.remove||o.held||o.tumble||o.atk||o.pounce>0||(o===possessed&&o.steerT>frame-25))continue;
+    const q=o.pts[HIP],dx=(q.x-h.x)*d;if(dx<-6||dx>15*(bs+o.sc*o.C.scale)+26||Math.abs(q.y-h.y)>95)continue;
+    const ov=(q.x-q.px)*d;if(ov>.7&&ov>bv-.35)continue;   /* going the same way just as fast: nobody is in anybody's way, and they would walk along inside each other */
+    if(hyp(q.x-q.px,q.y-q.py)>7||(brawl&&!o.dead&&!allies(b,o))||eyeing(b,o)||(!o.dead&&eyeing(o,b)))continue;
+    if(!o.dead&&zb!==(isZombie(o)&&o.cid!=='zed')&&!undeadPals(b,o))continue;
+    (b.pass||(b.pass={}))[o.id]=frame+10;(o.pass||(o.pass={}))[b.id]=frame+10;(b.phz||(b.phz={}))[o.id]=frame+10;(o.phz||(o.phz={}))[b.id]=frame+10;}
+}
 function personalSpace(){
   const R=[];for(const b of bodies)if(b.kind==='ragdoll'&&!b.dead&&!b.remove&&!b.held&&b.frozen<=0&&b.balance>.5&&!b.swim&&b.mode!=='limp'&&!(b.sleep>0))R.push(b);
-  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A))continue;
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i],B=R[j];if((A.grip&&A.grip.o===B)||(B.grip&&B.grip.o===A)||(A.phz&&A.phz[B.id]>frame))continue;
     if((A.thornAway>frame||B.thornAway>frame)&&A.cid!=='spike'&&B.cid!=='spike')continue;   /* on its way past, clear of Spike */
     const a=A.pts[HIP],c=B.pts[HIP],dx=c.x-a.x,min=15*(A.sc*A.C.scale+B.sc*B.C.scale)+((A.cid==='spike'&&B.thornWise>frame)||(B.cid==='spike'&&A.thornWise>frame)?20:0);   /* (once pierced, they give Spike more room for a while) */
     if(Math.abs(dx)>=min||Math.abs(c.y-a.y)>70)continue;
@@ -2225,7 +2242,7 @@ function wander(b,I,spd,keep){const A=b.ai,hip=b.pts[HIP];   // keep: a runner. 
   if(--A.tm<=0){A.pause=!keep&&Math.random()<.22;A.tm=A.pause?STOPT:rnd(120,320);if(!A.pause&&Math.random()<(keep?.12:.4))A.dir=-A.dir;}   /* a stop is a proper one: STOPT frames (5 seconds) standing, facing the way it was going (the user asked) */
   const turn=()=>{if(frame<(A.turnT||0)){A.pause=true;A.tm=STOPT;}else A.dir=-A.dir;A.turnT=frame+150;};   // turning round because something is in the way: if it only just turned, it is boxed in, and it stops for those 5 seconds instead of spinning on the spot
   if(hip.x<XL+60)A.dir=1;else if(hip.x>XR-60)A.dir=-1;
-  else if(keep&&!A.pause&&(frame+b.id)%5===0&&frame>(A.dodge||0)){const reach=62*b.sc*b.C.scale,o=nearestRag(b,x=>!x.dead&&!x.remove&&x.balance>.5&&!potOn(x,'invis')&&(x.pts[HIP].x-hip.x)*A.dir>0&&Math.abs(x.pts[HIP].x-hip.x)<reach&&Math.abs(x.pts[HIP].y-hip.y)<50);   /* a runner turns back before it runs into anyone on their feet (it used to push at them until it gave up) */
+  else if(keep&&!passOn&&!A.pause&&(frame+b.id)%5===0&&frame>(A.dodge||0)){const reach=62*b.sc*b.C.scale,o=nearestRag(b,x=>!x.dead&&!x.remove&&x.balance>.5&&!potOn(x,'invis')&&(x.pts[HIP].x-hip.x)*A.dir>0&&Math.abs(x.pts[HIP].x-hip.x)<reach&&Math.abs(x.pts[HIP].y-hip.y)<50);   /* a runner turns back before it runs into anyone on their feet (it used to push at them until it gave up) */
     if(o){turn();A.dodge=frame+45;A.tm=Math.max(A.tm,A.pause?STOPT:90);}}
   if(!A.pause){I.mv=A.dir*spd;b.facing=A.dir;
     if(Math.abs(hip.x-hip.px)<.12&&b.sup){if(++A.stuck>(keep?14:45)){A.stuck=0;if(Math.random()<.5)I.jump=true;else turn();}}else A.stuck=0;}   // (a runner gives up on a blocked path sooner)
@@ -3871,7 +3888,7 @@ function ragThink(b){
   if(aidOn){aidThink(b,I);if(!b.aid&&!b.aidBy&&!b.inv)cprThink(b,I);else b.cpr=null;phoneThink(b);}else{b.aid=null;b.aidBy=null;b.cpr=null;}
   if(b.sadT>0)sadThink(b,I);
   if(b.callT>0)callThink(b,I);if(b.spikeGuilt)spikeWait(b,I);if(b.medic)medicThink(b,I);else if(b.cid==='medic'||b.C.role==='medic')medicLife(b,I);if(b.cid==='chef'&&!b.medic)chefLife(b,I);if(b.cid==='mechanic')mechLife(b,I);if(b.cid==='detective')detectiveLife(b,I);if(b.cid==='dj'){if(curMap==='party'&&b.mode==='dance'&&b!==possessed&&!b.held){const h=b.pts[HIP],w=XR-XL,dx=XL+w*.9-h.x,up=FLOOR-190*Math.min(1,(FLOOR-CEIL)/560);if(h.y<up&&Math.abs(dx)<w*.1)I.mv=Math.abs(dx)>12?Math.sign(dx)*.55:0;}djLife(b);}   /* (at the Party the DJ stays behind the decks) */
- teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);if(b.thorns&&!b.inv&&!b.hitCall&&!b.hit)thornThink(b,I);
+ if(b.cid==='assassin')assassinKnife(b);teamHealThink(b,I);boltZedThink(b,I);emberFrostThink(b,I);if(b.thorns&&!b.inv&&!b.hitCall&&!b.hit)thornThink(b,I);
   if(b.held&&b.mode!=='limp'&&reactOn){                                                          // struggling in someone's grip
     if(b.t%2===0)for(const i of [HL,HR,FL,FR]){const p=P[i];if(!p.pin&&p.att){p.px+=rnd(-1.8,1.8);p.py+=rnd(-1.8,1.8);}}
     if(b.t%170===0)react(b,(grab&&grab.b===b)||(tele&&tele.b===b)?'lifted':'grabbed');}
@@ -3898,7 +3915,7 @@ function ragThink(b){
   if(b.glueT>=frame-3&&!b.held&&b.mode!=='limp'){I.mv*=.05;I.jump=false;}   /* in glue: going nowhere */
   else if(b.honeyT>=frame-3&&!b.held&&b.mode!=='limp'){I.mv*=.4;if(I.jump&&Math.random()<.7)I.jump=false;}else if(b.stuckN>=14&&!b.held&&b.mode!=='limp')I.mv*=.75;   /* wading through honey: slow, and mostly too sticky to jump out of */
   if(b.gluedT>=frame-2&&!b.held&&b!==possessed&&b.mode!=='limp'){I.mv=0;I.jump=false;if(!(frame-b.glueSaid<520)){b.glueSaid=frame;if(b.reactCd<=0){bubble(b,customLine(b,'stuck')||pick(['I am stuck!','My feet!','Ugh. Glue.','Little help?']),95);b.reactCd=100;}}}
-  if((I.mv||I.jump)&&!b.dead&&b!==possessed&&b.mode!=='zombie'&&b.mode!=='possess'&&b.mode!=='limp'&&!(b.burn>0)&&!b.swim)trapGuard(b,I);
+  if((I.mv||I.jump)&&!b.dead&&b!==possessed&&b.mode!=='zombie'&&b.mode!=='possess'&&b.mode!=='limp'&&!(b.burn>0)&&!b.swim)trapGuard(b,I);if(passOn&&I.mv)passBy(b,I);
   if(I.laugh)b.xl=frame;b.xa=I.arms;                                                              // remembered for the face: laughing, waving
   if(b.C.fly&&b.balance>.02){if(b.noFly)b.hov=b.hov>.6?b.hov*.9:0;else flyThink(b,I);}   /* landed: sinks to the ground and walks like anyone else */
   if(b.balance>.02)applyPose(b,I);else{b.planted=false;b.atk=null;b.sup=false;if(b.C.fly){b.hov=0;b.flyDown=true;}}   // out cold: the wings are not holding it up any more
@@ -6116,7 +6133,13 @@ function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=b.gun&&GUNS[b.gun.id]&
   {const cx=clamp(tx,XL+q.r,XR-q.r),cy=clamp(ty,CEIL+q.r,FLOOR-q.r);q.pin=true;q.imp=true;q.x=cx;q.y=cy;q.px=cx;q.py=cy;}                                              /* the victim hangs on the blade */
   o.topT=frame;o.stun=Math.max(o.stun,8);o.balance=Math.min(o.balance,.25);if(!o.dead){mark(o,'weapon',b,b.gun&&GUNS[b.gun.id]?GUNS[b.gun.id].name.toLowerCase():'blade');damage(o,.34);o.bleed+=.0012*o.C.bleedK;provoke(o,b);}
   if(K.t%7===0)bleedFx(o,q.x+dx*o.sticks[SP].w*.5,q.y+dy*o.sticks[SP].w*.5,3,dx,dy,3);}
-function meleeOpts(b){const G=b.gun&&GUNS[b.gun.id];if(!G||!G.melee)return null;const h=gunHand(b);if(!h)return null;return{side:h===b.pts[HR]?1:0,pow:G.pow,label:G.label,reach:G.reach*b.sc,cut:G.cut||0,daze:G.daze||0,weapon:true};}
+const KNIFESHARP=.62;   // (an ordinary knife: .12, a sword: .78)
+function assassinKnife(b){   /* he draws it for a fight and puts it away after; once a fight, so disarming him works. On a job hitStart sees to it */
+  if(b.dead||b.zombie||b===possessed||b.hit)return;
+  if(b.mode==='fight'){if(!b.knifed){b.knifed=true;if(!b.gun){armWith(b,'knife');b.knifeOwn=true;}}}
+  else if(b.knifed){b.knifed=false;if(b.knifeOwn&&b.gun&&b.gun.id==='knife')b.gun=null;b.knifeOwn=false;}}
+function meleeOpts(b){const G=b.gun&&GUNS[b.gun.id];if(!G||!G.melee)return null;const h=gunHand(b);if(!h)return null;const sharp=b.cid==='assassin'&&b.gun.id==='knife';   /* the Assassin's own knife is razor sharp: it takes parts off (the user asked) */
+  return{side:h===b.pts[HR]?1:0,pow:G.pow,label:sharp?'SLICE!':G.label,reach:G.reach*b.sc,cut:sharp?KNIFESHARP:G.cut||0,daze:G.daze||0,weapon:true};}
 function meleeAttack(b,t){const o=meleeOpts(b);if(o&&GUNS[b.gun.id].pierce&&!b.impale&&Math.random()<PIERCEP){o.thrust=true;o.label='PIERCE!';o.pow*=1.1;o.cut=.02;}   /* a thrust: it runs them through (no limbs lopped off this time) */
   if(!o||!startAttack(b,'punch',t,o))return false;const q=GUNS[b.gun.id].quick||1;b.atk.dur=Math.max(7,Math.round(b.atk.dur*q));b.atkCd*=q;return true;}   // a swing of the weapon: heavy ones are slow, a knife is quick
 /* ---- bullet holes (the user asked for them) ----
@@ -7640,7 +7663,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setThinkOn(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setThinkOn(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setPassOn(true);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')==='0')showVit=false; }catch(e){}
@@ -7693,6 +7716,7 @@ function buildUI(){
   $('setRot').onchange=e=>{setRotOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.rot')==='0')rotOn=false;}catch(e){}
   setRotOn(rotOn);
+  $('setPass').onchange=e=>{setPassOn(e.target.checked);e.target.blur();};try{if(localStorage.getItem('flopworksM.pass')==='0')passOn=false;}catch(e){}setPassOn(passOn);
   $('setTrauma').onchange=e=>{setTraumaOn(e.target.checked);e.target.blur();};try{if(localStorage.getItem('flopworksM.trauma')==='0')traumaOn=false;}catch(e){}setTraumaOn(traumaOn);
   $('setAid').onchange=e=>{setAidOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.aid')==='0')aidOn=false;}catch(e){}
@@ -8267,6 +8291,7 @@ const ICO=(()=>{
     custom:U.gear
   };
   const SI={
+    setPass:g(0,'<g opacity=".5">'+man(8.4,5.4,'M7.2 15.4 V21 M9.6 15.4 V21')+'</g>')+man(14.6,5.4,'M13.4 15.4 V21 M15.8 15.4 V21'),
     setTrauma:c(12,12,8.4,'#c9d2e3')+c(9.2,10.6,1.2,'#1b2238')+c(14.8,10.6,1.2,'#1b2238')+s('M8.8 16.6 Q12 13.8 15.2 16.6','#1b2238',1.4)+e(8.6,14,1,1.8,'#5ad1ff'),
     setVit:r(3.8,12,3.8,8.4,GR,1)+r(10.1,7,3.8,13.4,BL,1)+r(16.4,3.4,3.8,17,RD,1),
     setFig:M.stand,setGore:drop(RD,'#ff9a9d'),
