@@ -1687,6 +1687,25 @@ function pairCollide(A,B){const rr=A.kind==='ragdoll'&&B.kind==='ragdoll',AP=A.p
       p.bump=a.bump=c.bump=true;if(!softBump(A,B))p.hb=a.hb=c.hb=true;touch(A,B);}
   }
 }
+/* one dummy swung or thrown at another (the user: "the dummy that hit the dummy phased through him"). It can cover 46 px in a step and a body is only about 25 wide, so it was on one side before the step and on the other after it, and the checks of where things ARE saw nothing. This follows each part of A along its way through the step (from px,py to x,y, measured against the way B's bones moved) and, where it met one, holds it on the side it came from; both get pushed, so the one that is hit is knocked away. Only for pairs of which one is fast (b.quick), in every round of the solver, as the hand drags the rest of the body along in those rounds */
+const QUICK=9;
+function sweepCollide(A,B){const za=A.zombie,zb=B.zombie,BS=B.sticks;
+  for(let ip=0;ip<A.pts.length;ip++){const p=A.pts[ip],pa=ip===HL||ip===HR;if(p.gone||(za&&ip>=EL&&ip<=HR))continue;
+    const lx=Math.min(p.x,p.px)-p.r,hx=Math.max(p.x,p.px)+p.r,ly=Math.min(p.y,p.py)-p.r,hy=Math.max(p.y,p.py)+p.r;if(lx>B.wx1||hx<B.wx0||ly>B.wy1||hy<B.wy0)continue;
+    for(let is=0;is<BS.length;is++){const s=BS[is];if(s.cut||s.kind!=='bone'||((pa||zb)&&is>=UAL&&is<=FAR))continue;const a=s.p,c=s.q,R=p.r+s.w*.5;
+      const w=s.w*.5;if((lx-w>a.x&&lx-w>c.x&&lx-w>a.px&&lx-w>c.px)||(hx+w<a.x&&hx+w<c.x&&hx+w<a.px&&hx+w<c.px)||(ly-w>a.y&&ly-w>c.y&&ly-w>a.py&&ly-w>c.py)||(hy+w<a.y&&hy+w<c.y&&hy+w<a.py&&hy+w<c.py))continue;
+      const dvx=(p.x-p.px)-((a.x-a.px)+(c.x-c.px))*.5,dvy=(p.y-p.py)-((a.y-a.py)+(c.y-c.py))*.5,v=Math.sqrt(dvx*dvx+dvy*dvy);if(v<QUICK*.7)continue;
+      const n=Math.min(12,Math.ceil(v/(R*.45)));let nx=0,ny=0,u=0,keep=0,hit=false;
+      for(let k=0;k<=n;k++){const q=k/n,ax=a.px+(a.x-a.px)*q,ay=a.py+(a.y-a.py)*q,ex=c.px+(c.x-c.px)*q-ax,ey=c.py+(c.y-c.py)*q-ay,x=p.px+(p.x-p.px)*q,y=p.py+(p.y-p.py)*q;let w=((x-ax)*ex+(y-ay)*ey)/(ex*ex+ey*ey||1e-6);w=w<0?0:w>1?1:w;
+        const dx=x-(ax+ex*w),dy=y-(ay+ey*w),d=Math.sqrt(dx*dx+dy*dy);
+        if(k===0){if(d<R*.35)break;nx=dx/d;ny=dy/d;u=w;keep=Math.min(R,d);if(d<R){hit=true;break;}continue;}   /* already deep in each other: that is left to the slow easing apart */
+        if(d<R){hit=true;break;}nx=dx/d;ny=dy/d;u=w;keep=R;}
+      if(!hit)continue;
+      const sep=(p.x-(a.x+(c.x-a.x)*u))*nx+(p.y-(a.y+(c.y-a.y)*u))*ny;if(sep>=keep)continue;                 // it ends the step on the side it came from
+      const wp=p.pin?0:p.im,wa=a.pin?0:a.im,wc=c.pin?0:c.im,z=1-u,den=wp+z*z*wa+u*u*wc;if(!den)continue;const lam=(keep-sep)/den;
+      p.x+=nx*lam*wp;p.y+=ny*lam*wp;a.x-=nx*lam*z*wa;a.y-=ny*lam*z*wa;c.x-=nx*lam*u*wc;c.y-=ny*lam*u*wc;
+      p.bump=a.bump=c.bump=true;if(!softBump(A,B))p.hb=a.hb=c.hb=true;touch(A,B);}}
+}
 function pointCollide(A,B){const rr=A.kind==='ragdoll'&&B.kind==='ragdoll',za=rr&&A.zombie,zb=rr&&B.zombie;
   for(let ip=0;ip<A.pts.length;ip++){const p=A.pts[ip],pa=rr&&(ip===HL||ip===HR);if(za&&ip>=EL&&ip<=HR)continue;
     if(p.x+p.r<B.minx||p.x-p.r>B.maxx||p.y+p.r<B.miny||p.y-p.r>B.maxy)continue;
@@ -1697,7 +1716,8 @@ let dx=p.x-q.x,dy=p.y-q.y;const R=p.r+q.r,d2=dx*dx+dy*dy;if(d2>=R*R)continue;
       p.x+=dx*lam*wp;p.y+=dy*lam*wp;q.x-=dx*lam*wq;q.y-=dy*lam*wq;p.bump=q.bump=true;if(!softBump(A,B))p.hb=q.hb=true;touch(A,B);}
   }
 }
-function computeAABB(b){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of b.pts){const r=p.r+12;if(p.x-r<x0)x0=p.x-r;if(p.x+r>x1)x1=p.x+r;if(p.y-r<y0)y0=p.y-r;if(p.y+r>y1)y1=p.y+r;}b.minx=x0;b.maxx=x1;b.miny=y0;b.maxy=y1;}
+function computeAABB(b){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of b.pts){const r=p.r+12;if(p.x-r<x0)x0=p.x-r;if(p.x+r>x1)x1=p.x+r;if(p.y-r<y0)y0=p.y-r;if(p.y+r>y1)y1=p.y+r;}b.minx=x0;b.maxx=x1;b.miny=y0;b.maxy=y1;b.quick=false;if(b.kind==='ragdoll')for(const p of b.pts)if(!p.gone&&Math.abs(p.x-p.px)+Math.abs(p.y-p.py)>QUICK){b.quick=true;break;}
+  if(b.kind==='ragdoll'){const m=b.quick?34:10;let a=x0,c=x1,d=y0,e=y1;for(const p of b.pts){if(p.gone)continue;const r=p.r+12;if(p.px-r<a)a=p.px-r;if(p.px+r>c)c=p.px+r;if(p.py-r<d)d=p.py-r;if(p.py+r>e)e=p.py+r;}b.wx0=a-m;b.wx1=c+m;b.wy0=d-m;b.wy1=e+m;}}   /* the room its whole way through this step takes up (sweepCollide) */
 /* ---- a solid head painting (a custom with Collision on in the painter) ----
    paintHull: the painting cut into a 12 by 12 grid; every square that is mostly painted and lies outside the head becomes a circle [x, y, radius], in
    head radii from the middle of the head. solidPaints, each step: those circles, placed round the head as it is now (turned with it, mirrored when it
@@ -1797,6 +1817,7 @@ function collideBodies(){
         if(t>=frame-1&&A.kind==='ragdoll'&&B.kind==='ragdoll'){const a=A.pts[HIP],c=B.pts[HIP];                 /* still overlapping when the slip-past ends: keep them passable until they are apart, or snapping back to solid would throw and hurt them */
           if(Math.abs(a.x-c.x)<14*(A.sc*A.C.scale+B.sc*B.C.scale)&&Math.abs(a.y-c.y)<90){A.pass[B.id]=frame+2;(B.pass||(B.pass={}))[A.id]=frame+2;sepPush(A,B);continue;}}}
       if((A.kind==='bone'&&A.owner&&!A.snack&&B.kind==='ragdoll'&&sameTeam(A.owner,B))||(B.kind==='bone'&&B.owner&&!B.snack&&A.kind==='ragdoll'&&sameTeam(B.owner,A)))continue;   /* (a broccoli for a teammate does land on them) */
+      if((A.quick||B.quick)&&A.kind==='ragdoll'&&B.kind==='ragdoll'&&A.wx0<B.wx1&&B.wx0<A.wx1&&A.wy0<B.wy1&&B.wy0<A.wy1){sweepCollide(A,B);sweepCollide(B,A);}
       if(A.maxx<B.minx||B.maxx<A.minx||A.maxy<B.miny||B.maxy<A.miny)continue;
       pairCollide(A,B);pairCollide(B,A);pointCollide(A,B);}}
 }
