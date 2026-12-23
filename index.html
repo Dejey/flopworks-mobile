@@ -569,6 +569,7 @@ function sfx(type,vol=1){
       case 'thud':osc('sine',110,40,.12,.7);noise(.05,.3,700);break;
       case 'boom':osc('sine',95,28,.6,1.6);noise(.55,1.6,900);break;
       case 'zap':osc('sawtooth',1400,90,.28,.5);osc('square',220,60,.25,.35);noise(.2,.6,3500,2);break;
+      case 'gulp':osc('sine',190,420,.09,.7);osc('sine',120,70,.12,.5);break;
       case 'pop':osc('sine',700,180,.08,.9);noise(.04,.5,4000);break;
       case 'whoosh':noise(.16,.5,900,1.2);break;
       case 'freeze':osc('sine',900,2400,.3,.4);noise(.25,.3,6000,3);break;
@@ -2790,7 +2791,7 @@ const THINK={
   ember:['Do not touch the curtains.','I only wanted a cold drink. Once.','Everybody looks so… flammable.','Rain clouds. Not today.'],
   spike:['I just want one hug.','Nobody ever sits next to me.','I should bloom this year.','Please do not lean on me.','I am soft on the inside.'],
   boo:['I went through all that for a wall.','Do I still pay rent if I am a ghost?','Sheets are itchy.','Booo… no, more feeling. BOOO.','I miss sandwiches.'],
-  medic:['Broccoli time soon.','Somebody is slouching. I can feel it.','Did I pack enough bandages?','Everyone looks a bit pale.','Eight glasses of water. I am on six.'],
+  medic:['Broccoli time soon.','Somebody is slouching. I can feel it.','Did I pack enough bandages?','Everyone looks a bit pale.'],
   chef:['Needs more salt. Everything does.','What goes well with acid? Nothing.','Tonight: soup. Tomorrow: soup.','Somebody here has not eaten. I know it.'],
   mechanic:['That squeak. Where is that squeak?','Did I tighten Bolt\'s left knee?','I had one bolt left over. Oh no.','I could build that better.'],
   dj:['Boots and cats and boots and cats.','That footstep was in B flat.','What if the drop… never drops?','Untz untz untz.'],
@@ -2838,7 +2839,7 @@ function thoughtFor(b){const T=THINK,L=[],h=b.pts[HIP],own=b.C.lines&&b.C.lines.
   if(b.mode==='fight'||b.grudge)return pick(b.grudge&&b.grudge.C?T.fight.concat(V(T.fightV,b.grudge)):T.fight);
   if(b.sadT>0&&b.sadFor&&b.sadFor.C)return pick(T.sad.concat(V(T.sadV,b.sadFor)));if((b.trauma||0)>.45)return pick(T.shaken);
   const add=(a,w)=>{if(a&&a.length)L.push([a,w]);};
-  if(own)add(V(own,null),7);else{const q=!b.C.custom&&T.me[b.cid];if(q)add(q,4);else if(mean)add(T.mean,3);if(!q||!mean)add(T.any,2.5);}
+  if(own)add(V(own,null),7);else{const q=!b.C.custom&&T.me[b.cid];if(q)add(q,4);if(b.cid==='medic'){const n=waterOf(b);add(n<=3?['Only '+NUMW[n]+(n===1?' glass':' glasses')+' of water today. Not good.']:['Eight glasses of water a day. I am on '+NUMW[n]+'.'],1);}else if(mean)add(T.mean,3);if(!q||!mean)add(T.any,2.5);}
   if(b.thorns&&b.thorns.length)add(T.thorn,8);if(b.hp<b.maxHp*.35)add(T.low,9);else if(b.hurtShow>0)add(T.hurt,6);else if(eyeSore(b))add(T.bruise,3);
   if(b.mode==='dance')add(T.dance,4);if(b.mode==='run')add(T.run,4);if(b.fat>=2)add(T.fat,3);if(b.wet>.4&&b.cid!=='jelly')add(T.wet,2);
   if(T.map[curMap])add(T.map[curMap],1.2);
@@ -3389,7 +3390,7 @@ function effectsOf(b){
   if(b.burn<=0&&P.some(p=>p.smolder>0))e.push(['Smoldering','#b0b6c4']);if(P.some(p=>p.burnt>.5))e.push(['Charred','#8a8078']);if(b.toxSum>.15)e.push(['Acid in body '+Math.round(Math.min(1,b.toxSum/5)*100)+'%','#b6ff5a']);
   if(b.lh&&!b.dead){const l=b.lh;if(l[2]>.2||l[3]>.2)e.push([l[2]>.2&&l[3]>.2?'Hurt legs':'Limping','#ffb37a']);if(l[0]>.2||l[1]>.2)e.push([l[0]>.2&&l[1]>.2?'Hurt arms':'Hurt arm','#ffb37a']);}
   if(goreOn){if(P.some(p=>p.bruise>.35))e.push(isSkel(b)?['Cracked bones','#d9d2bb']:['Bruised','#b58ad6']);if(b.C.fluidCol&&!isSkel(b)&&P.some(p=>p.gore>.35))e.push(['Bloody','#ff6a6a']);}
-  if(b.thornShow>=frame&&!b.dead)e.push(['Pulling out a thorn','#c9e58a']);if(b.djShow>=frame&&!b.dead)e.push(['Dropping the beat','#c58cff']);if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
+  if(b.thornShow>=frame&&!b.dead)e.push(['Pulling out a thorn','#c9e58a']);if(b.djShow>=frame&&!b.dead)e.push(['Dropping the beat','#c58cff']);if(b.chefShow>=frame-2&&!b.dead)e.push([b.chef&&b.chef.o?'Serving food':'Tasting the food','#ffcf7a']);if(b.cid==='medic'&&!b.C.custom&&!b.dead&&!b.zombie&&b.water!==undefined)e.push([(b.waterShow>=frame-2?'Drinking water: ':'Water: ')+b.water+' of 8 glasses',b.water<=3?'#ffb347':'#7cc4f5']);if(b.brocShow>=frame-2&&!b.dead)e.push([b.broc&&b.broc.o?'Offering broccoli':'Eating broccoli','#9be56a']);if(b.shield>0)e.push(['Infinity: untouchable','#b9a8ff']);else if(infOn(b))e.push(['Infinity','#b9a8ff']);if(b.infHoldT>=frame-2&&!b.dead)e.push(['Caught in Infinity','#b9a8ff']);if(b.stillT>=frame&&!b.dead){e.push(['Stilled: techniques sealed','#9fe8ff']);e.push(['Knowledge +'+knowFmt(b.know||0),'#dff8ff']);}if(b.clash&&b.clash.life>0&&!b.dead)e.push(['Domain clash','#e9d8ff']);if(b.fat>0)e.push([FATNAME[b.fat]+(b.burn>0?' · burning off':''),'#ffb347']);if(b.rubberT>0)e.push(['Bouncy','#ffb347']);if(b.dizzy>0)e.push(['Dizzy','#ffd24a']);if(b.light)e.push(['Featherweight','#d9f4ff']);if(b.jam>0)e.push(['Partying','#ff8ac4']);if(b.fame>=1)e.push([(b.fame>=10000?'Famous · ':'')+fameTxt(b.fame)+' followers','#ff8ac4']);if(b.filmShow>=frame-2&&!b.dead)e.push(['Filming','#ffb3d1']);if(b.callT>0&&!b.dead)e.push(['Calling an ambulance','#ffd9a8']);if(b.medic&&!b.dead)e.push([b.medic.state==='work'?'Reviving':b.medic.state==='back'?'Heading back':'On a call','#bfe6ff']);if(b.rot>0)e.push(['Rotting '+Math.round(b.rot*100)+'%','#a6cf5a']);if(b.sadT>0&&!b.dead)e.push(['Grieving','#9fc0ff']);
   if(b.aidBy&&b.aidT>=frame-3&&b.aidBy.aidShow>=frame-3)e.push([glueOn(b)?'Being glued':'Being bandaged','#fff1c9']);if(b.pts.some(p=>p.band>.05&&p.att&&p.fire>0))e.push([b.pts.some(p=>p.band>.05&&p.glue)?'Glue on fire':'Bandage on fire','#ffb070']);else if(b.pts.some(p=>p.band>.05&&p.att))e.push([b.pts.some(p=>p.band>.05&&p.att&&!p.glue)?'Bandaged':'Glued','#f1e9d2']);if(b.tumble)e.push(['Tumbling','#cfd8f5']);
   if(b.deflate>0)e.push(['Deflating','#ffd9ec']);if(gravMode===2)e.push(['Weightless','#cfd8f5']);
   return e;
@@ -3412,7 +3413,7 @@ function updateVitals(){
   const b=vitalsTarget();if(!b){el.innerHTML='<h3>Vitals</h3><p>Nobody here yet. Open the characters and tap one.</p>';return;}
   const C=b.C,bar=(lbl,v,col,txt)=>'<div class="vr"><span>'+lbl+'</span><div class="vb"><i style="width:'+clamp(v,0,100).toFixed(0)+'%;background:'+col+'"></i></div><em>'+txt+'</em></div>';
   const hp=b.hp/b.maxHp*100,bl=b.blood,aw=b.awake;
-  let s='<h3>'+C.name+' <small>'+C.tag+' · '+MODES[b.mode].name+' · '+MOODS[moodOf(b)]+(b.team?' · <b style="color:'+TEAMS[b.team].col+'">Team '+TEAMS[b.team].name+'</b>':'')+(b===selected?'':' · grab a ragdoll to inspect')+'</small></h3>';
+  let s='<h3>'+C.name+' <small>'+C.tag+' · '+MODES[b.mode].name+' · '+(b.broc&&b.broc.w&&moodOf(b)==='eat'?'Drinking':MOODS[moodOf(b)])+(b.team?' · <b style="color:'+TEAMS[b.team].col+'">Team '+TEAMS[b.team].name+'</b>':'')+(b===selected?'':' · grab a ragdoll to inspect')+'</small></h3>';
   s+=bar('Health',hp,hp>50?'#5ae07a':hp>25?'#ffd24a':'#ff5a5a',Math.max(0,Math.round(b.hp))+'/'+b.maxHp);
   s+=C.fluid?bar(C.fluid==='Blood'?'Blood':'Blood <u>'+C.fluid.toLowerCase()+'</u>',bl,C.fluid==='Blood'?'#e04848':C.fluid==='Oil'?'#6b7388':C.fluid==='Air'?'#e9f2ff':'#5fd67c',bl.toFixed(0)+'%'):'<div class="vr"><span>Blood</span><div class="vb"></div><em>none</em></div>';
   s+=bar('Pain',b.pain,'#ff8a5a',b.pain.toFixed(0)+'%');
@@ -5201,11 +5202,21 @@ function chefLife(b,I){if(b!==possessed)b.chefHint=false;   // (so the B tip sho
   else{const hd=b.pts[HEAD];I.mv=0;I.jump=false;I.arms='five';I.fx=hd.x+b.facing*7*b.sc;I.fy=hd.y+6*b.sc;I.fmv=5;                 // nobody to feed: a taste of his own cooking
     if(++A.t%16===8){part(hd.x+b.facing*6*b.sc,hd.y+6*b.sc,rnd(-1,1),rnd(-.5,1),22,2,'#c9833a',{g:.2});sfx('bite',.25);}
     if(A.t>=80){b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.1);b.fedT=frame;b.chef=null;}}}
+/* The Medic counts his glasses of water, eight a day (the user: "if medics on low glasses of water make him drinki some"). One wears off about every 25 seconds; at three or fewer he takes out a glass and drinks, one after the other, until he is back on six. b.water: how many he is on */
+const NUMW=['zero','one','two','three','four','five','six','seven','eight'];
+function waterOf(b){if(b.water===undefined){b.water=4+(Math.random()*3|0);b.waterT=rnd(1100,1800);}return b.water;}
+function medicWater(b){waterOf(b);if(--b.waterT<=0){b.waterT=rnd(1200,1800);b.water=Math.max(0,b.water-1);}
+  if(b.broc||b.soc.partner||b.reactCd>40&&!b.waterGo)return;if(b.water<=3&&!b.waterGo)b.waterGo=1;if(!b.waterGo||--b.waterGo>0)return;
+  b.broc={w:true,o:null,t:0,walk:0};if(b.water<=3&&!(b.waterSaid>frame)){b.waterSaid=frame+600;mutter(b,pick(['Only {n}. I need water.','Eight glasses a day. I am on {n}. Oh no.','So thirsty. Only on {n}.']).replace('{n}',NUMW[b.water]),110);b.reactCd=100;}}
 function medicLife(b,I){const own=b.cid==='medic';                       // the Medic himself also chats about health and snacks; a custom with the Medic role only treats people
   const calm=(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.tumble&&!b.atk&&!(b.sleep>0)&&b!==possessed&&!b.zombie;
   if(!calm||b.aid||b.cpr||b.aidBy||b.callT>0){b.broc=null;return;}
   if(b.brocCd===undefined){b.brocCd=rnd(900,1500);b.talkCd=rnd(120,360);}
-  const hip=b.pts[HIP];let A=b.broc;
+  const hip=b.pts[HIP];if(own)medicWater(b);let A=b.broc;
+  if(A&&A.w){const hd=b.pts[HEAD],s=b.sc*b.C.scale;I.mv=0;I.jump=false;I.arms='five';I.fx=hd.x+b.facing*8*s;I.fy=hd.y+5*s;I.fmv=5;b.waterShow=frame;A.t++;   /* a glass of water: up to the mouth, and down it goes */
+    if(A.t>=26&&A.t<=86&&A.t%15===11)sfx('gulp',.6);
+    if(A.t>=100){b.broc=null;b.water=Math.min(8,b.water+1);b.waterT=rnd(1200,1800);b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.03);b.waterGo=b.water<6?16:0;if(!b.waterGo){mutter(b,pick(['Ahh. That is {n}.','Back on {n}. Much better.','{n} glasses. Refreshing.']).replace('{n}',NUMW[b.water]).replace(/^./,c=>c.toUpperCase()),100);b.reactCd=100;}}
+    return;}
   if(!A){
     if(own&&--b.talkCd<=0){b.talkCd=rnd(420,760);if(b.reactCd<=0&&!b.soc.partner&&!b.bubble){bubble(b,pick(HEALTHSAY),105);b.reactCd=110;}}
     let urgent=false;if(--b.brocCd>0){if(b.brocUrg>frame||(b.t+b.id*5)%30)return;urgent=true;}else b.brocCd=rnd(1800,3000);   /* between rounds it still looks out for anyone under half health: they are treated at once (someone nearly dead used to be left waiting up to 50 seconds, which looked like the medic refusing to help) */
@@ -6765,6 +6776,10 @@ function drawRag(g,b){
     g.fillStyle='#f4f6fb';g.beginPath();g.ellipse(0,0,7*u,2*u,0,0,6.3);g.fill();g.fillStyle='#c9833a';g.beginPath();g.ellipse(0,-.8*u,4.6*u,3*u,0,PI,2*PI);g.fill();
     g.fillStyle='#e8a23c';g.beginPath();g.arc(-1.4*u,-2.6*u,1.2*u,0,6.3);g.fill();g.beginPath();g.arc(1.6*u,-2.2*u,1*u,0,6.3);g.fill();g.fillStyle='#4fae5a';g.beginPath();g.arc(.2*u,-3.4*u,.8*u,0,6.3);g.fill();
     if((frame>>3)%2===0){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1*u;g.lineCap='round';g.beginPath();g.moveTo(-1*u,-4.6*u);g.quadraticCurveTo(1*u,-6.6*u,-.5*u,-8.6*u);g.stroke();}g.restore();}
+  if(b.waterShow>=frame-2&&!b.dead&&b.broc&&b.broc.w){const h=P[b.facing>0?HR:HL],u=b.sc*b.C.scale*1.15,T=b.broc.t,lv=1-clamp((T-26)/62,0,1),tip=clamp((T-14)/14,0,1)*clamp((100-T)/10,0,1);g.save();g.translate(h.rx+b.facing*1.5*u,h.ry-2*u);g.rotate(-b.facing*(.15+tip*(.35+.55*(1-lv))));   /* the glass of water, tipped further as it empties */
+    g.fillStyle='rgba(214,232,250,.5)';g.beginPath();g.moveTo(-4.4*u,-7*u);g.lineTo(4.4*u,-7*u);g.lineTo(3.3*u,5*u);g.lineTo(-3.3*u,5*u);g.closePath();g.fill();
+    if(lv>.02){const y=5-10*lv,w=3.3+1.1*(5-y)/12;g.fillStyle='#4aa8f0';g.beginPath();g.moveTo(-w*u,y*u);g.lineTo(w*u,y*u);g.lineTo(3.3*u,5*u);g.lineTo(-3.3*u,5*u);g.closePath();g.fill();}
+    g.strokeStyle='#dcebfa';g.lineWidth=1.1*u;g.lineJoin='round';g.beginPath();g.moveTo(-4.4*u,-7*u);g.lineTo(-3.3*u,5*u);g.lineTo(3.3*u,5*u);g.lineTo(4.4*u,-7*u);g.stroke();g.restore();}
   if(b.brocShow>=frame-2&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*2*u,h.ry-3*u);g.strokeStyle='#b7d98a';g.lineWidth=3*u;g.lineCap='round';g.beginPath();g.moveTo(0,4*u);g.lineTo(0,-3*u);g.stroke();
     g.fillStyle='#2f9a48';for(const [bx,by,br] of [[-3.6,-6,4],[3.6,-6,4],[0,-9.5,4.6]]){g.beginPath();g.arc(bx*u,by*u,br*u,0,6.3);g.fill();}g.fillStyle='#4fbf63';g.beginPath();g.arc(-1*u,-9.5*u,2*u,0,6.3);g.fill();g.restore();}
   if((b.filmShow>=frame-2||b.phoneShow>=frame-2)&&!b.dead){const h=P[b.facing>0?HR:HL],u=b.sc;g.save();g.translate(h.rx+b.facing*2*u,h.ry-5*u);g.fillStyle='#15171c';rr(g,-4.2*u,-7.5*u,8.4*u,15*u,1.6*u);g.fill();g.fillStyle='#8fd0ff';g.fillRect(-3.1*u,-5.8*u,6.2*u,10.6*u);if(b.filmShow>=frame-2&&((frame>>4)&1)){g.fillStyle='#ff3b3b';g.beginPath();g.arc(0,-10.5*u,2*u,0,6.3);g.fill();}g.restore();}
