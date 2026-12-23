@@ -1515,8 +1515,8 @@ function hitCallStep(b,I){const C=b.hitCall,o=C.o,hd=b.pts[HEAD],k=o.C.name,fill
   else if(T===212)detSay(b,fill(HITNAME),80);
   else if(T===292){bubble(a,fill(HITGO),90);a.reactCd=Math.max(a.reactCd,120);}
   else if(T>=350){b.hitCall=null;a.hitWait=0;hitStart(a,o,b);}}
-function hitStart(b,o,by){if(b.soc.partner)endChat(b);const m=b.mode==='fight'?b.calmMode||'stand':b.mode;setMode(b,'fight');b.calmMode=null;b.hit={o,t:0,far:0,by,mode:m,own:!!b.gun};b.fearOf=null;b.react=null;if(!b.gun){armWith(b,'knife');sfx('click',.6);}b.spCd=30;}
-function hitEnd(b,done){const H=b.hit,o=H.o;b.hit=null;if(!H.own)b.gun=null;if(!b.zombie&&b!==possessed)setMode(b,H.mode);b.grudge=null;b.atk=null;
+function hitStart(b,o,by){if(b.soc.partner)endChat(b);const m=b.mode==='fight'?b.calmMode||'stand':b.mode;setMode(b,'fight');b.calmMode=null;b.hit={o,t:0,far:0,by,mode:m,own:!!b.gun};b.fearOf=null;b.react=null;knifeDraw(b);b.spCd=30;}
+function hitEnd(b,done){const H=b.hit,o=H.o;b.hit=null;if(!H.own)knifeAway(b);if(!b.zombie&&b!==possessed)setMode(b,H.mode);b.grudge=null;b.atk=null;
   if(done){o.solved=true;o.hitDone=true;bubble(b,pick(HITDONE).split('{k}').join(o.C.name),110);b.reactCd=Math.max(b.reactCd,130);const d=H.by;if(d&&!d.dead&&!d.remove&&!d.zombie&&d!==possessed&&!d.inv)d.sayLater={t:125,line:pick(HITAFTER),force:true};}
   if(b.hired)b.leaveT=frame+(done?150:60);}
 /* ---- an enemy on fire (the user asked): whoever is fighting them keeps off, since a punch, or just standing close, sets him alight too. He backs away, guard up, waits for the fire to go out and then carries on.
@@ -2247,11 +2247,15 @@ function wander(b,I,spd,keep){const A=b.ai,hip=b.pts[HIP];   // keep: a runner. 
   if(!A.pause){I.mv=A.dir*spd;b.facing=A.dir;
     if(Math.abs(hip.x-hip.px)<.12&&b.sup){if(++A.stuck>(keep?14:45)){A.stuck=0;if(Math.random()<.5)I.jump=true;else turn();}}else A.stuck=0;}   // (a runner gives up on a blocked path sooner)
 }
+/* the four limbs: left arm, right arm, left leg, right leg. Is it all there, down to the hand or foot? */
+function limbOn(b,i){const L=LHA[i],p=b.pts[L[1]];return !p.gone&&p.att&&!b.sticks[L[2]].cut&&!b.sticks[L[3]].cut;}
 function startAttack(b,type,t,o){
-  if(b.atk||b.balance<.5)return false;const ft=b.fat||0;const lh=b.lh||[0,0,0,0];if(type==='kick'&&(ft>=3||Math.min(lh[2],lh[3])>.6&&!(o&&o.label)))type='punch';const lk=type==='kick'?2:0;let sd=(b.atkN++)&1;if(lh[lk+sd]-lh[lk+1-sd]>.25)sd=1-sd;   /* (with the good arm or leg, if one of them is bad; two bad legs do not kick) */                 // the belly is in the way of a kick
+  if(b.atk||b.balance<.5)return false;const la=limbOn(b,0),ra=limbOn(b,1),ll=limbOn(b,2),rl=limbOn(b,3),legs=!la&&!ra&&(ll||rl);
+  if(legs&&type!=='kick'){type='kick';o={pow:Math.min(1.6,(o&&o.pow)||1),label:pick(['KICK!','BOOT!','WHAM!'])};}   /* no arms left: he fights with his legs (the user asked). Whatever the punch was going to be, it is a kick now */
+  else if(type==='kick'&&!ll&&!rl&&(la||ra)){type='punch';o=o&&{pow:o.pow};}const ft=b.fat||0;const lh=b.lh||[0,0,0,0];if(type==='kick'&&!legs&&(ft>=3||Math.min(lh[2],lh[3])>.6&&!(o&&o.label)))type='punch';const lk=type==='kick'?2:0;let sd=(b.atkN++)&1;if(lh[lk+sd]-lh[lk+1-sd]>.25)sd=1-sd;if(!limbOn(b,lk+sd)&&limbOn(b,lk+1-sd))sd=1-sd;/* never with an arm or leg that is not there */   /* (with the good arm or leg, if one of them is bad; two bad legs do not kick) */                 // the belly is in the way of a kick
   const C=b.C,dur=Math.max(8,Math.round((type==='kick'?18:14)/C.rate*(1+.12*ft)*(1+.4*lh[lk+sd])));
   b.atk=Object.assign({type,side:sd,t:0,dur,target:t||null,done:false,pow:1,dx:b.facing,dy:0,aimed:false},o);
-  b.atkCd=((type==='kick'?42:26)/C.rate+rnd(0,22))*(1+.3*ft);if(ft&&Math.random()<.11*ft)b.atk.whiff=true;sfx('whoosh',.35);return true;
+  b.atkCd=((type==='kick'?legs?32:42:26)/C.rate+rnd(0,22))*(1+.3*ft);if(ft&&Math.random()<.11*ft)b.atk.whiff=true;sfx('whoosh',.35);return true;
 }
 /* ---- telekinesis (a special move) ----
    The dummy lifts someone, or something loose, into the air with its mind, holds it there a moment, and throws it.
@@ -6134,10 +6138,19 @@ function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=b.gun&&GUNS[b.gun.id]&
   o.topT=frame;o.stun=Math.max(o.stun,8);o.balance=Math.min(o.balance,.25);if(!o.dead){mark(o,'weapon',b,b.gun&&GUNS[b.gun.id]?GUNS[b.gun.id].name.toLowerCase():'blade');damage(o,.34);o.bleed+=.0012*o.C.bleedK;provoke(o,b);}
   if(K.t%7===0)bleedFx(o,q.x+dx*o.sticks[SP].w*.5,q.y+dy*o.sticks[SP].w*.5,3,dx,dy,3);}
 const KNIFESHARP=.62;   // (an ordinary knife: .12, a sword: .78)
+/* his knife comes out of the shadows (the user asked, for every Assassin): they rise off the ground by his feet and gather in his hand (b.knifeIn counts down), and out it pops. It goes back into them the same way. */
+const SHADOWS=['#3b2a5c','#57408a','#6d54a8','#2a1e44'],KNIFEIN=26;
+function shadowPuff(x,y,n){for(let i=0;i<n;i++){const a=rnd(0,6.283),v=rnd(.6,2.6);part(x+rnd(-3,3),y+rnd(-3,3),Math.cos(a)*v,Math.sin(a)*v-.3,rnd(16,30),rnd(2.5,5),pick(SHADOWS),{type:2,g:-.02,drag:.92});}}
+function knifeDraw(b){if(!b.gun&&!(b.knifeIn>0)&&gunHand(b))b.knifeIn=KNIFEIN;}
+function knifeAway(b){if(b.gun&&b.gun.id==='knife'){const h=gunHand(b);if(h)shadowPuff(h.x,h.y,10);b.gun=null;}b.knifeIn=0;}
+function knifeStep(b){if(!(b.knifeIn>0))return;const h=gunHand(b);if(b.gun||!h||b.dead||b.zombie||b===possessed||(b.mode!=='fight'&&!b.hit)){b.knifeIn=0;return;}
+  const P=b.pts,fx=(P[FL].x+P[FR].x)/2,fy=Math.max(P[FL].y,P[FR].y);b.knifeIn--;
+  if(b.knifeIn>5)for(let k=0;k<2;k++){const x=fx+rnd(-16,16)*b.sc,n=rnd(11,16);part(x,fy,(h.x-x)/n+h.x-h.px,(h.y-fy)/n+(h.y-h.py)*.5,n,rnd(2.5,4.6),pick(SHADOWS),{type:2,g:0,drag:1});}
+  if(b.knifeIn<=0){armWith(b,'knife');if(!b.hit)b.knifeOwn=true;shadowPuff(h.x,h.y,14);ring(h.x,h.y,17*b.sc,'#a98cff',10,2);sparks(h.x+b.facing*6,h.y-4,5,'#eef1ff',3);say(P[HEAD].x+b.facing*10,P[HEAD].y-32*b.sc,'SHING!','#cbb8ff',14);sfx('snip',.6);}}
 function assassinKnife(b){   /* he draws it for a fight and puts it away after; once a fight, so disarming him works. On a job hitStart sees to it */
-  if(b.dead||b.zombie||b===possessed||b.hit)return;
-  if(b.mode==='fight'){if(!b.knifed){b.knifed=true;if(!b.gun){armWith(b,'knife');b.knifeOwn=true;}}}
-  else if(b.knifed){b.knifed=false;if(b.knifeOwn&&b.gun&&b.gun.id==='knife')b.gun=null;b.knifeOwn=false;}}
+  knifeStep(b);if(b.dead||b.zombie||b===possessed||b.hit)return;
+  if(b.mode==='fight'){if(!b.knifed){b.knifed=true;knifeDraw(b);}}
+  else if(b.knifed){b.knifed=false;if(b.knifeOwn)knifeAway(b);b.knifeOwn=false;}}
 function meleeOpts(b){const G=b.gun&&GUNS[b.gun.id];if(!G||!G.melee)return null;const h=gunHand(b);if(!h)return null;const sharp=b.cid==='assassin'&&b.gun.id==='knife';   /* the Assassin's own knife is razor sharp: it takes parts off (the user asked) */
   return{side:h===b.pts[HR]?1:0,pow:G.pow,label:sharp?'SLICE!':G.label,reach:G.reach*b.sc,cut:sharp?KNIFESHARP:G.cut||0,daze:G.daze||0,weapon:true};}
 function meleeAttack(b,t){const o=meleeOpts(b);if(o&&GUNS[b.gun.id].pierce&&!b.impale&&Math.random()<PIERCEP){o.thrust=true;o.label='PIERCE!';o.pow*=1.1;o.cut=.02;}   /* a thrust: it runs them through (no limbs lopped off this time) */
