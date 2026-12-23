@@ -379,6 +379,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
     <label class="srow"><span class="si">📊</span><span class="st"><b>Vitals panel</b><small>Health, blood, pain, pulse and body parts, top-right</small></span><input type="checkbox" id="setVit" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🧍</span><span class="st"><b>Body figure</b><small>Show the body parts in the vitals panel as a picture of the dummy, with the missing ones marked. Off: a list of the parts</small></span><input type="checkbox" id="setFig" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🩸</span><span class="st"><b>Blood and bruises</b><small>Blood spray, stains, wounds and bruising</small></span><input type="checkbox" id="setGore" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si">🟢</span><span class="st"><b>Green marks stay</b><small>A healed bruise leaves a green mark for good. Off: the green fades away within about half a minute</small></span><input type="checkbox" id="setGreen" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🦴</span><span class="st"><b>Brutal wounds</b><small>Where a part is torn or cut off you see bone, torn nerves and veins hanging out, an open socket; a neck shows the spine, an open chest the ribs, a sliced head skull and brain. Needs Blood and bruises</small></span><input type="checkbox" id="setBrutal" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🎬</span><span class="st"><b>Move cinematics</b><small>A short cut-scene when someone opens a Malevolent Shrine: the game holds still for a moment while it plays</small></span><input type="checkbox" id="setCine" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🔊</span><span class="st"><b>Sound</b><small>Hits, splashes, explosions and the rest</small></span><input type="checkbox" id="setSound" checked><i class="sw"></i></label>
@@ -868,6 +869,8 @@ function boltPath(x1,y1,x2,y2){const d=hyp(x2-x1,y2-y1),n=Math.max(3,(d/22)|0),p
 let goreOn=true,stains=[],splats=[];
 const BRUISE={bolt:'rgba(32,37,48,',bones:'rgba(92,80,58,',jelly:'rgba(28,105,58,',frost:'rgba(110,145,190,',spike:'rgba(24,74,38,',boo:'rgba(120,125,180,',ember:'rgba(120,30,20,'};
 let brutalOn=true,watchOn=true;
+let greenOn=true;   /* healed bruises leave their green mark for good (the user asked, and then for a switch to have it fade away) */
+function setGreen(v){greenOn=v;$('setGreen').checked=v;try{localStorage.setItem('flopworksM.green',v?'1':'0');}catch(e){}}
 function setBrutal(v){brutalOn=v;$('setBrutal').checked=v;try{localStorage.setItem('flopworksM.brutal',v?'1':'0');}catch(e){}}
 function setWatch(v){watchOn=v;$('setWatch').checked=v;try{localStorage.setItem('flopworksM.watch',v?'1':'0');}catch(e){}}
 function setGore(v){goreOn=v;$('setGore').checked=v;if(!v){stains=[];splats=[];splatBakeClear();}try{localStorage.setItem('flopworksM.gore',v?'1':'0');}catch(e){}}
@@ -3189,7 +3192,7 @@ function vitals(b){
   if(b.bleed>0&&b.blood>0&&C.fluid){b.blood=Math.max(0,b.blood-b.bleed);b.bleed*=.9996;
     if(b.bleed>.01&&b.t%5===0){const cuts=[];for(let i=UAL;i<=SHR;i++)if(b.sticks[i].cut)cuts.push(b.sticks[i]);
       if(cuts.length){const s=pick(cuts),q=s.p.att?s.p:s.q;if(canBleed(b))bleedFx(b,q.x,q.y,1,0,1,1);else if(C.fluid==='Air')part(q.x,q.y,rnd(-.6,.6),rnd(-.5,1),rnd(20,36),rnd(1.6,2.6),C.fluidCol,{g:-.05});}}}
-  for(const p of P){if(p.bruise>0){p.bruise=p.bruise<.02?0:p.bruise*.9998;if(!b.dead){p.brA=(p.brA||0)+1;if(p.brA>=BRGREEN&&!BRUISE[b.cid])p.brG=Math.max(p.brG||0,Math.min(1,Math.max(.12,p.bruise*1.4)));}}else p.brA=0;if(p.gore>0)p.gore=p.gore<.02?0:p.gore*(b.wet>60?.985:.9996);}
+  for(const p of P){if(p.bruise>0){p.bruise=p.bruise<.02?0:p.bruise*.9998;if(!b.dead){p.brA=(p.brA||0)+1;if(p.brA>=BRGREEN&&!BRUISE[b.cid]){if(greenOn)p.brG=Math.max(p.brG||0,Math.min(1,Math.max(.12,p.bruise*1.4)));else p.bruise*=.998;}}}else p.brA=0;if(p.brG>0&&!greenOn)p.brG=p.brG<.04?0:p.brG*.998;if(p.gore>0)p.gore=p.gore<.02?0:p.gore*(b.wet>60?.985:.9996);}
   if(b.dead){b.pain=Math.max(0,b.pain-1);b.awake+=(0-b.awake)*.1;b.pulse+=(0-b.pulse)*.08;b.out=false;
     if(b.frozen>0)b.cold=Math.min(100,b.cold+2.5);else if(b.burn>0)b.cold=Math.max(0,b.cold-1.2);else b.cold+=(35-b.cold)*.004;return;}
   if(b.blood<=0&&C.fluid&&!b.zombie){kill(b);return;}   /* (no BLED OUT text over it any more: the user asked) */
@@ -7175,7 +7178,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')==='0')showVit=false; }catch(e){}
@@ -7192,6 +7195,7 @@ function buildUI(){
   $('setGore').onchange=e=>{setGore(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.gore')==='0')goreOn=false;}catch(e){}
   setGore(goreOn);
+  $('setGreen').onchange=e=>{setGreen(e.target.checked);e.target.blur();};try{if(localStorage.getItem('flopworksM.green')==='0')greenOn=false;}catch(e){}setGreen(greenOn);
   $('setBrutal').onchange=e=>{setBrutal(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.brutal')==='0')brutalOn=false;}catch(e){}
   setBrutal(brutalOn);
@@ -7802,6 +7806,7 @@ const ICO=(()=>{
     setTrauma:c(12,12,8.4,'#c9d2e3')+c(9.2,10.6,1.2,'#1b2238')+c(14.8,10.6,1.2,'#1b2238')+s('M8.8 16.6 Q12 13.8 15.2 16.6','#1b2238',1.4)+e(8.6,14,1,1.8,'#5ad1ff'),
     setVit:r(3.8,12,3.8,8.4,GR,1)+r(10.1,7,3.8,13.4,BL,1)+r(16.4,3.4,3.8,17,RD,1),
     setFig:M.stand,setGore:drop(RD,'#ff9a9d'),
+    setGreen:c(12,12,9,'#4f9a46')+c(9.4,9.6,2.6,'#7cc46a')+c(15.2,14.4,1.7,'#35702f'),
     setBrutal:s('M7.2 16.8 L16.8 7.2',WH,3.2)+c(5.4,15.8,2.3,WH)+c(8.2,18.6,2.3,WH)+c(15.8,5.4,2.3,WH)+c(18.6,8.2,2.3,WH),
     setCine:r(3.4,9.2,17.2,11.4,DK,1.6)+p('M3.4 5 L20.4 2.8 L20.8 6.2 L3.8 8.6Z',WH)+s('M7 4.6 L8.4 8 M11.4 4 L12.8 7.4 M15.8 3.4 L17.2 6.8',BK,1.5),
     setSound:U.sound,
