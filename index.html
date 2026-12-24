@@ -1914,7 +1914,7 @@ function featherUp(b,d,m){const P=b.pts,hip=P[HIP],nk=P[NECK];if(!nk.att||nk.gon
   for(const p of P){if(!p.att||p.gone)continue;p.px+=w*(p.y-cy);p.py-=w*(p.x-cx);}
   const hd=P[HEAD],pull=.3*d;if(hd.att&&!hd.gone){hd.py+=pull;let n=0,fm=0;for(const i of [FL,FR])if(P[i].att&&!P[i].gone){n++;fm+=P[i].m;}if(n)for(const i of [FL,FR])if(P[i].att&&!P[i].gone)P[i].py-=pull*hd.m/fm;}}
 function integrate(){
-  for(const b of bodies){const g=gravity*b.grav,damp=b.calm>0?.55:AIR;if(!realFall&&b.kind==='ragdoll')featherAir(b);
+  for(const b of bodies){const g=gravity*(grab&&grab.b===b&&b.kind==='ragdoll'&&b.C.grav>0?b.grav/b.C.grav:b.grav)/* (in your hand everybody weighs what Bob does, so they all come along the same: the user asked) */,damp=b.calm>0?.55:AIR;if(!realFall&&b.kind==='ragdoll')featherAir(b);
     for(const p of b.pts){p.rs=hyp(p.x-p.lx,p.y-p.ly);/* how far it really moved last step */p.lx=p.x;p.ly=p.y;p.hit=0;p.bump=false;p.hb=false;p.gr=false;
       if(p.pin){p.px=p.x;p.py=p.y;p.vx0=p.vy0=0;continue;}
       let vx=(p.x-p.px)*damp,vy=(p.y-p.py)*damp+g;const sp=hyp(vx,vy);if(sp>MAXV){vx*=MAXV/sp;vy*=MAXV/sp;}
@@ -4217,7 +4217,7 @@ function limbHurt(b,i){if(b.rage>0||potOn(b,'adren'))return 0;const L=LHA[i],P=b
 function limbStep(b){const l=b.lh||(b.lh=[0,0,0,0]),w=b.lhW||(b.lhW=[0,0,0,0]);if((frame+b.id)%6===0||b.lhN===undefined){b.lhN=1;for(let i=0;i<4;i++)w[i]=limbHurt(b,i);}for(let i=0;i<4;i++){l[i]+=(w[i]-l[i])*.08;if(l[i]<.004)l[i]=0;}return l;}
 function applyPose(b,I){
   const P=b.pts,D=b.dim,C=b.C,s=C.scale*b.sc,hip=P[HIP],neck=P[NECK],head=P[HEAD],f=b.facing;
-  const bal=b.balance,k=bal*bal*(3-2*bal)*C.pose*(b.held?.2:1);
+  const bal=b.balance,k=bal*bal*(3-2*bal)*(b.held&&grab&&grab.b===b?1:C.pose)*(b.held?.2:1);
   const legFull=D.thigh+D.shin+P[FL].r*.7,legLen=Math.max(legReach(b,0),legReach(b,1),hip.r),legK=legLen>=legFull*.98?1:clamp(legLen/legFull,.22,.6);   /* it stands only as tall as its longer leg: on its knees, on stumps, or sitting on the ground when both legs are gone (it used to hang in the air at full height), and it gets about that much slower */
   const gy=groundBelow(hip.x,hip.y),gap=gy-hip.y;
   if(b.airT>0)b.airT--;
@@ -6357,14 +6357,15 @@ function capeAt(x,y){for(let n=bodies.length-1;n>=0;n--){const b=bodies[n];if(b.
     if(b.C!==CHARS.captain)continue;const i=capeCell(b,x,y,11*b.sc);if(i>=0)return{b,i,r:i/CPC|0,j:clamp(Math.round(((i/CPC|0)+.5)/CPR*b.cl.k),1,b.cl.k)};}   /* just past the edge still counts: little of it shows when he stands, and a finger is wide */
   return null;}
 function capeGrab(){const H=capeAt(mouse.x,mouse.y);if(!H)return false;const b=H.b,nd=b.cl.nd,J=clamp(H.j,3,nd.length-1),l=hyp(nd[1].x-nd[0].x,nd[1].y-nd[0].y)||8;
-  grab=b.pts[NECK];capeG={b,i:H.i,r:H.r,st:0,p:grab,J,R:J*Math.min(l,9*b.sc),tight:false};select(b);if(!b.dead&&!(b.sleep>0)&&!b.ko)bubble(b,pick(NOCAPE),100,true);sfx('whoosh',.4);return true;}
+  grab=b.pts[NECK];capeG={b,i:H.i,r:H.r,st:0,p:grab,J,R:J*Math.min(l,9*b.sc),tight:true};{const G=capeG,dx=grab.x-mouse.x,dy=grab.y-mouse.y,d=hyp(dx,dy)||1;G.a=Math.atan2(dy,dx);G.l=Math.min(d,G.R);}b.held=true;witness(grab.x,grab.y,'seeLift',null,b,b.C.name,'look');select(b);if(!b.dead&&!(b.sleep>0)&&!b.ko)bubble(b,pick(NOCAPE),100,true);sfx('whoosh',.4);return true;}
 function capeDrop(){const G=capeG;G.b.held=false;if(G.tight)G.b.tumbleDmg=0;grab=null;capeG=null;}
-function capePull(){const G=capeG,D=G.b.capeD;if(D&&!D.g[G.i]){let n=-1;for(const j of [G.i-1,G.i+1,G.i-CPC,G.i+CPC,G.i-2,G.i+2])if(j>=0&&j<CPN&&D.g[j]){n=j;break;}if(n<0){capeDrop();return;}G.i=n;G.r=n/CPC|0;}   /* the cloth in the hand has burnt or been cut away: he falls */
-  {const d=hyp(G.p.x-mouse.x,G.p.y-mouse.y)-G.R;let thin=9,at=G.r;if(D)for(let r=0;r<=G.r;r++){let n=0;for(let c=0;c<CPC;c++)n+=D.g[r*CPC+c];if(n<thin){thin=n;at=r;}}
+/* where his neck goes while he is held by the cape: as far from the hand as the cloth was when it was taken, at first on the same side, swinging round to hang below the hand as soon as there is room for him there. (It used to be a slack rope: nothing happened until it was tight, and then he dangled and swung a long way below, which felt heavy. The user wants every character to come along the way Bob does) */
+function capeTo(G,go){const D=G.b.dim,u=upDir()||1,room=u<0||mouse.y+G.l+D.torso+D.thigh+D.shin<groundBelow(mouse.x,mouse.y);
+  if(go&&room){let e=u*Math.PI/2-G.a;e=Math.atan2(Math.sin(e),Math.cos(e));G.a+=e*.09;}return[mouse.x+Math.cos(G.a)*G.l,mouse.y+Math.sin(G.a)*G.l];}
+function capePull(){const G=capeG,T=capeTo(G,true),D=G.b.capeD;if(D&&!D.g[G.i]){let n=-1;for(const j of [G.i-1,G.i+1,G.i-CPC,G.i+CPC,G.i-2,G.i+2])if(j>=0&&j<CPN&&D.g[j]){n=j;break;}if(n<0){capeDrop();return;}G.i=n;G.r=n/CPC|0;}   /* the cloth in the hand has burnt or been cut away: he falls */
+  {const d=hyp(G.p.x-T[0],G.p.y-T[1]);let thin=9,at=G.r;if(D)for(let r=0;r<=G.r;r++){let n=0;for(let c=0;c<CPC;c++)n+=D.g[r*CPC+c];if(n<thin){thin=n;at=r;}}
     G.st=G.tight&&(d>200||thin<=2)?G.st+(d>200?6:1):Math.max(0,G.st-1);if(G.st>36){const m=hyp(mouse.x-G.p.x,mouse.y-G.p.y)||1,b=G.b;capeRip(b,thin<=2?at:Math.max(3,G.r-3),(mouse.x-G.p.x)/m*7,(mouse.y-G.p.y)/m*7);if(capeG===G)capeDrop();return;}}   /* yanked away much too hard, or hanging by a thread: it rips */
-  const p=G.p,b=G.b,dx=p.x-mouse.x,dy=p.y-mouse.y,d=hyp(dx,dy)||1;
-  if(d>G.R){if(!G.tight){G.tight=true;b.held=true;react(b,'lifted',null,true);}const nx=dx/d,ny=dy/d;if(b.tumble)b.tumble=0;for(const q of b.pts){if(q===p||q.pin||q.gone||!q.att)continue;q.px+=(q.x-q.px)*.035;q.py+=(q.y-q.py)*.035;}let vx=(p.x-p.px)*.93,vy=(p.y-p.py)*.93;/* swings a few times and settles */const o=vx*nx+vy*ny;if(o>0){vx-=nx*o;vy-=ny*o;}const k=Math.min(48,(d-G.R)*.6);p.px=p.x-clamp(vx-nx*k,-48,48);p.py=p.y-clamp(vy-ny*k,-48,48);}
-  else if(G.tight&&d<G.R*.8){G.tight=false;b.held=false;b.tumbleDmg=0;}}   /* set down again, still by the cape: he is on his own feet */
+  const p=G.p;p.px=p.x-clamp((T[0]-p.x)*.45,-48,48);p.py=p.y-clamp((T[1]-p.y)*.45,-48,48);}   /* exactly the pull of an ordinary grab (TOOLS.grab.step) */
 function capeSheet(g,b,K,w,len,k){const CH=capeHeld(b),nd=K.nd,n=CAPEU.length,P=b.pts,T=[];let lx=0,ly=0;
   for(let j=0;j<=k;j++){const p=nd[Math.max(0,j-1)],q=nd[Math.min(k,j+1)];let tx=q.x-p.x,ty=q.y-p.y,L=hyp(tx,ty)||1;tx/=L;ty/=L;
     const SV=j<2?capeSpine(b):null;if(SV&&SV[2]){const sg=SV[0]*tx+SV[1]*ty<0?-1:1,m=j?.5:1;tx+=(SV[0]*sg-tx)*m;ty+=(SV[1]*sg-ty)*m;L=hyp(tx,ty)||1;tx/=L;ty/=L;}   /* the top edge lies along his shoulders and is fastened to both, whichever way the cape blows */
@@ -6897,7 +6898,7 @@ function pausedStep(){
   const drag=grab?grab.b:tele?tele.b:null;
   if(drag&&drag.remove){if(grab){grab.b.held=false;grab=null;}if(tele){tele.b.held=false;tele=null;}}
   else if(drag){
-    if(grab&&capeHeld(grab.b)){const dx=mouse.x-grab.x,dy=mouse.y-grab.y,d=hyp(dx,dy)||1,m=Math.max(0,d-capeG.R)*.6/d;grab.x+=dx*m;grab.y+=dy*m;}
+    if(grab&&capeHeld(grab.b)){const T=capeTo(capeG,true);grab.x+=(T[0]-grab.x)*.6;grab.y+=(T[1]-grab.y)*.6;}
     else if(grab){grab.x+=(mouse.x-grab.x)*.6;grab.y+=(mouse.y-grab.y)*.6;}
     else tele.b.pts.forEach((p,i)=>{if(!p.pin){p.x+=(mouse.x+tele.off[i][0]-p.x)*.6;p.y+=(mouse.y+tele.off[i][1]-p.y)*.6;}});
     const hold=grab&&!grab.pin?grab:null;if(hold)hold.pin=true;                                 // the grabbed part stays under the cursor while the rest follows
