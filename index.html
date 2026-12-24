@@ -621,7 +621,7 @@ const CHARS={
   col:{skin:'#ff9fcb',shirt:'#ff86bd',pants:'#ff86bd',shoe:'#e0609b'},face:'cute'},
  bones:{name:'Bones',tag:'Skeleton',desc:'Falls apart easily. Throws bones. Friends with zombies.',scale:1,thick:.55,mass:.6,speed:2.4,jump:10.5,str:.9,rate:1.1,pose:1,poise:.7,grav:1,bounce:.3,hp:75,tear:1.55,gib:2.5,res:{impact:1.2,fire:.3,shock:.6},special:'bone',spName:'Bone Toss',spCd:170,
   col:{skin:'#f2eedf',shirt:'#f2eedf',pants:'#f2eedf',shoe:'#f2eedf'},joint:'#cfc9b4',face:'skull'},
- jelly:{name:'Jelly',tag:'Slime',desc:'Super bouncy and stretchy. Slime right through: no bones, no nerves.',scale:.95,thick:1.3,mass:.9,speed:2,jump:12,str:.9,rate:.9,pose:.85,poise:.8,grav:1,bounce:.82,stiff:.45,hp:100,tear:0,gib:0,alpha:.8,res:{impact:.1,fire:1.5,shock:1.3},special:'pounce',spName:'Pounce',spCd:230,
+ jelly:{name:'Jelly',tag:'Slime',desc:'Super bouncy and stretchy. Slime right through: no bones, no nerves, and cuts go soft and round.',scale:.95,thick:1.3,mass:.9,speed:2,jump:12,str:.9,rate:.9,pose:.85,poise:.8,grav:1,bounce:.82,stiff:.45,hp:100,tear:0,gib:0,alpha:.8,res:{impact:.1,fire:1.5,shock:1.3},special:'pounce',spName:'Pounce',spCd:230,
   col:{skin:'#6fe38c',shirt:'#55d477',pants:'#55d477',shoe:'#3fbf63'},face:'big'},
  zed:{name:'Zed',tag:'Zombie',desc:'A harmless zombie: slow, tough, never needs air. He shambles about and never attacks or infects anyone. Friends with Bones and Boo.',scale:1.02,mass:1.1,speed:1.9,jump:9,str:1.1,rate:.85,pose:.9,poise:1.5,grav:1,bounce:.1,hp:140,tear:2.2,gib:.9,res:{impact:.5,fire:1.3,shock:.8},special:'pounce',spName:'Lunge',spCd:260,
   col:{skin:'#8fbf6a',shirt:'#6b5a4a',pants:'#3d4a5a',shoe:'#2a2a2a'},face:'normal'},
@@ -5501,7 +5501,7 @@ function cutPiece(e,x1,y1,x2,y2,dx,dy,pw){
   const out=[],sep=1.3+pw*.5,now=performance.now();
   for(let k=0;k<2;k++){const Q=hv[k],g=polyCen(Q),ox=g[0]-e.gx,oy=g[1]-e.gy,sd=k?-1:1;let ext=0;for(const v of Q)ext=Math.max(ext,hyp(v[0]-g[0],v[1]-g[1]));
     const small=ar[k]<ar[1-k]?1.6:1;
-    out.push({type:'shard',b:e.b,img:e.img,ih:e.ih,col:e.col,cx:e.cx,cy:e.cy,poly:Q,gx:g[0],gy:g[1],x:e.x+ox*co-oy*si,y:e.y+ox*si+oy*co,
+    out.push({type:'shard',b:e.b,soft:e.soft,img:e.img,ih:e.ih,col:e.col,cx:e.cx,cy:e.cy,poly:Q,gx:g[0],gy:g[1],x:e.x+ox*co-oy*si,y:e.y+ox*si+oy*co,
       vx:e.vx-dy*sd*sep*small+dx*pw,vy:e.vy+dx*sd*sep*small+dy*pw-.7,ang:e.ang,spin:e.spin+sd*rnd(.02,.07)*small+rnd(-.02,.02),rad:Math.sqrt(ar[k]/3.1416),ext,life:300,max:300,born:now,sw:swipeN});}
   return out;}
 /* ---- slicing a sliver off a limb or the torso ----
@@ -5509,8 +5509,25 @@ function cutPiece(e,x1,y1,x2,y2,dx,dy,pw){
    limbShave: the blade is in the flesh but its line does not cross the bone, so only the sliver beyond it comes off, as a flying piece in the limb's colour.
    sliceLimb gives the two ends of a severed bone a cut each, along the blade, so the ends are slanted the way the swipe was. */
 function clipHalf(g,nx,ny,d,B){const tx=-ny,ty=nx,ax=nx*d,ay=ny*d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-nx*B,ay-ty*B-ny*B);g.lineTo(ax+tx*B-nx*B,ay+ty*B-ny*B);g.closePath();g.clip();}   /* nothing is drawn beyond the line */
-function stickClip(g,s){const a=s.p,q=s.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx);g.save();g.translate(a.rx,a.ry);g.rotate(an);for(const c of s.cuts)clipHalf(g,c.nx,c.ny,c.d,400);g.rotate(-an);g.translate(-a.rx,-a.ry);return true;}   /* the caller restores */
-function stickLine(g,u){const a=u.p,q=u.q,dx=q.rx-a.rx,dy=q.ry-a.ry,L=hyp(dx,dy)||1,e=u.w*.95/L,ea=u.extP?e:0,eq=u.extQ?e:0;g.moveTo(a.rx-dx*ea,a.ry-dy*ea);g.lineTo(q.rx+dx*eq,q.ry+dy*eq);}   /* a slanted end is drawn long and clipped back to the slant */
+/* ---- soft cuts ----
+   Jelly is slime, so a cut through him does not stay flat and sharp (the user: "why is jellys cuts sharp? hes made out of jelly"): the outline of the piece
+   is shrunk by rho and grown back by it with round corners, which turns every cut end into a blob. Outlines here are always convex */
+function softShape(P,rho){let ar=0;for(let i=0;i<P.length;i++){const a=P[i],q=P[(i+1)%P.length];ar+=a[0]*q[1]-q[0]*a[1];}const sg=ar<0?-1:1;
+  for(let t=0;t<6;t++,rho*=.7){let Q=P;for(let i=0;i<P.length&&Q.length>2;i++){const a=P[i],q=P[(i+1)%P.length],dx=q[0]-a[0],dy=q[1]-a[1],L=hyp(dx,dy);if(L<1e-3)continue;const nx=dy/L*sg,ny=-dx/L*sg;Q=polyKeep(Q,nx,ny,nx*a[0]+ny*a[1]-rho);}
+    if(Q.length<3)continue;const V=[];for(const v of Q){const l=V[V.length-1];if(!l||hyp(v[0]-l[0],v[1]-l[1])>.02)V.push(v);}while(V.length>1&&hyp(V[0][0]-V[V.length-1][0],V[0][1]-V[V.length-1][1])<=.02)V.pop();
+    return{V,rho,sg};}
+  return{P};}
+function softTrace(g,H){g.beginPath();if(H.P){for(const v of H.P)g.lineTo(v[0],v[1]);g.closePath();return;}const V=H.V,n=V.length,sg=H.sg;
+  if(n<2){g.arc(V[0][0],V[0][1],H.rho,0,6.3);return;}
+  for(let i=0;i<n;i++){const o=V[(i+n-1)%n],v=V[i],q=V[(i+1)%n];g.arc(v[0],v[1],H.rho,Math.atan2(-(v[0]-o[0])*sg,(v[1]-o[1])*sg),Math.atan2(-(q[0]-v[0])*sg,(q[1]-v[1])*sg),sg<0);}g.closePath();}
+function softBody(b,s){return slimy(b)&&!s.skel&&!isSkel(b);}
+/* the outline of a part of a slime body (in its own frame, along the bone), a little fuller at a cut end */
+function softStick(s,L){const h=s.w/2,k=s.w*.14;let P=[[s.p.stub?-k:-h,-h],[s.q.stub?L+k:L+h,-h],[s.q.stub?L+k:L+h,h],[s.p.stub?-k:-h,h]];if(s.cuts)for(const c of s.cuts){const K=polyKeep(P,c.nx,c.ny,c.d+k);if(K.length>2)P=K;}return softShape(P,h*.96);}
+function softPiece(g,u,col){const a=u.p,q=u.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx),H=softStick(u,hyp(q.rx-a.rx,q.ry-a.ry));g.fillStyle=col;g.save();g.translate(a.rx,a.ry);g.rotate(an);softTrace(g,H);g.fill();g.restore();
+  for(const e of [a,q])if(e.stub)softShine(g,e,e===a?q:a,u.w);else{g.fillStyle=col;g.beginPath();g.arc(e.rx,e.ry,u.w*.5,0,6.3);g.fill();}}
+function softShine(g,e,o,w){const L=hyp(e.rx-o.rx,e.ry-o.ry)||1,ux=(e.rx-o.rx)/L,uy=(e.ry-o.ry)/L,sg=ux>0?1:-1;g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.ellipse(e.rx-ux*w*.2+uy*w*.2*sg,e.ry-uy*w*.2-ux*w*.2*sg,w*.15,w*.09,Math.atan2(uy,ux),0,6.3);g.fill();}   /* a wet shine on the blob */
+function stickClip(g,s,b){const a=s.p,q=s.q,an=Math.atan2(q.ry-a.ry,q.rx-a.rx);g.save();g.translate(a.rx,a.ry);g.rotate(an);if(b&&softBody(b,s)){softTrace(g,softStick(s,hyp(q.rx-a.rx,q.ry-a.ry)));g.clip();}else for(const c of s.cuts)clipHalf(g,c.nx,c.ny,c.d,400);g.rotate(-an);g.translate(-a.rx,-a.ry);return true;}   /* the caller restores */
+function stickLine(g,u){const a=u.p,q=u.q,dx=q.rx-a.rx,dy=q.ry-a.ry,L=hyp(dx,dy)||1,e=u.w*.95/L,ea=u.extP||u.p.stub?e:0,eq=u.extQ||u.q.stub?e:0;g.moveTo(a.rx-dx*ea,a.ry-dy*ea);g.lineTo(q.rx+dx*eq,q.ry+dy*eq);}   /* a slanted end is drawn long and clipped back to the slant */
 function toRGB(c){if(typeof c!=='string')return [0,0,0];if(c[0]==='#')return h2c(c);const m=c.match(/[\d.]+/g);return m&&m.length>=3?[+m[0],+m[1],+m[2]]:[0,0,0];}   /* a colour as numbers, from #hex or rgb(...) (the palette holds both; #hex only gave black for rgb) */
 function mixHex(a,b,t){return css(mixc(toRGB(a),toRGB(b),t));}
 function stickRoot(b,s){if(s._root!==undefined)return s._root;let r=b.sticks.indexOf(s);if(r<0)for(let i=0;i<b.sticks.length;i++){const t=b.sticks[i];if(t.subs&&t.subs.includes(s)){r=i;break;}}s._root=r;return r;}
@@ -5551,7 +5568,7 @@ function limbShave(b,s,root,x1,y1,x2,y2,dx,dy,pw){
   s.cutSw=swipeN;const frac=ar/full,ch=[];for(const v of off)if(Math.abs(nx*v[0]+ny*v[1]-d)<1e-3)ch.push(v);
   const cut={nx,ny,d};if(ch.length>=2){cut.x1=ch[0][0];cut.y1=ch[0][1];cut.x2=ch[1][0];cut.y2=ch[1][1];}(s.cuts||(s.cuts=[])).push(cut);
   const g0=polyCen(off),t=clamp(mx/L,0,1),NX=nx*ux-ny*uy,NY=nx*uy+ny*ux,wx=a.x+mx*ux-my*uy,wy=a.y+mx*uy+my*ux,sep=1.4+pw*.5;let ext=0;for(const v of off)ext=Math.max(ext,hyp(v[0]-g0[0],v[1]-g0[1]));
-  fx.push({type:'shard',b,col:limbCol(b,root,s),rim:ch.length>=2?[ch[0][0],ch[0][1],ch[1][0],ch[1][1]]:null,rimC:s.skel?'#6b6252':cutCol(b),cx:0,cy:0,poly:off,gx:g0[0],gy:g0[1],x:a.x+g0[0]*ux-g0[1]*uy,y:a.y+g0[0]*uy+g0[1]*ux,
+  fx.push({type:'shard',b,soft:softBody(b,s),col:limbCol(b,root,s),rim:ch.length>=2?[ch[0][0],ch[0][1],ch[1][0],ch[1][1]]:null,rimC:s.skel?'#6b6252':cutCol(b),cx:0,cy:0,poly:off,gx:g0[0],gy:g0[1],x:a.x+g0[0]*ux-g0[1]*uy,y:a.y+g0[0]*uy+g0[1]*ux,
     vx:lerp(a.x-a.px,q.x-q.px,t)+NX*sep+dx*pw*.6,vy:lerp(a.y-a.py,q.y-q.py,t)+NY*sep+dy*pw*.6-.6,ang:Math.atan2(uy,ux),spin:rnd(-.1,.1),rad:Math.sqrt(ar/3.1416),ext,life:300,max:300,born:performance.now(),sw:swipeN});
   sfx('snip',.8);mayhem+=4;(t<.5?a:q).gore=Math.max((t<.5?a:q).gore||0,.7);signCut(b,wx,wy,.22);bleedFx(b,wx,wy,4+frac*14,NX,NY,3);
   if((a.att||q.att)&&!b.dead){if(canBleed(b))b.bleed+=(.006+.03*frac)*b.C.bleedK;react(b,'hit',null,true);markSoft(b,'blade',HAND);if(b.cid!=='bones')damage(b,(2+frac*26)*(root===SP?1.6:1));}
@@ -5569,7 +5586,7 @@ function headShot(b,nx,ny,D){const hd=b.pts[HEAD],r=hd.r,E=r*1.45,SS=3,n=Math.ce
   const g=c.getContext('2d');g.translate(n/2,n/2);g.scale(SS,SS);const C0=b.C,p0=b.pal,nh=noHelm;noHelm=true;
   try{if(b.sticks[SN].skel){const cs=SKULLC.get(C0);if(cs){b.C=cs;if(b._skpal)b.pal=b._skpal;}}drawHead(g,b,0,0,0);}finally{b.C=C0;b.pal=p0;noHelm=nh;}
   g.globalCompositeOperation='source-atop';if(hd.burnt>.02){g.fillStyle='rgba(20,15,13,'+hd.burnt*.72+')';g.fillRect(-E,-E,E*2,E*2);}
-  const tx=-ny,ty=nx,B=r*3;g.strokeStyle=cutCol(b);g.lineWidth=r*.2;g.beginPath();g.moveTo(nx*D+tx*B,ny*D+ty*B);g.lineTo(nx*D-tx*B,ny*D-ty*B);g.stroke();   /* the cut face */
+  if(softHead(b))return c;const tx=-ny,ty=nx,B=r*3;g.strokeStyle=cutCol(b);g.lineWidth=r*.2;g.beginPath();g.moveTo(nx*D+tx*B,ny*D+ty*B);g.lineTo(nx*D-tx*B,ny*D-ty*B);g.stroke();   /* the cut face */
   return c;}
 /* returns 1: a piece came off. 0: the blade missed the head or only grazed it. 2: not a slice (the blade is between the middle of the head and the chin): off at the neck, as before */
 function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its body, so there is no neck side to keep: any cut is a slice */
@@ -5580,9 +5597,9 @@ function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its 
   if(!free&&ny*r>D)return 2;
   const box=b.C.headShape==='box',P0=headPoly(hd,box,r);if(P0.length<3)return 0;
   const off=polyKeep(P0,-nx,-ny,-D),a=off.length>2?polyArea(off):0,full=box?4*r*r:3.1416*r*r;if(a<Math.max(5,full*.012))return 0;
-  hd.cutSw=swipeN;const frac=a/full,img=headShot(b,nx,ny,D),Q=polyKeep(headPoly(hd,box,r*1.32),-nx,-ny,-D),g0=polyCen(Q),NX=nx*co-ny*si,NY=nx*si+ny*co,wx=hd.x+NX*D,wy=hd.y+NY*D,sep=1.6+pw*.5;
+  hd.cutSw=swipeN;const frac=a/full,img=headShot(b,nx,ny,D),Q=polyKeep(headPoly(hd,box,softHead(b)?r:r*1.32),-nx,-ny,-D),g0=polyCen(Q),NX=nx*co-ny*si,NY=nx*si+ny*co,wx=hd.x+NX*D,wy=hd.y+NY*D,sep=1.6+pw*.5;
   (hd.cuts||(hd.cuts=[])).push({nx,ny,d:D});hd.cutA=(hd.cutA||0)+frac;
-  fx.push({type:'shard',b,img,ih:img.ih,cx:0,cy:0,poly:Q,gx:g0[0],gy:g0[1],x:hd.x+g0[0]*co-g0[1]*si,y:hd.y+g0[0]*si+g0[1]*co,vx:hd.x-hd.px+NX*sep+dx*pw*.6,vy:hd.y-hd.py+NY*sep+dy*pw*.6-.8,ang,spin:rnd(-.09,.09),rad:Math.sqrt(a/3.1416),ext:r*1.1,life:300,max:300,born:performance.now(),sw:swipeN});
+  fx.push({type:'shard',b,soft:softHead(b),img,ih:img.ih,cx:0,cy:0,poly:Q,gx:g0[0],gy:g0[1],x:hd.x+g0[0]*co-g0[1]*si,y:hd.y+g0[0]*si+g0[1]*co,vx:hd.x-hd.px+NX*sep+dx*pw*.6,vy:hd.y-hd.py+NY*sep+dy*pw*.6-.8,ang,spin:rnd(-.09,.09),rad:Math.sqrt(a/3.1416),ext:r*1.1,life:300,max:300,born:performance.now(),sw:swipeN});
   sfx('snip');mayhem+=8;hd.gore=1;bleedFx(b,wx,wy,8+frac*24,NX,NY,4);if(b.frozen>0){b.ice=null;b.frozen=1;}
   if(!b.dead&&hd.att){if(canBleed(b))b.bleed+=(.012+.05*frac)*b.C.bleedK;react(b,'hit',null,true);witness(wx,wy,'seeLimb',b,null,b.C.name,'gasp');
     markSoft(b,'blade',HAND);if(hd.cutA>=HEADDEAD&&!b.zombie)kill(b);else if(b.cid!=='bones')damage(b,5+frac*90);}
@@ -7216,7 +7233,8 @@ function faceTint(g,b,hd,style){g.save();g.fillStyle=style;headPath(g,b,hd);
   if(b.fat>=2&&!hd.cuts){const r=hd.r,k=b.fat/FATMAX,f=turnOn&&b.fs!==undefined?b.fs:b.facing,a=b.hang||0,co=Math.cos(a),si=Math.sin(a),el=(x,y,rx,ry)=>{const X=hd.rx+x*co-y*si,Y=hd.ry+x*si+y*co;g.moveTo(X+rx*co,Y+rx*si);g.ellipse(X,Y,rx,ry,a,0,6.3);};   /* the chins and cheeks of a fat one, as drawHead draws them */
     el(f*1.6*r/13,r*.98,r*(.62+.24*k),r*(.3+.17*k));if(b.fat>=4){el(-r*.8,r*.34,r*.3,r*.42);el(r*.8,r*.34,r*.3,r*.42);}}
   g.fill();g.restore();}   /* the head only, not the hat */
-function headPath(g,b,hd){const r=hd.r+.5;if(hd.cuts){const P=headPoly(hd,b.C.headShape==='box',r),co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);g.beginPath();for(const v of P)g.lineTo(hd.rx+v[0]*co-v[1]*si,hd.ry+v[0]*si+v[1]*co);g.closePath();return;}if(b.C.headShape==='box'){g.save();g.translate(hd.rx,hd.ry);g.rotate(b.hang||0);rr(g,-r,-r,2*r,2*r,r*.34);g.restore();}else{g.beginPath();g.arc(hd.rx,hd.ry,r,0,6.3);}}   /* the outline of the head, for tints laid over it: a round tint left the corners of a square head clean */
+function softHead(b){return slimy(b)&&!b.C.custom&&!b.sticks[SN].skel;}   /* (one made in the creator keeps the straight clip: a hat or hair may stand out past the head) */
+function headPath(g,b,hd){const r=hd.r+.5;if(hd.cuts&&softHead(b)){g.save();g.translate(hd.rx,hd.ry);g.rotate(b.hang||0);softTrace(g,softShape(headPoly(hd,false,r),r*.34));g.restore();return;}if(hd.cuts){const P=headPoly(hd,b.C.headShape==='box',r),co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);g.beginPath();for(const v of P)g.lineTo(hd.rx+v[0]*co-v[1]*si,hd.ry+v[0]*si+v[1]*co);g.closePath();return;}if(b.C.headShape==='box'){g.save();g.translate(hd.rx,hd.ry);g.rotate(b.hang||0);rr(g,-r,-r,2*r,2*r,r*.34);g.restore();}else{g.beginPath();g.arc(hd.rx,hd.ry,r,0,6.3);}}   /* the outline of the head, for tints laid over it: a round tint left the corners of a square head clean */
 /* Captain Flop's hair: over the top and down the sides, leaving his forehead bare. It used to come down to his mask, and his dark brows (so most of his
    feelings) were lost in it: the user wants his faces the same as Bob's. */
 function capHair(g,f,r,u){const R=r*1.03,ex=f*3.2*u,a=Math.max(-R,ex-8.4*u),q=Math.min(R,ex+8.4*u);g.moveTo(-R,-3*u);g.arc(0,-3*u,R,PI,2*PI);g.lineTo(q,-3*u);g.quadraticCurveTo(q,-9.7*u,ex+5*u,-9.8*u);g.lineTo(ex-5*u,-9.8*u);g.quadraticCurveTo(a,-9.7*u,a,-3*u);g.closePath();}
@@ -7245,7 +7263,7 @@ function crashSign(g,b,head,r,lw){const W=signWear(b,head),o=head?2:0,w=Math.rou
 function drawHead(g,b,x,y,ang){
   const C=b.C,r=b.pts[HEAD].r,pal=b.pal,f=turnOn&&b.fs!==undefined?b.fs:b.facing,u=r/13;   /* Smooth turning: everything on the head is placed by the eased facing, so the features slide across as it turns */
   g.save();g.translate(x,y);g.rotate(ang);
-  const cuts=b.pts[HEAD].cuts;if(cuts){g.save();for(const c of cuts){const tx=-c.ny,ty=c.nx,B=r*8,ax=c.nx*c.d,ay=c.ny*c.d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-c.nx*B,ay-ty*B-c.ny*B);g.lineTo(ax+tx*B-c.nx*B,ay+ty*B-c.ny*B);g.closePath();g.clip();}}   /* slices the blade has taken off: nothing is drawn beyond them */
+  const cuts=b.pts[HEAD].cuts,sfH=cuts&&softHead(b);if(cuts){g.save();if(sfH){const P=headPoly(b.pts[HEAD],false,r);if(P.length>2){softTrace(g,softShape(P,r*.34));g.clip();}}else for(const c of cuts){const tx=-c.ny,ty=c.nx,B=r*8,ax=c.nx*c.d,ay=c.ny*c.d;g.beginPath();g.moveTo(ax+tx*B,ay+ty*B);g.lineTo(ax-tx*B,ay-ty*B);g.lineTo(ax-tx*B-c.nx*B,ay-ty*B-c.ny*B);g.lineTo(ax+tx*B-c.nx*B,ay+ty*B-c.ny*B);g.closePath();g.clip();}}   /* slices the blade has taken off: nothing is drawn beyond them */
   if(b.fat>=2){const k=b.fat/FATMAX,cx=f*1.6*u;g.fillStyle=pal.skinD;g.beginPath();g.ellipse(cx,r*.98,r*(.62+.24*k),r*(.3+.17*k),0,0,6.3);g.fill();g.fillStyle=pal.skin;g.beginPath();g.ellipse(cx,r*.93,r*(.6+.24*k),r*(.3+.16*k),0,0,6.3);g.fill();
     if(b.fat>=4){g.beginPath();g.ellipse(-r*.8,r*.34,r*.3,r*.42,0,0,6.3);g.ellipse(r*.8,r*.34,r*.3,r*.42,0,0,6.3);g.fill();}}
   g.fillStyle=pal.skin;if(C.headShape==='box'){rr(g,-r,-r,2*r,2*r,r*.34);g.fill();}else{g.beginPath();g.arc(0,0,r,0,6.3);g.fill();}
@@ -7309,7 +7327,7 @@ function drawHead(g,b,x,y,ang){
   if(b.pts[HEAD].band>.05&&b.pts[HEAD].glue){const hp=b.pts[HEAD],c=glueCol(hp),glob=()=>{g.beginPath();g.ellipse(-r*.12,-r*.58,r*.56,r*.2,-.15,0,6.3);g.moveTo(-r*.37,-r*.36);g.ellipse(-r*.46,-r*.36,r*.09,r*.2,0,0,6.3);g.moveTo(r*.22,-r*.34);g.ellipse(r*.14,-r*.34,r*.08,r*.16,0,0,6.3);};g.strokeStyle=GLUEEDGE;g.lineWidth=1.6;glob();g.stroke();g.fillStyle=c;glob();g.fill();   /* glue on the skull: a glob across the crown, dripping */
     g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-r*.3,-r*.64,r*.18,r*.05,-.15,0,6.3);g.fill();}
   else if(b.pts[HEAD].band>.05){g.fillStyle=bandCol(b.pts[HEAD]);g.beginPath();g.moveTo(-r*.8,-r*.62);g.lineTo(r*.8,-r*.62);g.lineTo(r*.97,-r*.26);g.lineTo(-r*.97,-r*.26);g.closePath();g.fill();g.strokeStyle='rgba(140,120,85,.6)';g.lineWidth=1*u;g.beginPath();g.moveTo(-r*.3,-r*.62);g.lineTo(-r*.05,-r*.26);g.moveTo(r*.35,-r*.62);g.lineTo(r*.6,-r*.26);g.stroke();}
-  if(cuts){const br=brutalOn&&goreOn&&!slimy(b)&&C.face!=='skull'&&C.face!=='robot'&&canBleed(b);g.lineCap='butt';for(const c of cuts){const tx=-c.ny,ty=c.nx,h=Math.sqrt(Math.max(0,r*r*(C.headShape==='box'?2:1)-c.d*c.d)),ax=c.nx*c.d,ay=c.ny*c.d,seg=(k0,k1)=>{g.beginPath();g.moveTo(ax+tx*h*k0,ay+ty*h*k0);g.lineTo(ax+tx*h*k1,ay+ty*h*k1);g.stroke();};
+  if(sfH)g.restore();else if(cuts){const br=brutalOn&&goreOn&&!slimy(b)&&C.face!=='skull'&&C.face!=='robot'&&canBleed(b);g.lineCap='butt';for(const c of cuts){const tx=-c.ny,ty=c.nx,h=Math.sqrt(Math.max(0,r*r*(C.headShape==='box'?2:1)-c.d*c.d)),ax=c.nx*c.d,ay=c.ny*c.d,seg=(k0,k1)=>{g.beginPath();g.moveTo(ax+tx*h*k0,ay+ty*h*k0);g.lineTo(ax+tx*h*k1,ay+ty*h*k1);g.stroke();};
       if(br){g.lineWidth=5.4*u;g.strokeStyle='#f1ead6';seg(-1,1);g.strokeStyle='#f0a3b4';seg(-.8,.8);g.fillStyle='#c9627c';for(const k of [-.56,-.2,.16,.52]){g.beginPath();g.arc(ax+tx*h*k-c.nx*1.25*u,ay+ty*h*k-c.ny*1.25*u,.75*u,0,6.3);g.fill();}}   /* Brutal wounds: the skull, and the brain inside it */
       g.strokeStyle=cutCol(b);g.lineWidth=(br?1.3:2.8)*u;seg(-1,1);}g.restore();}   /* the cut faces, then the clip comes off (a space helmet is whole) */
   if(curMap==='moon'&&!noHelm&&b.cid!=='astro'){const R=r+7*u;g.fillStyle='rgba(160,215,255,.16)';g.strokeStyle='rgba(215,235,255,.85)';g.lineWidth=1.6*u;g.beginPath();g.arc(0,-1*u,R,0,6.3);g.fill();g.stroke();
@@ -7456,9 +7474,11 @@ function drawRag(g,b){
   const SCR=goreOn&&P.some(p=>p.scr>.06),HO=SCR||goreOn&&b.holes&&b.holes.length,hole=on=>{if(SCR)drawScrapes(g,b,on);if(HO&&b.holes&&b.holes.length)drawHoles(g,b,on);};
   const ln=(i,col)=>{if(TH&&!S[i].cut)thorn(S[i],false);lnBare(i,col);if(HO){if(!S[i].cut){if(i!==SP)hole(S[i]);}else if(S[i].subs)for(const u of S[i].subs)if(!u.cut)hole(u);}   /* (the body's own go on after what is on the shirt) */if(TH&&!S[i].cut)thorn(S[i],true);};
   const lnBare=(i,col)=>{const s=S[i],sk=s.skel,wk=sk?(RB?.52:.42):1;if(sk)col=BN;                               /* stripped by acid: a thin pale bone with a knob at each end, and nothing of the flesh (bruises, blood, bandages) left on it */
-    if(s.cut){if(s.subs)for(const u of s.subs){if(u.cut)continue;const uc=u.cuts?stickClip(g,u):false;g.strokeStyle=col;g.lineWidth=u.w*wk;g.lineCap='butt';g.beginPath();if(uc)stickLine(g,u);else{g.moveTo(u.p.rx,u.p.ry);g.lineTo(u.q.rx,u.q.ry);}g.stroke();const c=(u.p.burnt+u.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
-        g.lineCap='round';for(const e of [u.p,u.q]){if(e.stub){if(goreOn&&FC&&!sk&&!SKB)stubFace(g,b,e,u.w,e===u.p?u.q:u.p,u);}else{g.fillStyle=col;g.beginPath();g.arc(e.rx,e.ry,u.w*.5,0,6.3);g.fill();}}if(uc){stickRims(g,b,u);g.restore();}}
-      return;}const kc=s.cuts?stickClip(g,s):false;g.strokeStyle=col;g.lineWidth=s.w*wk;g.beginPath();g.moveTo(s.p.rx,s.p.ry);g.lineTo(s.q.rx,s.q.ry);g.stroke();if(sk){g.fillStyle=col;g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.34,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.34,0,6.3);g.fill();if(RB){g.fillStyle='#39414f';g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.15,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.15,0,6.3);g.fill();}}   /* (a robot's frame has a bolt through each joint) */const c=(s.p.burnt+s.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
+    if(s.cut){if(s.subs)for(const u of s.subs){if(u.cut)continue;const sf=softBody(b,u);
+        if(sf&&u.p.burnt+u.q.burnt<=.04&&(!u.cuts||u.cuts.length<2||u.p.stub&&u.q.stub)){softPiece(g,u,col);continue;}   /* the usual piece of slime: filled as it is, which is far quicker than clipping */
+        const uc=u.cuts||sf?stickClip(g,u,b):false;g.strokeStyle=col;g.lineWidth=u.w*wk;g.lineCap='butt';g.beginPath();if(uc)stickLine(g,u);else{g.moveTo(u.p.rx,u.p.ry);g.lineTo(u.q.rx,u.q.ry);}g.stroke();const c=(u.p.burnt+u.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
+        g.lineCap='round';for(const e of [u.p,u.q]){if(e.stub){if(sf)softShine(g,e,e===u.p?u.q:u.p,u.w);else if(goreOn&&FC&&!sk&&!SKB)stubFace(g,b,e,u.w,e===u.p?u.q:u.p,u);}else{g.fillStyle=col;g.beginPath();g.arc(e.rx,e.ry,u.w*.5,0,6.3);g.fill();if(c>.02&&!sk){g.fillStyle=CH+c*.9+')';g.fill();}/* (the joint of a burnt part is burnt too: it came out clean) */}}if(uc){if(!sf)stickRims(g,b,u);g.restore();}}
+      return;}const kc=s.cuts?stickClip(g,s,b):false;g.strokeStyle=col;g.lineWidth=s.w*wk;g.beginPath();g.moveTo(s.p.rx,s.p.ry);g.lineTo(s.q.rx,s.q.ry);g.stroke();if(sk){g.fillStyle=col;g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.34,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.34,0,6.3);g.fill();if(RB){g.fillStyle='#39414f';g.beginPath();g.arc(s.p.rx,s.p.ry,s.w*.15,0,6.3);g.moveTo(s.q.rx,s.q.ry);g.arc(s.q.rx,s.q.ry,s.w*.15,0,6.3);g.fill();}}   /* (a robot's frame has a bolt through each joint) */const c=(s.p.burnt+s.q.burnt)*.5;if(c>.02){g.strokeStyle=CH+c*.9+')';g.stroke();}
     if(sk||SKB)boneCracks(g,s,i,wk);                                                              // a skeleton's hurts show as cracks
     if(goreOn&&!sk&&!SKB){const a=s.p,q=s.q,seg=(t0,t1,style,w)=>{g.strokeStyle=style;g.lineWidth=w;g.beginPath();g.moveTo(lerp(a.rx,q.rx,t0),lerp(a.ry,q.ry,t0));g.lineTo(lerp(a.rx,q.rx,t1),lerp(a.ry,q.ry,t1));g.stroke();};
       if(brShow(a)>.05||brShow(q)>.05){const u=brV(b,a),v=brV(b,q),B0=brCol(b,a),B1=brCol(b,q),gr=g.createLinearGradient(a.rx,a.ry,q.rx,q.ry);gr.addColorStop(0,B0+bruiseWash(u)+')');gr.addColorStop(.5,brMid(b,a,q)+bruiseWash(bruiseMid(u,v))+')');gr.addColorStop(1,B1+bruiseWash(v)+')');seg(0,1,gr,s.w);   /* over the full width of the part, from its ends inward: one that is badly bruised at both ends is bruised all over */
@@ -7474,7 +7494,7 @@ function drawRag(g,b){
     {const ta=s.p.tox,tq=s.q.tox;if(ta>.03||tq>.03){const x1=s.p.rx,y1=s.p.ry,x2=s.q.rx,y2=s.q.ry,gr=g.createLinearGradient(x1,y1,x2,y2);
       gr.addColorStop(0,'rgba(140,255,60,'+Math.min(.82,ta*.82)+')');gr.addColorStop(1,'rgba(140,255,60,'+Math.min(.82,tq*.82)+')');g.strokeStyle=gr;g.lineWidth=s.w*wk+5;g.globalAlpha*=.35;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.globalAlpha=GA;g.lineWidth=s.w*wk*.9;g.stroke();
       const fromP=ta>=tq,mx=fromP?ta:tq;if(mx>.12)for(let k=0;k<2;k++){const t=(frame*.022+k*.5+i*.13)%1,u=fromP?t:1-t;g.fillStyle='rgba(228,255,150,'+(.9*(1-t)*Math.min(1,mx*1.6))+')';g.beginPath();g.arc(x1+(x2-x1)*u,y1+(y2-y1)*u,Math.max(1.3,s.w*.17),0,6.3);g.fill();}}}if(C.paintB&&!sk&&!SKB&&PBODY[i]&&i!==SN){bodyTex(g,b,s,i);if(s.p.band>.05||s.q.band>.05)lnBand(g,s);}   /* painted clothes go on over the plain limb and everything on it, burnt, bloodied and so on themselves (bodyTex); a bandage is wound on over them */
-    if(kc){stickRims(g,b,s);g.restore();}};
+    if(kc){if(!softBody(b,s))stickRims(g,b,s);g.restore();}};
   const dot=(p,r,col)=>{if(p.gone)return;g.fillStyle=col;g.beginPath();g.arc(p.rx,p.ry,r,0,6.3);g.fill();if(p.burnt>.02){g.fillStyle=CH+p.burnt*.9+')';g.fill();}
     if(goreOn&&!SKB){if(brShow(p)>.05){g.fillStyle=brCol(b,p)+bruiseWash(brV(b,p))+')';g.fill();}if(FC&&p.gore>.05){g.globalAlpha*=p.gore*.9;g.fillStyle=FC;g.fill();g.globalAlpha=GA;}}
     if(p.tox>.03){g.fillStyle='rgba(140,255,60,'+Math.min(.82,p.tox*.82)+')';g.fill();}if(p.honey>.03){g.fillStyle='rgba('+(p.glue?GLUERGB:'255,186,40')+','+Math.min(.62,p.honey*.62)+')';g.fill();}if(goreOn&&p.bl>.03){g.fillStyle='rgba(179,18,31,'+Math.min(.6,p.bl*.6)+')';g.fill();}};
@@ -7486,7 +7506,7 @@ function drawRag(g,b){
   drawXArms(g,b);if(C.fly&&!C.noWings&&!S[SP].cut)drawWings(g,b);                                                              // wings, behind the body
   const nkOn=hasCollar(b);if(nkOn)ln(SN,pal.skin);   /* a dummy with a collar: the neck goes on first, and the shirt covers its base */
   ln(SP,pal.shirt);
-  if(!S[SP].cut){const tc=S[SP].cuts?stickClip(g,S[SP]):false,n=P[NECK],h=P[HIP],a=Math.atan2(n.ry-h.ry,n.rx-h.rx),w=S[SP].w,L=S[SP].len0;g.save();g.translate(h.rx,h.ry);g.rotate(a);
+  if(!S[SP].cut){const tc=S[SP].cuts?stickClip(g,S[SP],b):false,n=P[NECK],h=P[HIP],a=Math.atan2(n.ry-h.ry,n.rx-h.rx),w=S[SP].w,L=S[SP].len0;g.save();g.translate(h.rx,h.ry);g.rotate(a);
     if(S[SP].skel){g.strokeStyle=BN;g.lineWidth=2.4*b.sc;for(let i=0;i<4;i++){const x=L*(.4+i*.15);g.beginPath();g.moveTo(x,-8.5*b.sc);g.lineTo(x,8.5*b.sc);g.stroke();}if(RB){g.fillStyle='#39e6ff';g.beginPath();g.arc(L*.62,0,3.4*b.sc,0,6.3);g.fill();g.fillStyle='rgba(57,230,255,.25)';g.beginPath();g.arc(L*.62,0,6.5*b.sc,0,6.3);g.fill();}}   // a bare chest: ribs (a robot: the bars of its frame, and its power core), and none of the clothes
     else if(b.cid==='bob'||b.cid==='redbob'){g.save();g.translate(L*.62,0);crashSign(g,b,false,w*.36,1);g.restore();}
     else if(b.cid==='bones'){g.strokeStyle=pal.skin;g.lineWidth=2.4*b.sc;for(let i=0;i<4;i++){const x=L*(.42+i*.15);g.beginPath();g.moveTo(x,-8*b.sc);g.lineTo(x,8*b.sc);g.stroke();}}
@@ -7850,7 +7870,7 @@ function render(a){
       g.globalAlpha=Math.min(1,t*1.6);for(const B of e.bolts[(frame>>1)&1]){g.beginPath();B.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.strokeStyle='rgba(255,30,50,.95)';g.lineWidth=6*t+3;g.stroke();g.strokeStyle='#0a0003';g.lineWidth=3*t+1.2;g.stroke();}g.restore();}   /* and the black bolts, red at the edges */
     else if(e.type==='beam'){g.globalAlpha=t;const ew=e.w||1;for(const [lw,col] of e.gold?[[9,'rgba(255,224,102,.45)'],[3,'#fffbe0']]:[[12,'rgba(255,70,60,.45)'],[4,'#ffd6d0']]){g.strokeStyle=col;g.lineWidth=lw*ew;g.beginPath();g.moveTo(e.x1,e.y1);g.lineTo(e.x2,e.y2);g.stroke();}}
     else if(e.type==='slash'){g.globalAlpha=t;g.strokeStyle=lightBg?'#40508a':'#fff';g.lineWidth=3*t;g.beginPath();g.moveTo(e.x1,e.y1);g.lineTo(e.x2,e.y2);g.stroke();}
-    else if(e.type==='shard'){g.save();g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,e.life/45);g.translate(e.x,e.y);g.rotate(e.ang);g.translate(-e.gx,-e.gy);g.beginPath();for(let i=0;i<e.poly.length;i++)g.lineTo(e.poly[i][0],e.poly[i][1]);g.closePath();if(e.col){g.fillStyle=e.col;g.fill();if(e.rim){g.strokeStyle=e.rimC;g.lineWidth=1.6;g.lineCap='butt';g.beginPath();g.moveTo(e.rim[0],e.rim[1]);g.lineTo(e.rim[2],e.rim[3]);g.stroke();}}else{g.clip();if(e.img)g.drawImage(e.img,-e.ih/2,-e.ih/2,e.ih,e.ih);else{g.translate(-e.cx,-e.cy);drawProp(g,e.b);}}g.restore();}}
+    else if(e.type==='shard'){g.save();g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,e.life/45);g.translate(e.x,e.y);g.rotate(e.ang);g.translate(-e.gx,-e.gy);if(e.soft){g.globalAlpha*=.85;softTrace(g,e.sh||(e.sh=softShape(e.poly,Math.max(1,e.rad))));}else{g.beginPath();for(let i=0;i<e.poly.length;i++)g.lineTo(e.poly[i][0],e.poly[i][1]);g.closePath();}if(e.col){g.fillStyle=e.col;g.fill();if(e.rim&&!e.soft){g.strokeStyle=e.rimC;g.lineWidth=1.6;g.lineCap='butt';g.beginPath();g.moveTo(e.rim[0],e.rim[1]);g.lineTo(e.rim[2],e.rim[3]);g.stroke();}}else{g.clip();if(e.img)g.drawImage(e.img,-e.ih/2,-e.ih/2,e.ih,e.ih);else{g.translate(-e.cx,-e.cy);drawProp(g,e.b);}}g.restore();}}
   if(curId==='skylaser'&&mouse.down&&POWERS.skylaser.end){const e=POWERS.skylaser.end;g.globalAlpha=1;for(const [lw,col] of [[22,'rgba(255,60,50,.25)'],[10,'rgba(255,120,90,.6)'],[3,'#fff']]){g.strokeStyle=col;g.lineWidth=lw*(.85+.15*Math.sin(frame*.9));g.beginPath();g.moveTo(mouse.x,CEIL);g.lineTo(mouse.x,e);g.stroke();}}
   g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const t of texts){const k=t.life/t.max;g.globalAlpha=Math.min(1,k*2.5);if(typeof t.t==='string'&&t.t[0]==='<'){icoDraw(g,t.t,t.x,t.y,t.size*1.5);continue;}   /* (a drawn icon floating up, not words) */g.font='900 '+t.size+'px system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(t.t,t.x,t.y);g.fillStyle=t.col;g.fillText(t.t,t.x,t.y);}
