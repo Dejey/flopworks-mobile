@@ -229,6 +229,8 @@ h1.logo{display:flex;align-items:center;gap:6px;letter-spacing:0;font-size:17px;
 #help li{margin:4px 0}
 #help kbd{background:#223058;border:1px solid #3c4e8a;border-radius:4px;padding:0 5px;font:inherit;font-size:12px;color:#fff}
 #help button{margin-top:12px;background:#ffd24a;border:0;color:#201800;font:inherit;font-weight:800;font-size:15px;padding:10px 22px;border-radius:9px;cursor:pointer}
+#startRow{display:flex;flex-wrap:wrap;gap:0 8px}#help #startRow button{padding-left:15px;padding-right:15px;white-space:nowrap}#help button#bMovie2{background:#3a5bd0;color:#fff;display:inline-flex;align-items:center;gap:8px}#help button#bBook2{background:#7a4a2a;color:#fff;display:inline-flex;align-items:center;gap:8px}#extraMsg{display:block;color:#b9c6ea;margin-top:6px;min-height:0}.mvb.wait,.bkb.wait{opacity:.6;pointer-events:none}
+body.mvOn>*:not(#c):not(#mv){visibility:hidden!important}body.mvOn>* *{animation-play-state:paused}body.mvOn>canvas#c{z-index:40;cursor:default}
 </style>
 <style>
 /* ===== Flopworks Mobile: the touch layout. The arena fills the screen; tools, powers and the character bar are drawers. ===== */
@@ -349,6 +351,9 @@ html.mrot body{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
 html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.mrot #help .card,html.mrot #maker{touch-action:pan-x pan-y}
 
 #curRow{display:none}/* no mouse on a phone, so no cursor to choose */
+/* the movie and the book: on the start card and in the settings; the top bar has no room for them */
+#bMovie,#bBook{display:none!important}
+#help #startRow button{font-size:14px;padding:9px 12px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -363,6 +368,8 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
   <button class="tb" id="bClear" tabindex="-1" title="Remove everything">🧹 Clear</button>
   <button class="tb" id="bAll" tabindex="-1" title="Spawn all dummies: one of every character, your own ones too">👥 Spawn all</button>
   <button class="tb" id="bReset" tabindex="-1" title="Reset the scene (R)">↺ Reset</button>
+  <button class="tb mvb" id="bMovie" tabindex="-1" title="Watch Flop Works: The Movie">🎬 Movie</button>
+  <button class="tb bkb" id="bBook" tabindex="-1" title="Read the book Flop Works">📖 Book</button>
   <button class="tb" id="bMute" tabindex="-1" title="Sound (N)">🔊</button>
   <button class="tb" id="bSet" tabindex="-1" title="Settings">⚙</button>
   <button class="tb" id="bHelp" tabindex="-1" title="Help (?)">?</button>
@@ -390,6 +397,9 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
     <div class="srow" style="cursor:default"><span class="si">🧍</span><span class="st"><b>Starting character</b><small>Who every map starts with, your own characters included. Used from the next reset or map change</small></span><select id="setDefChar" tabindex="-1"></select></div>
     <div class="srow" style="cursor:default"><span class="si">🩸</span><span class="st"><b>Blood on the wall lasts</b><small>How long a splatter stays on the back wall before it fades away</small></span><select id="setSplat" tabindex="-1"><option value="0">Forever</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="180">3 minutes</option></select></div>
   </div>
+  <h4>Movie and book</h4>
+  <div class="sgroup"><div class="srow" style="cursor:default"><span class="si" id="movIcon">🎬</span><span class="st"><b>Flop Works: The Movie</b><small>Bob's first day at work, from the book. About six minutes, with voices. Your scene waits for you</small></span><button class="tb mvb" id="bMovie3" tabindex="-1">Watch</button></div>
+   <div class="srow" style="cursor:default"><span class="si" id="bookIcon">📖</span><span class="st"><b>Flop Works: The Book</b><small>The story the movie is made from. Turn the pages by clicking, swiping or dragging them</small></span><button class="tb bkb" id="bBook3" tabindex="-1">Read</button></div></div>
   <h4>Ragdolls</h4>
   <div class="sgroup">
     <label class="srow"><span class="si">💬</span><span class="st"><b>Socializing</b><small>They wave, chat, laugh and high-five each other</small></span><input type="checkbox" id="setSoc" checked><i class="sw"></i></label>
@@ -473,7 +483,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
     <li><b>Possess</b>: <kbd>A</kbd>/<kbd>D</kbd> move · <kbd>W</kbd>/<kbd>Space</kbd> jump · <kbd>S</kbd> crouch · <kbd>F</kbd> punch · <kbd>C</kbd> grab / let go (then <kbd>F</kbd> throws) · <kbd>G</kbd> kick · <kbd>E</kbd> special (<kbd>V</kbd> the second one, if there is one) · <kbd>B</kbd> the Chef throws chili · <kbd>Q</kbd> go limp</li>
     <li><kbd>H</kbd> heal the dummy under the cursor · <kbd>M</kbd> pause (tools still work while paused, so you can set things up) · <kbd>T</kbd> slow-mo · <kbd>R</kbd> reset · <kbd>N</kbd> mute · The view starts at 1.2× zoom: <kbd>Z</kbd> zooms in · <kbd>J</kbd> zooms out · double-tap <kbd>Z</kbd> goes back to 1.2× · push the cursor to an edge to pan · right-click = alt action (shrink / cancel) · hold the middle mouse button to keep the last flow going at the cursor: Zap's electricity, or the last liquid you poured · and <kbd>Alt</kbd> switches alt on or off so plain clicks do the same · the <span id="helpGear"><b>gear</b></span> button opens settings: vitals panel, NPCs socializing, NPCs reacting (to each other and to disasters), realistic falling, blood and bruises, full destruction (smash any body part into paste)</li>
   </ul>
-  <button id="bStart">Start flopping</button>
+  <div id="startRow"><button id="bStart">Start flopping</button><button id="bMovie2" class="mvb" type="button">🎬 Watch the movie</button><button id="bBook2" class="bkb" type="button">📖 Read the book</button></div><small id="extraMsg"></small>
 </div></div>
 <script>
 'use strict';
@@ -574,6 +584,8 @@ function sfx(type,vol=1){
       case 'zap':osc('sawtooth',1400,90,.28,.5);osc('square',220,60,.25,.35);noise(.2,.6,3500,2);break;
       case 'gulp':osc('sine',190,420,.09,.7);osc('sine',120,70,.12,.5);break;
       case 'pop':osc('sine',700,180,.08,.9);noise(.04,.5,4000);break;
+      case 'doorslam':osc('sine',82,28,.6,1.5);osc('square',212,180,.35,.12);osc('triangle',431,402,.7,.16);noise(.34,1.1,1000);break;   /* the heavy steel door */
+      case 'dooropen':osc('sawtooth',62,118,.5,.09);noise(.42,.22,620,1.5);break;
       case 'whoosh':noise(.16,.5,900,1.2);break;
       case 'freeze':osc('sine',900,2400,.3,.4);noise(.25,.3,6000,3);break;
       case 'jump':osc('sine',240,520,.11,.4);break;
@@ -1497,6 +1509,7 @@ const CLUE={
  poison:{see:['Green around the mouth. Poison.'],how:'',w:'poison',none:'No killer. Never drink the green stuff.'},
  spiketrap:{see:['Holes from below. Metal, not cactus.'],how:'',w:'a spike trap',none:'No killer. It was the spike trap.'},
  beartrap:{see:['Metal teeth marks. A bear trap.'],how:'',w:'a bear trap',none:'No killer. It was the bear trap.'},
+ steeldoor:{see:['Flat on one side. The door came down on this one.'],how:'',w:'a steel door',none:'No killer. It was the steel door.'},
  crusher:{see:['Flat. Very flat.'],how:'',w:'a crusher',none:'No killer. It was the crusher.'},
  '?':{see:['No marks. No clues. Nothing.','I cannot find one single clue.'],how:'',w:'unknown',none:'I do not know who did this. Not yet.'}};
 const DETSTART=['Nobody touch anything.','Stand back. This is a crime scene.','What happened to you, {v}?'],DETPOINT=['It was YOU, {k}!','You did it, {k}!','{k}! The clues point to you!'],
@@ -4190,6 +4203,8 @@ function ragThink(b){
   if(b.held&&P[HIP].rs>9)tumbleStart(b);                                                          // swung around fast by the hand
   if(b.tumble){const slow=P[HIP].rs<1.5&&(b.held||P.some(p=>p.gr||p.hit||p.bump));b.tumbleT=slow?b.tumbleT+1:0;
     toppleStep(b);if(b.tumbleT>14||b.swim||++b.tumble>(gravity?900:240)){b.tumble=0;b.tumbleT=0;}else b.balance=0;}else toppleStep(b);
+  if(b.cue&&cueStep(b))return;if(b.cueT&&frame>=b.cueT){b.cueT=0;if(!b.dead&&b.balance>.5&&!b.held){b.facing=b.cueD;react(b,'hit');b.react=null;bubble(b,pick(BOBIN),130,true);}}   /* Bob, just in: the door slams, he turns round and says something */
+  if(movie&&b.act){movie.act(b);return;}   /* an actor in the movie: does what the script says and nothing else */
   const I={mv:0,jump:false,crouch:false,arms:'idle',speedMul:1,lean:0};
   b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(b!==possessed&&!b.dead&&((b.mech&&b.mech.urgent&&b.cid==='mechanic')||b.mechHold>frame)){}   /* the Mechanic on an urgent repair, and the robot he is fixing, skip their mode (a fight) for now */
   else if(b.hit&&b!==possessed&&b.mode!=='limp')hitThink(b,I);else if(b.hitWait>frame&&b!==possessed&&b.mode!=='limp'){b.react=null;if(b.hitDet&&!b.atk)b.facing=b.hitDet.pts[HIP].x>=P[HIP].x?1:-1;}   /* the Assassin: on a job, or hearing what it is */   /* (an officer told to fight used to patrol and arrest instead; now he fights like anyone, and arrests only when calm: the user asked) */
@@ -5162,7 +5177,7 @@ function sawChew(S){
     else if(o.kind==='balloon')popBalloon(o);
     else{sparks(p.x,p.y,10,'#ffd27a',6);removeBody(o);}}
   // walls: the saw cuts out the stretch it overlaps and leaves the two ends
-  for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.conc)continue;if(c.x<w.minx-R-10||c.x>w.maxx+R+10||c.y<w.miny-R-10||c.y>w.maxy+R+10)continue;
+  for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.conc||w.door)continue;if(c.x<w.minx-R-10||c.x>w.maxx+R+10||c.y<w.miny-R-10||c.y>w.maxy+R+10)continue;
     const ex=w.x2-w.x1,ey=w.y2-w.y1,len=hyp(ex,ey)||1,tc=clamp(((c.x-w.x1)*ex+(c.y-w.y1)*ey)/(len*len),0,1),d=hyp(c.x-(w.x1+ex*tc),c.y-(w.y1+ey*tc)),reach=R+w.hw+3;
     if(d>=R+w.hw)continue;bit=true;const half=Math.sqrt(Math.max(0,reach*reach-d*d))/len,a=tc-half,b=tc+half;
     walls.splice(i,1);if(a*len>14)walls.push(mkWall(w.x1,w.y1,w.x1+ex*a,w.y1+ey*a));if((1-b)*len>14)walls.push(mkWall(w.x1+ex*b,w.y1+ey*b,w.x2,w.y2));
@@ -5285,6 +5300,7 @@ function gizmoStep(){
     for(const b of bodies){if(b.kind==='anchor'||b.maxx<G.x-34||b.minx>G.x+34)continue;let any=false;for(const p of b.pts){if(p.pin||Math.abs(p.x-G.x)>30||p.y>G.y+4||p.y<G.y-330)continue;any=true;p.py+=(1-(G.y-p.y)/330)*1.5/Math.sqrt(Math.max(.4,b.ms));}if(any&&b.kind==='ragdoll')b.balance=Math.max(0,b.balance-.05);}
     }
   if(sawDoomed.length)sawDoomStep();
+  doorSweep();
   for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(G.cd>0)G.cd--;const x0=G.x-G.w/2,x1=G.x+G.w/2;let used=false;
     if(G.vy!==undefined&&gravity>0){const gy=groundBelow(G.x,G.y-10);                                             // dropped things fall until something is under them, with one small bounce
       if(G.vx){G.x+=G.vx;if(G.x<XL+12){G.x=XL+12;G.vx=-G.vx*.4;}else if(G.x>XR-12){G.x=XR-12;G.vx=-G.vx*.4;}}                                    /* thrown: it travels, and comes off the side walls */
@@ -5319,8 +5335,54 @@ function gizmoStep(){
    press: a crusher. G.h is how high its top is above the ground; G.t runs round a cycle: up, a six-frame slam, down, a slow rise. G.yb: where the bottom of the block is.
    burner: a vent. G.t runs round a cycle; for the last part of it a jet of fire goes straight up.
    turret: G.a is where it points. It fires TURGUN at the nearest living dummy in bursts of three. */
-const DESTROYG={trap:1,press:1,burner:1,turret:1},TURGUN={n:1,spread:.035,sp:40,dmg:7,push:1.4,vol:.45,life:40};
+const DESTROYG={trap:1,press:1,burner:1,turret:1,door:1},TURGUN={n:1,spread:.035,sp:40,dmg:7,push:1.4,vol:.45,life:40};
+/* ---- the heavy steel door (the user: "add the shut door into the actual game", from their book) ----
+   door: a doorway with a slab that hangs above it. G.k: how far down the slab is (0 open, 1 shut); G.shut: where it is going. A click on it with the hand, or with the Steel door tool, slams it or lifts it.
+   Shut, it is solid: two upright walls (w.door) stand at its sides. The beam across the top is always there. Its walls are drawn by the door, cannot be cut, and go when the door goes.
+   G.dim: how dark it still is around somebody who is coming in through it (bobEnters). */
+const DOORW=88,DOORH=168;
+function doorAt(x,y){for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(G.type==='door'&&Math.abs(x-G.x)<G.w/2+12&&y>G.y-G.h-12&&y<G.y+8)return G;}return null;}
+function doorFlip(G){if(G.cueB)return;G.shut=!G.shut;G.v=0;if(!G.shut)sfx('dooropen');}
+function doorWalls(G,on){if(G.scenery)return;const a=G.x-G.w/2+7,b=G.x+G.w/2-7,t=G.y-G.h;if(!G.top){G.top=mkWall(a,t,b,t);G.top.door=G;}if(!walls.includes(G.top))walls.push(G.top);
+  if(on&&!G.sides)G.sides=[a,b].map(x=>{const w=mkWall(x,t,x,G.y-6);w.door=G;return w;});if(!on&&G.sides){walls=walls.filter(w=>!G.sides.includes(w));G.sides=null;}if(G.sides)for(const w of G.sides)if(!walls.includes(w))walls.push(w);}
+function doorSweep(){let any=false;for(const w of walls)if(w.door&&!gizmos.includes(w.door)){any=true;break;}if(any)walls=walls.filter(w=>!w.door||gizmos.includes(w.door));}
+function doorStep(G){doorWalls(G,G.k>=1);if(G.dim>0&&!G.cueB)G.dim=Math.max(0,G.dim-.05);
+  if(!G.shut){if(G.k>0){G.k=Math.max(0,G.k-.035);if(G.k===0)sfx('click');}return;}
+  if(G.k>=1)return;G.v=(G.v||0)+.024;const y0=G.y-G.h+G.h*G.k;G.k=Math.min(1,G.k+G.v);const yb=G.y-G.h+G.h*G.k,x0=G.x-G.w/2,x1=G.x+G.w/2,last=G.k>=1;
+  for(const b of bodies){if(b.kind==='anchor'||b.remove||b.maxx<x0||b.minx>x1||b.maxy<G.y-G.h||b.miny>G.y+8)continue;
+    let fp=null,n=0;for(const p of b.pts){if(p.gone||p.pin||p.x<x0||p.x>x1||p.y+p.r<y0-30||p.y-p.r>=yb||p.y>G.y+8)continue;n++;fp=fp||p;if(!(b.kind==='ragdoll'&&warded(b)))p.py=p.y-3;}
+    if(!last)continue;let sx=0,m=0;for(const p of b.pts)if(!p.gone){sx+=p.x;m++;}const dir=sx/m>=G.x?1:-1;let out=0;for(const p of b.pts)if(!p.gone&&!p.pin&&p.y>G.y-G.h){const d=dir>0?x1+p.r+1-p.x:p.x-(x0-p.r-1);if(p.x>x0-p.r&&p.x<x1+p.r)out=Math.max(out,d);}
+    if(out>0)for(const p of b.pts)if(!p.pin){p.x+=dir*out;p.px=p.x-dir*4;p.lx=p.x;p.sx=undefined;}   /* nobody is left inside a shut door: it throws them out on the side they are nearest to */
+    if(!n)continue;if(b.kind==='balloon')popBalloon(b);else if(b.kind==='crate')crateHit(b,70);else if(b.kind==='bomb')ignite(b);
+    else if(b.kind==='ragdoll'&&!warded(b)&&!uiOn(b)){b.planted=false;if(!b.dead){mark(b,'steeldoor',null);damage(b,14+n*5);b.stun=Math.max(b.stun,60);tumbleStart(b);react(b,'hit');}hurtPart(fp,.4,.4);if(pasteOn)partHit(b,fp,14);bleedFx(b,fp.x,fp.y,5+n,dir,-1,5);say(b.pts[HEAD].x,b.pts[HEAD].y-34,'SLAM!','#ffe066',16);}}
+  if(last){doorWalls(G,true);shake=Math.max(shake,8);sfx('doorslam');for(const x of [x0+6,x1-6])sparks(x,G.y-3,8,'#ffe9a8',5);smoke(x0,G.y-4,3);smoke(x1,G.y-4,3);}}
+function drawDoorBack(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h;g.fillStyle='#0a0e1c';g.fillRect(x-w/2,t,w,h);const q=g.createLinearGradient(0,t,0,G.y);q.addColorStop(0,'rgba(60,80,150,0)');q.addColorStop(1,'rgba(90,110,180,.16)');g.fillStyle=q;g.fillRect(x-w/2,t,w,h);}
+/* the slab and the frame are nearer to us than whoever stands in the doorway */
+function drawDoorFront(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h,x0=x-w/2;
+  if(G.dim>0){g.fillStyle='rgba(10,14,28,'+Math.min(1,G.dim)+')';g.fillRect(x0,t,w,h);}
+  if(G.k>0){const H1=h*G.k;g.save();g.beginPath();g.rect(x0,t,w,H1);g.clip();g.translate(0,H1-h);g.fillStyle='#7d89a6';g.fillRect(x0,t,w,h);const n=4,ph=(h-22)/n;for(let i=0;i<n;i++){const y=t+7+i*ph;g.fillStyle='#66718f';g.fillRect(x0+13,y,w-26,ph-7);g.fillStyle='#99a5c2';g.fillRect(x0+13,y,w-26,3);g.fillStyle='#4d5876';for(const rx of [x0+18,x0+w-18]){g.beginPath();g.arc(rx,y+ph/2-3,2,0,6.3);g.fill();}}
+    g.fillStyle='#1a1a22';g.fillRect(x0,G.y-11,w,11);g.fillStyle='#ffd24a';for(let sx=x0-12;sx<x0+w;sx+=20){g.beginPath();g.moveTo(sx,G.y);g.lineTo(sx+10,G.y-11);g.lineTo(sx+20,G.y-11);g.lineTo(sx+10,G.y);g.fill();}g.restore();}
+  g.fillStyle='#46527c';g.fillRect(x0-2,t-8,12,h+8);g.fillRect(x0+w-10,t-8,12,h+8);g.fillRect(x0-2,t-10,w+4,16);g.fillStyle='#64719f';g.fillRect(x0-2,t-10,w+4,3);g.fillRect(x0-2,t-7,3,h+7);g.fillRect(x0+w-10,t+6,3,h-6);
+  g.fillStyle='#1b2038';g.beginPath();g.arc(x,t-2,5,0,6.3);g.fill();g.fillStyle=G.k>=1?'#e5484d':G.shut?(frame%8<4?'#ff8a5a':'#7a2a2a'):'#53d18a';g.beginPath();g.arc(x,t-2,3.4,0,6.3);g.fill();}
+/* ---- Bob comes to work: the first time Start is pressed after the game is opened, Bob walks in through a steel door at the edge of the map, and it slams behind him (the user: "make it so when you first join flopworks, bob walks through the door then it shuts") ----
+   b.cue: somebody walking to a spot by order ({x,G,t}); it ends when he is there, or as soon as anything happens to him. */
+let bobCame=false;
+const BOBIN=['Hi, I am Bob. First day at the job.','Hi, I am Bob. I am horribly qualified for this.','That is a very heavy door.','Um, hi! Where is the work room?','Oh. It locks from that side.'];
+/* where Bob's door goes: [x, height, scenery]. As near to an edge of the map as it can be, on dry ground, with room to walk out and nothing dangerous about. A low ledge above makes the door lower; where even that does not fit, the door is only scenery, behind the ledges, and blocks nobody */
+function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(const [h,sc0] of [[DOORH,0],[138,0],[DOORH,1]]){let best=null,bs=1e9;for(let k=0;k<(XR-XL)-2*m;k+=12)for(const x of [XL+m+k,XR-m-k]){const y=sc0?FLOOR:groundBelow(x,FLOOR-30);if(y<FLOOR-2)continue;const d=x<(XL+XR)/2?1:-1,a=Math.min(x-d*m,x+d*(DOORW/2+54)),b=Math.max(x-d*m,x+d*(DOORW/2+54)),t=y-h-10;if(a<XL-2||b>XR+2)continue;let sc=k*.5,no=false;
+    for(const w of walls)if(w.maxx+w.hw>a&&w.minx-w.hw<b&&w.maxy+w.hw>(sc0?y-125:t)&&w.miny-w.hw<y+4){if(sc0&&(w.miny-w.hw>y-14||(d>0?w.minx-w.hw>x+26:w.maxx+w.hw<x-26))){sc+=300;continue;}no=true;break;}if(no)continue;
+    for(const o of bodies){if(o.kind==='anchor'||o.maxy<t)continue;const n=BADB[o.kind]?46:0;if(o.maxx<a-n||o.minx>b+n)continue;if(n){no=true;break;}sc+=o.kind==='ragdoll'?60:400;}if(no)continue;   /* (whoever and whatever stands there is moved aside, but a place without is better) */
+    for(const l of [pads,gizmos,fans,portals])for(const o of l){const w=(o.w||60)/2+(l===gizmos&&o.type!=='kit'?16:0);if(o.x+w>a&&o.x-w<b&&(o.y===undefined||o.y>t)){no=true;break;}}if(no)continue;
+    let wet=0;for(let i=0;i<LN;i++)if(LX[i]>a-12&&LX[i]<b+12&&LY[i]>t)wet++;if(wet>2)continue;if(sc<bs){bs=sc;best=x;}}if(best!==null&&bs<9000)return [best,h,sc0];}return null;}
+function bobEnters(){if(bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
+  for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}   /* whoever or whatever is in the way stands a little further along */
+  let b=null;for(const o of bodies)if(o.kind==='ragdoll'&&o.C===CHARS.bob&&!o.dead&&!o.held&&o!==possessed){b=o;break;}   /* a Bob who was already there by himself is the one who comes in */
+  if(b&&!b.remove)removeBody(b);b=makeRagdoll('bob',x-d*10,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0};b.balance=1;G.cueB=b;}
+function cueEnd(b){const G=b.cue.G;b.cue=null;if(!G)return;G.cueB=null;if(gizmos.includes(G)&&!G.shut&&!b.held){doorFlip(G);b.cueT=frame+34;b.cueD=Math.sign(G.x-b.pts[HIP].x)||1;}}
+function cueStep(b){const C=b.cue,h=b.pts[HIP];if(b.dead||b.held||b.stun>0||b.tumble||b.burn>0||b===possessed||b.mode!=='stand'||++C.t>190||!gizmos.includes(C.G)){cueEnd(b);return false;}
+  const dx=C.x-h.x;if(Math.abs(dx)<8){cueEnd(b);return false;}C.G.dim=clamp(.92*(1-(Math.abs(h.x-C.G.x)-4)/34),0,.92);const I={mv:Math.sign(dx)*Math.min(1,.4+Math.abs(dx)/60),jump:false,crouch:false,arms:'idle',speedMul:.75,lean:0};b.flop=false;b.facing=Math.sign(dx);b.balance=clamp(b.balance+.05,0,1);b.xa='idle';if(b.balance>.02)applyPose(b,I);return true;}
 function gizmoDestroy(G){
+  if(G.type==='door'){doorStep(G);return;}
   if(G.type==='trap'){
     if(G.shut>0){G.shut--;const b=G.hb,p=G.hq;
       if(b&&(b.remove||p.gone||b.held))G.hb=null;                                    /* pulled free, or that part is gone */
@@ -5368,6 +5430,7 @@ function gizmoDestroy(G){
     G.n=(G.n||0)+1;if(G.n>=3){G.n=0;G.cd=60;G.hi=rnd(0,1.5);}else G.cd=7;}
 }
 function drawDestroyGizmo(g,G){const x=G.x,y=G.y;
+  if(G.type==='door'){drawDoorBack(g,G);return;}
   if(G.type==='trap'){const k=34/18,sh=G.shut>0;g.save();g.translate(x-12*k,y-21.4*k);g.scale(k,k);g.fillStyle='#3a4670';rr(g,3,18.6,18,2.8,1.4);g.fill();g.fillStyle='#c9d2e3';for(const tx of [7,12,17]){g.beginPath();g.moveTo(tx,18.6);g.lineTo(tx+1.8,14.8);g.lineTo(tx+3.6,18.6);g.closePath();g.fill();}   /* as on its button: a lower jaw, and an upper jaw hinged at one end that is up while it is open */
     g.save();g.translate(3.6,17.8);g.rotate(sh?0:-.733);g.translate(-3.6,-17.8);g.fillStyle='#5b6788';rr(g,3,15.2,18,2.8,1.4);g.fill();g.fillStyle='#f2f5ff';for(const tx of [6,10.6,15.2]){g.beginPath();g.moveTo(tx,18);g.lineTo(tx+1.8,21.6);g.lineTo(tx+3.6,18);g.closePath();g.fill();}g.restore();
     g.fillStyle=G.cd>0&&!sh?'#8a3a3a':'#e5484d';g.beginPath();g.arc(4,18.4,2.2,0,6.3);g.fill();g.restore();return;}
@@ -5724,7 +5787,7 @@ function slash(x1,y1,x2,y2,dx,dy,tg){
       if(b.kind==='ragdoll'){sliceLimb(b,s,x1,y1,x2,y2,dx,dy,pw,tf);if(only){only.done=true;break;}}else cutStick(b,s);}}
   for(const l of links)if(!l.cut&&segInt(x1,y1,x2,y2,l.p.x,l.p.y,l.q.x,l.q.y)){l.cut=true;sfx('snip');}
   const rx=x2-x1,ry=y2-y1;
-  for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.conc||!segInt(x1,y1,x2,y2,w.x1,w.y1,w.x2,w.y2))continue;   /* a wall is cut in two where the blade crosses it */
+  for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.conc||w.door||!segInt(x1,y1,x2,y2,w.x1,w.y1,w.x2,w.y2))continue;   /* a wall is cut in two where the blade crosses it */
     const qx=w.x2-w.x1,qy=w.y2-w.y1,len=hyp(qx,qy)||1,t=((w.x1-x1)*ry-(w.y1-y1)*rx)/((rx*qy-ry*qx)||1e-9),gp=11/len,a=t-gp,b=t+gp,mx=w.x1+qx*t,my=w.y1+qy*t;
     walls.splice(i,1);if(a*len>14)walls.push(mkWall(w.x1,w.y1,w.x1+qx*a,w.y1+qy*a));if((1-b)*len>14)walls.push(mkWall(w.x1+qx*b,w.y1+qy*b,w.x2,w.y2));
     sparks(mx,my,12,'#ffd27a',6);smoke(mx,my,2);sfx('snip');mayhem+=3;}
@@ -5933,7 +5996,7 @@ let curChar='bob',curMode='stand';
 let ccT=0;function ccMark(id,hold){clearTimeout(ccT);document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',id!==null&&x.dataset.id===id));if(id!==null&&!hold)ccT=setTimeout(()=>ccMark(null),350);}
 const TOOLS={
   grab:{name:'Grab',icon:'✋',desc:'Drag any body part and fling it. Grabbing a ragdoll selects it. It scoops up liquid and sand too: press on water, lava, acid, honey or sand, carry the blob, and let go to throw it.',
-    down(){capeG=null;if(capeGrab())return;const p=findPoint(mouse.x,mouse.y,42);if(p){grab=p;if(p.b.kind==='ragdoll'){select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'lifted',null,true);witness(p.x,p.y,'seeLift',null,p.b,p.b.C.name,'look');}}}else{select(null);liquidGrab();}},
+    down(){capeG=null;if(capeGrab())return;const p=findPoint(mouse.x,mouse.y,42);if(p){grab=p;if(p.b.kind==='ragdoll'){select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'lifted',null,true);witness(p.x,p.y,'seeLift',null,p.b,p.b.C.name,'look');}}}else{select(null);const D=doorAt(mouse.x,mouse.y);if(D){doorFlip(D);return;}liquidGrab();}},
     up(){liquidDrop();if(grab){const slack=capeHeld(grab.b)&&!capeG.tight;grab.b.held=false;if(!slack){grab.b.tumbleDmg=0;if(onBody(grab))tossed(grab.b);}grab=null;}capeG=null;},   // (a new throw: its quarter of health starts from nothing)
     step(){liquidCarry();if(!grab)return;if(grab.b.remove||grab.pin){grab.b.held=false;grab=null;return;}if(grab.b.held&&!grab.att&&!onBody(grab))grab.b.held=false;/* the part came off in the hand: the dummy is let go */if(capeHeld(grab.b)){capePull();return;}const p=grab,vx=clamp((mouse.x-p.x)*.45,-48,48),vy=clamp((mouse.y-p.y)*.45,-48,48);p.px=p.x-vx;p.py=p.y-vy;}},
   brute:{name:'Brute Force',short:'Brute',icon:'💪',desc:'Grab a body part and pull: it is ripped right out of the body, bone, nerves and all, and comes away in your hand. A hand takes the forearm with it, an elbow the whole arm, a foot the shin, a knee the whole leg (the bone comes out with its ball joint); the head comes off with the spine hanging from it, and the chest or hips tear the body in two. Stumps and torn-off pieces can be pulled apart again. Let go to drop what you pulled out.',
@@ -5984,8 +6047,8 @@ const TOOLS={
     up(){if(wallA&&hyp(mouse.x-wallA.x,mouse.y-wallA.y)>24){walls.push(mkWall(wallA.x,wallA.y,mouse.x,mouse.y));sfx('click');}wallA=null;}},
   eraser:{name:'Eraser',icon:'🧽',desc:'Click or drag over ragdolls, props, ropes and walls to delete them.',
     down(){this.erase(true);},move(){if(mouse.down)this.erase(false);},
-    erase(click){fluidErase(mouse.x,mouse.y,26);for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(Math.abs(mouse.x-G.x)<G.w/2+8&&Math.abs(mouse.y-G.y)<26){gizmos.splice(i,1);return;}}const p=findPoint(mouse.x,mouse.y,20,()=>true);if(p){removeBody(p.b,true);return;}
-      for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.conc){if(mouse.x>w.minx-3&&mouse.x<w.maxx+3&&Math.abs(mouse.y-w.y1)<CB/2+3){concreteRemove(clamp(mouse.x,w.minx+1,w.maxx-1),w.y1);return;}continue;}if(distSeg(mouse.x,mouse.y,w.x1,w.y1,w.x2,w.y2)<w.hw+6){walls.splice(i,1);return;}}
+    erase(click){fluidErase(mouse.x,mouse.y,26);for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(Math.abs(mouse.x-G.x)<G.w/2+8&&Math.abs(mouse.y-G.y)<26||G.type==='door'&&doorAt(mouse.x,mouse.y)===G){gizmos.splice(i,1);doorSweep();return;}}const p=findPoint(mouse.x,mouse.y,20,()=>true);if(p){removeBody(p.b,true);return;}
+      for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.door)continue;if(w.conc){if(mouse.x>w.minx-3&&mouse.x<w.maxx+3&&Math.abs(mouse.y-w.y1)<CB/2+3){concreteRemove(clamp(mouse.x,w.minx+1,w.maxx-1),w.y1);return;}continue;}if(distSeg(mouse.x,mouse.y,w.x1,w.y1,w.x2,w.y2)<w.hw+6){walls.splice(i,1);return;}}
       for(const l of links)if(distSeg(mouse.x,mouse.y,l.p.x,l.p.y,l.q.x,l.q.y)<8){l.cut=true;return;}
       if(!click)return;
       for(let i=pads.length-1;i>=0;i--)if(Math.abs(mouse.x-pads[i].x)<pads[i].w/2&&Math.abs(mouse.y-pads[i].y)<24){pads.splice(i,1);return;}
@@ -6051,6 +6114,8 @@ const TOOLS={
     down(){gizmos.push({type:'trap',x:mouse.x,y:groundBelow(mouse.x,mouse.y-10,true),w:34,cd:30,shut:0});if(gizmos.length>40)gizmos.shift();sfx('click');}},
   press:{name:'Crusher',icon:'',desc:'Put up a crusher: click where its top should be. Every few seconds the block slams down and flattens whatever is under it. Its lamp turns red just before.',
     down(){const gy=groundBelow(mouse.x,mouse.y-10,true);gizmos.push({type:'press',x:mouse.x,y:gy,w:60,h:clamp(gy-mouse.y,90,260),t:0,cd:0});if(gizmos.length>40)gizmos.shift();sfx('click');}},
+  door:{name:'Steel door',short:'Door',icon:'',desc:'Put up a heavy steel door; it slams shut as soon as it stands. Click the door, with this or with the hand, to lift it or to slam it again. Shut, nothing gets through. Do not stand under it.',
+    down(){const D=doorAt(mouse.x,mouse.y);if(D){doorFlip(D);return;}const y=groundBelow(mouse.x,mouse.y-10,true);gizmos.push({type:'door',x:clamp(mouse.x,XL+DOORW/2+2,XR-DOORW/2-2),y,w:DOORW,h:DOORH,k:0,shut:true,cd:0});if(gizmos.length>40)gizmos.shift();}},
   burner:{name:'Flame vent',short:'Burner',icon:'',desc:'Place a vent on the ground. Every few seconds it shoots a jet of fire straight up and sets light to whatever is over it.',
     down(){gizmos.push({type:'burner',x:mouse.x,y:groundBelow(mouse.x,mouse.y-10,true),w:30,t:60,cd:0});if(gizmos.length>40)gizmos.shift();sfx('click');}},
   turret:{name:'Turret',icon:'',desc:'Set up a turret. It turns to face the nearest living dummy within reach and fires bursts of three shots at it.',
@@ -6986,7 +7051,7 @@ function makeBowl(x,y,r,m){const b=makeBall(x,y),p=b.pts[0];b.bowl=true;b.ms=m*.
 POWERS.mendPotion={name:'Full Health potion',short:'Max HP',icon:'🧪',desc:'Click a dummy to hand it the bottle, or click or drag on empty space to throw one that splashes everyone near where it bursts: its health goes straight back to full, and that is all, even for the dead (but not without a head or cut in half). Nothing else changes: missing parts stay missing, cuts, bruises and looks stay as they are.',down(){potionDown('mend');},up(){potionUp();}};
 POWERS.mendSyringe={name:'Full Health syringe',short:'Max HP',icon:'💉',desc:'Click a dummy to inject it: its health goes straight back to full, and that is all, even for the dead (but not without a head or cut in half). Nothing else changes: missing parts stay missing, cuts, bruises and looks stay as they are.',down(){syringeDown('mend');}};
 const SECTIONS={
-  toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Melee',['sword','katana','machete','knife','axe','bat','golf','hockey','crowbar','pan','sledge']],['Build',['spawn','crate','ball','balloon','wall','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
+  toolGrid:[['Hands',['grab','brute','pin','rope','weld','blade','eraser','magnet','extinguisher']],['Destroy',['cannon','rocket','hammer','wreck','boulder','chainsaw','mace','glove','stomp']],['Traps',['spikes','trap','press','burner','turret','tesla','saw','peel']],['Explosives',['bomb','grenade','dynamite','cluster','c4','mine','tnt','firework']],['Guns',['pistol','uzi','smg','rifle','shotgun','sniper','minigun','flamer','launcher']],['Melee',['sword','katana','machete','knife','axe','bat','golf','hockey','crowbar','pan','sledge']],['Build',['spawn','crate','ball','balloon','wall','door','bouncer','fan','portal','sand','concrete','belt','kit','pizza','burger','confetti','bowl']],['Liquids',['water','blood','lava','acid','honey','gluel']]],
   powerGrid:[['Forces',['blast','hole','tele','lift','twister','quake','gust','swap','launch','pillar','warp','stun','disarm','anvil','slam']],['Elements',['bolt','fire','ice','rain','meteor','skylaser','geyser','wave','erupt','shower','acidrain','evap','blizzard','storm','honeyrain']],['Bodies',['size','heal','sleep','rage','clone','party','shield','rubber','dizzy','feather','floaty','heavy','haste','bomb','cupid','feud','zombie','scare','peace']],['Potions',['mendPotion','syrAdren','syrRegen','syrImmortal','syrArms','syrVirus','syrSedate','botRegen','botStrong','botSwift','botInvis','botFire','botGiant','botPoison','botSkel','botTiny','botFury','botJump','botCure']],['Syringes',['mendSyringe','injAdren','potRegen','potImmortal','potStrong','potSwift','potInvis','potFire','potGiant','potPoison','potSkel','potTiny','potFury','potJump','potDoze','potCure','injRegen','injArms','injVirus']],['Time',['slow','fast']]]};
 let cur=TOOLS.grab,curId='grab';
 /* ---- the middle mouse button: MID.on while it is held; midLast: which flow it repeats ('bolt', or a liquid tool's id) ---- */
@@ -7116,7 +7181,7 @@ function speechMood(t){t=String(t||'').toLowerCase();for(const q of SAYMOOD)if(q
 function sayMood(b){const B=b.bubble;if(B.md===undefined)B.md=speechMood(B.t);return B.md||(b.C.temper?temperMood(b):'talk');}   // worked out once for each speech bubble
 function eyeSore(b){const hd=b.pts[HEAD];if(!goreOn||!hd||hd.gone||b.sticks[SN].skel||isSkel(b))return null;const v=hd.bruise||0;if(v>(b.eyeB||0)+.01)b.eyeHit=frame;b.eyeB=v;   /* eyeHit: when the eye last got worse (the bruise only fades between hits) */
   if(v<=.5||!(frame-b.eyeHit<240))return null;return v>.72&&frame-b.eyeHit<70?'pain':'sad';}   /* only a really bruised eye (from .5, where the swollen cheek shows), and only for a few seconds after the hit (the user asked for it not to last): pained for about a second if it is very bad, then a frown until about 4 s; the black eye itself stays until it heals */
-function moodOf(b){
+function moodOf(b){if(b.mvMood&&movie)return b.mvMood;   /* (the movie: the face the script asks for) */
   if(b.dead)return 'dead';if(b.frozen>0)return 'frozen';if(b.sleep>0)return 'sleep';
   if(b.shock>0||b.burn>0)return 'pain';if(b.hurt>0)return 'ouch';if(b===possessed)return 'possessed';   /* possessed: its own face, glowing eyes (the user asked) */if(b.out)return b.stir?'groggy':'out';if(b.stun>22||b.tumble||b.dizzy>0)return 'dizzy';if(b.grog&&b.awake<80&&!b.bubble)return 'groggy';
   if(b.bz&&b.bz.ph==='charge')return 'angry';
@@ -7141,7 +7206,7 @@ function drawFace(g,b,C,r,u,f,ex,ey){drawFace0(g,b,C,r,u,f,ex,ey);const bm=moodO
   for(const [x,y] of E){g.fillStyle='rgba(125,240,255,'+(.28*pulse).toFixed(3)+')';g.beginPath();g.arc(x,y,4.4*k,0,6.3);g.fill();   // the glow
     g.fillStyle=face==='robot'?'#7df0ff':'#1a1a22';g.beginPath();g.arc(x,y,2.5*k,0,6.3);g.fill();g.fillStyle='#7df0ff';g.beginPath();g.arc(x,y,1.95*k,0,6.3);g.fill();g.fillStyle='#e9feff';g.beginPath();g.arc(x,y,.85*k,0,6.3);g.fill();}}   // a blank, glowing eye
 function drawFace0(g,b,C,r,u,f,ex,ey){
-  const m0=moodOf(b),af=m0==='afraid',m=m0==='possessed'?'focus':m0==='out'?'sleep':m0==='groggy'?'sick':af?'scared':m0,   /* af: afraid. Faces with no afraid look of their own (robot, ghost, skull) show scared */   /* possessed: drawn blank (a flat mouth), then the glowing eyes go over it */mm=b.C.custom&&b.bubble&&m!=='laugh'&&m===sayMood(b)?'talk':m,/* mm: what the mouth is doing. A custom character keeps its temperament's eyes and brows while it talks, and only the mouth moves */ink='#1a1a22',sp=4.3*u,L=ex-sp,Rr=ex+sp,t=b.t,blink=t%170<6,wob=Math.abs(Math.sin(t*.35)),face=C.face;
+  const m0=moodOf(b),af=m0==='afraid',m=m0==='possessed'?'focus':m0==='out'?'sleep':m0==='groggy'?'sick':af?'scared':m0,   /* af: afraid. Faces with no afraid look of their own (robot, ghost, skull) show scared */   /* possessed: drawn blank (a flat mouth), then the glowing eyes go over it */mm=b.C.custom&&b.bubble&&m!=='laugh'&&m===sayMood(b)||b.mvTalk>.04?'talk':m,/* mm: what the mouth is doing. A custom character keeps its temperament's eyes and brows while it talks, and only the mouth moves */ink='#1a1a22',sp=4.3*u,L=ex-sp,Rr=ex+sp,t=b.t,blink=t%170<6,wob=b.mvTalk!==undefined?b.mvTalk*1.5:Math.abs(Math.sin(t*.35)),face=C.face;   /* mvTalk: how loud the recorded voice is right now, so the mouth goes with the words */
   const seg=(a)=>{g.beginPath();for(let i=0;i<a.length;i+=4){g.moveTo(a[i],a[i+1]);g.lineTo(a[i+2],a[i+3]);}g.stroke();};
   const chev=(x,y,d,w)=>{g.beginPath();g.moveTo(x-d*w,y-w);g.lineTo(x+d*w*.8,y);g.lineTo(x-d*w,y+w);g.stroke();};                 // > or <
   const arcUp=(x,y,w)=>{g.beginPath();g.arc(x,y+w*.45,w,1.15*PI,1.85*PI);g.stroke();};                                      // ^ a laughing eye
@@ -7220,7 +7285,7 @@ function drawFace0(g,b,C,r,u,f,ex,ey){
     else if(af)seg([L-3*u,ey-3.6*u,L+2.2*u,ey-6*u,Rr+3*u,ey-3.6*u,Rr-2.2*u,ey-6*u]);   // afraid: worried brows, the inner ends pushed up
     else if(m==='scared'||m==='frozen'){g.beginPath();g.arc(L,ey-3.6*u,2.8*u,1.2*PI,1.8*PI);g.stroke();g.beginPath();g.arc(Rr,ey-3.6*u,2.8*u,1.2*PI,1.8*PI);g.stroke();}
     else if(m==='focus'&&!(m0==='possessed'&&!b.C.mean&&face!=='angry'))seg([L-2.6*u,ey-3.6*u,L+2.6*u,ey-3.2*u,Rr-2.6*u,ey-3.2*u,Rr+2.6*u,ey-3.6*u]);   /* (possessed: no brows on the nicer ones, only the mean and angry-faced keep a scowl; the user asked) */
-    if(face!=='ninja'){g.lineWidth=1.5*u;g.beginPath();                                             // mouth
+    if(face!=='ninja'&&!b.mvMouth){g.lineWidth=1.5*u;g.beginPath();                                             // mouth
       if(mm==='talk'&&m!=='talk'){g.fillStyle='#3a1418';g.ellipse(ex,6.2*u,2.4*u,(.6+wob*2.4)*u,0,0,6.3);g.fill();}
       else if(m==='dead'){g.moveTo(ex-3*u,6.5*u);g.lineTo(ex+3*u,6.5*u);g.stroke();}
       else if(m==='sleep'){g.fillStyle='#3a1418';g.ellipse(ex,6.6*u,1.3*u,1.6*u,0,0,6.3);g.fill();}
@@ -7863,7 +7928,7 @@ function render(a){
   if(cur===POWERS.hole&&mouse.down){const gr=g.createRadialGradient(mouse.x,mouse.y,6,mouse.x,mouse.y,130);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.25,'rgba(30,5,60,.9)');gr.addColorStop(.5,'rgba(140,70,255,.25)');gr.addColorStop(1,'rgba(140,70,255,0)');g.fillStyle=gr;g.beginPath();g.arc(mouse.x,mouse.y,130,0,6.3);g.fill();
     g.strokeStyle='rgba(210,170,255,.7)';g.lineWidth=2;for(let i=0;i<3;i++){g.beginPath();g.arc(mouse.x,mouse.y,34+i*14,frame*.12+i*2,frame*.12+i*2+2.2);g.stroke();}}
   // walls
-  g.lineCap='round';for(const w of walls){if(w.conc){drawConcrete(g,w);continue;}g.strokeStyle='#4a5a8c';g.lineWidth=w.hw*2;g.beginPath();g.moveTo(w.x1,w.y1);g.lineTo(w.x2,w.y2);g.stroke();g.strokeStyle='#7f93cf';g.lineWidth=2.5;g.beginPath();g.moveTo(w.x1,w.y1-w.hw*.4);g.lineTo(w.x2,w.y2-w.hw*.4);g.stroke();}
+  g.lineCap='round';for(const w of walls){if(w.door)continue;if(w.conc){drawConcrete(g,w);continue;}g.strokeStyle='#4a5a8c';g.lineWidth=w.hw*2;g.beginPath();g.moveTo(w.x1,w.y1);g.lineTo(w.x2,w.y2);g.stroke();g.strokeStyle='#7f93cf';g.lineWidth=2.5;g.beginPath();g.moveTo(w.x1,w.y1-w.hw*.4);g.lineTo(w.x2,w.y2-w.hw*.4);g.stroke();}
   drawGadgets(g);
   for(const l of links)drawRope(g,l);
   for(const b of bodies)if(b.kind!=='ragdoll')drawProp(g,b);
@@ -7872,6 +7937,7 @@ function render(a){
   if(capeBits.length)drawCapeBits(g);
   for(const b of bodies)if(b.kind==='ragdoll'&&!(b.cprShow>=frame-2||b.topT>=frame-2))drawRag(g,b);
   for(const b of bodies)if(b.kind==='ragdoll'&&(b.cprShow>=frame-2||b.topT>=frame-2))drawRag(g,b);                        // someone kneeling over a body to give CPR is beside it, nearer to us: drawn on top of it
+  for(const G of gizmos)if(G.type==='door')drawDoorFront(g,G);
   if(MAPS[curMap].front){g.save();MAPS[curMap].front(lightBg?lightCtx(g):g,f=>XL+f*(XR-XL),hh=>FLOOR-hh*Math.min(1,(FLOOR-CEIL)/560));g.restore();}   /* what stands in front of everyone (the DJ's decks) */
   drawFluid(g);
   for(const b of bodies)if(b.kind==='ragdoll')drawRagOverlay(g,b);
@@ -7949,9 +8015,16 @@ function render(a){
 let last=performance.now(),acc=0,statT=0;
 function loopErr(e,where){const L=window.__flopErrors||(window.__flopErrors=[]);L.push({where,frame,msg:String(e&&e.message||e),stack:String(e&&e.stack||'').split(String.fromCharCode(10)).slice(0,4).join(' | ')});if(L.length>30)L.shift();if(L.length<=5)console.error('Flopworks: error in '+where+' (the game carries on)',e);}
 const STEPBUDGET=13;
+/* ---- the movie (the user wrote a book about the game: "make a movie about the book in flop works, like make a button where you can watch it") ----
+   Everything about it, the recorded voices too, is in flopworks-movie.js, which is only fetched when somebody presses the button. While it plays (movie), it has the picture, the clock and every dummy to itself; the player's own scene is put aside and handed back afterwards. Made in flopworks-movie-src. */
+let movie=null,extraWait=false;const EXTRA={movie:['flopworks-movie.js?v=6a36538f','movieStart','.mvb','The movie'],book:['flopworks-book.js?v=748bb96f','bookOpen','.bkb','The book']};   /* (raise v when the file changes, or browsers keep the old one) */
+function extraOpen(k){if(movie||extraWait)return;audioKick();const X=EXTRA[k],go=()=>{extraBusy(X,false);try{window[X[1]]();}catch(e){movie=null;loopErr(e,k);setInfo(X[3]+' could not start.');}};if(window[X[1]]){go();return;}
+  extraBusy(X,true);const s=document.createElement('script');s.src=X[0];s.onload=go;s.onerror=()=>{extraBusy(X,false);s.remove();const t=X[3]+' could not be loaded. Check your connection and try again.';setInfo(t);$('extraMsg').textContent=t;};document.head.appendChild(s);}
+function extraBusy(X,w){extraWait=w;for(const e of document.querySelectorAll(X[2]))e.classList.toggle('wait',w);$('extraMsg').textContent=w?'Loading '+X[3].toLowerCase()+'…':'';}
 function loop(now){
   requestAnimationFrame(loop);                                   /* asked for first, so that nothing that goes wrong below can stop the game */
   const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(movie){try{movie.frame(dt);}catch(e){loopErr(e,'movie');if(movie)movie.fail();}return;}
   try{if(cine)cineStep(dt);else if(!paused){acc+=dt*timeScale;let n=0;const st0=performance.now();while(acc>=STEP&&n<4){step();acc-=STEP;n++;if(acc>=STEP&&performance.now()-st0>STEPBUDGET){acc=0;break;}}if(n===4)acc=0;   /* STEPBUDGET: once this much of the frame has gone on stepping, the steps still owed are dropped */}else pausedStep();}catch(e){acc=0;loopErr(e,'step');}
   try{camStep();vitFade();}catch(e){loopErr(e,'camera');}
   try{render(paused?1:acc/STEP);}catch(e){loopErr(e,'render');try{const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;}catch(_){}}
@@ -8313,7 +8386,8 @@ function buildUI(){
   try{if(localStorage.getItem('flopworksM.react')==='0')reactOn=false;}catch(e){}
   setReactOn(reactOn);
   $('bMute').onclick=toggleMute;$('bHelp').onclick=()=>{$('help').style.display='flex';};
-  $('bStart').onclick=()=>{audioKick();$('help').style.display='none';};
+  $('bStart').onclick=()=>{audioKick();$('help').style.display='none';bobEnters();};
+  for(const id of ['bMovie','bMovie2','bMovie3','bBook','bBook2','bBook3'])$(id).onclick=e=>{e.currentTarget.blur();extraOpen(id[1]==='M'?'movie':'book');};
   for(const e of document.querySelectorAll('.tb'))e.addEventListener('click',()=>e.blur());
 }
 function healKey(){
@@ -8598,7 +8672,7 @@ const MAPS={
   custom:{name:'🛠️ Custom',desc:'An empty map in the size you set with the sliders below. J zooms out to see it all, Z zooms in on the cursor, the mouse wheel scrolls up and down (Shift + wheel sideways).',custom:true,
     build(m){makeRagdoll(startChar(),m.X(.5),m.Y(70),'stand');}},
 };
-function loadMap(id){
+function loadMap(id){if(movie)return;
   curMap=MAPS[id]?id:'lab';const M=MAPS[curMap];worldSize=M.custom?customSize.slice():MOBV.world(VR-VL,VB+14-VT);fitWorld();let fitted=false;
   if(camMapZ&&!M.custom){const z=Math.min(5,camMapZ),cw=Math.round((VR-VL)/z),ch=Math.round((VB+14-VT)/z-14);if(cw>=(M.open?200:560)&&ch>=(M.open?140:330)&&(cw<XR-XL-1||ch<FLOOR-CEIL-1)){worldSize=[cw,ch];fitWorld();fitted=true;}}   /* 'Map the size of the camera' on an open scene (Lab, OG): build it at that size straight away. Building it full size and cutting it afterwards threw away everyone who stood outside the cut. */
   clearAll();mayhem=0;kos=0;setGrav(M.grav||0);
@@ -8720,6 +8794,7 @@ const ICO=(()=>{
     glove:s('M1.4 12.4 L3 9.8 L4.8 14.6 L6.4 10.6',GY,1.6)+r(6.6,8.6,3.8,7.4,WH,1.3)+r(10.6,3.4,6.4,6,RD,3)+r(9.8,5.8,12,12.2,RD,5.6)+r(13,7.8,5.4,1.7,'#ff8f93',.85),
     stomp:s('M2.8 21.4 L1.4 20 M21.2 21.6 L22.6 20.2',YE,1.5)+r(7,1.4,7.2,8.4,BL,1.2)+p('M6.4 9.6 H14.8 V13.6 Q20.8 13.8 20.8 18.2 V19.6 H6.4Z',BR)+r(6,8.6,9.2,2.6,'#c98f4e',1.1)+r(5.6,19,16,2.8,BK,1.3),
     trap:r(3,18.6,18,2.8,DK,1.4)+p('M7 18.6 L8.8 14.8 L10.6 18.6Z',ST)+p('M12 18.6 L13.8 14.8 L15.6 18.6Z',ST)+p('M17 18.6 L18.8 14.8 L20.6 18.6Z',ST)+g(-42,r(3,15.2,18,2.8,SL,1.4)+p('M6 18 L7.8 21.6 L9.6 18Z',WH)+p('M10.6 18 L12.4 21.6 L14.2 18Z',WH)+p('M15.2 18 L17 21.6 L18.8 18Z',WH),3.6,17.8)+c(4,18.4,2.2,RD),
+    door:r(3.4,2.4,17.2,19.2,'#46527c',1.2)+r(5.8,5,12.4,16.6,'#0a0e1c',.4)+r(5.8,5,12.4,11.2,GY,.4)+r(7.4,6.4,9.2,3.4,'#66718f',.5)+r(7.4,10.8,9.2,3.4,'#66718f',.5)+r(5.8,14.8,12.4,1.8,YE)+s('M8 19.4 L12 17.4 L16 19.4','#7f93cf',1.3),
     press:r(3,20.6,18,1.8,DK,.9)+r(4,2,16,3.8,SL,1.4)+r(10.6,5.8,2.8,5.4,ST)+r(5,11,14,7,GY,1.6)+r(5,15.4,14,2.6,YE,1.2)+s('M3.4 18.8 L2 17.4 M20.6 18.8 L22 17.4',YE,1.4),
     burner:p('M12 1.6 Q17.6 7.4 15.4 11.6 Q14.2 13.8 12 13.8 Q9.8 13.8 8.6 11.6 Q6.4 7.4 12 1.6Z',OR)+p('M12 6.4 Q14.8 9.6 13.7 11.6 Q13 12.8 12 12.8 Q11 12.8 10.3 11.6 Q9.2 9.6 12 6.4Z',YE)+r(8.8,13.4,6.4,3,ST,1)+p('M4.6 21.4 L7.4 16 H16.6 L19.4 21.4Z',SL),
     turret:s('M12 15 L6 21.4 M12 15 L18 21.4 M12 15 V21.4',GY,1.9)+g(-25,r(12,9.4,9.4,3.4,ST,1.2),10.6,11)+c(10.6,11,4.8,SL)+c(9.6,10.4,1.4,RD)+p(star(21,6.2,2.2,.85,4),YE),
@@ -8941,7 +9016,7 @@ function icoDraw(g,ic,x,y,z){if(typeof ic!=='string'||ic[0]!=='<'){g.fillText(ic
 /* an icon inside a line of text (the top line): the same drawing, smaller and on the line */
 function icoInl(ic){return typeof ic==='string'&&ic[0]==='<'?ic.replace(/style="display:block"/,'style="display:inline-block;vertical-align:-4px;height:17px;width:auto"'):ic;}
 /* the top bar's own buttons */
-function icoTop(){const U=ICO.U,S=ICO.svg;$('bClear').innerHTML=S(U.clear,16,true)+' Clear';$('bAll').innerHTML=S(U.spawnAll,16,true)+' Spawn all';{const q=$('bSplit');if(q)q.innerHTML=S(ICO.XI.swords,15,true)+' Red vs Blue';const fl=$('mkFill');if(fl)fl.innerHTML=S(ICO.XI.bucket,15,true)+' Fill';const hg=$('helpGear');if(hg)hg.innerHTML=S(U.gear,15,true);}{const h=$('setTitle');if(h)h.innerHTML=S(U.gear,17,true)+' Settings';}$('bReset').innerHTML=S(U.reset,15,true)+' Reset';$('bSet').innerHTML=S(U.gear,18,true);$('bHelp').innerHTML=S(U.help,18,true);
+function icoTop(){const U=ICO.U,S=ICO.svg;$('bClear').innerHTML=S(U.clear,16,true)+' Clear';$('bAll').innerHTML=S(U.spawnAll,16,true)+' Spawn all';{const mi=ICO.SI.setCine;$('bMovie').innerHTML=S(mi,16,true)+' Movie';$('bMovie2').innerHTML=S(mi,20,true)+' Watch the movie';$('movIcon').innerHTML=S(mi,20);const bk='<path d="M2.5 5.5C6 4 9.5 4.3 12 6.5V20.5C9.5 18.5 6 18.2 2.5 19.5Z" fill="#fdf3d8" stroke="#1a1a22" stroke-width="1.4" stroke-linejoin="round"/><path d="M21.5 5.5C18 4 14.5 4.3 12 6.5V20.5C14.5 18.5 18 18.2 21.5 19.5Z" fill="#f4e4b8" stroke="#1a1a22" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 9l4.5.6M5 12l4.5.6M14.5 9.6L19 9M14.5 12.6L19 12" stroke="#8a6a4a" stroke-width="1.2" fill="none"/>';$('bBook').innerHTML=S(bk,16,true)+' Book';$('bBook2').innerHTML=S(bk,20,true)+' Read the book';$('bookIcon').innerHTML=S(bk,20);}{const q=$('bSplit');if(q)q.innerHTML=S(ICO.XI.swords,15,true)+' Red vs Blue';const fl=$('mkFill');if(fl)fl.innerHTML=S(ICO.XI.bucket,15,true)+' Fill';const hg=$('helpGear');if(hg)hg.innerHTML=S(U.gear,15,true);}{const h=$('setTitle');if(h)h.innerHTML=S(U.gear,17,true)+' Settings';}$('bReset').innerHTML=S(U.reset,15,true)+' Reset';$('bSet').innerHTML=S(U.gear,18,true);$('bHelp').innerHTML=S(U.help,18,true);
   $('bPause').innerHTML=paused?S(U.play,15,true)+' Play':S(U.pause,15,true)+' Pause';$('bMute').innerHTML=S(muted?U.mute:U.sound,18,true);$('bGrav').innerHTML=S(U.grav,16,true)+' '+GRAVS[gravMode].n;icoRows();}
 /* the settings rows: each one's picture, found by the id of its switch */
 function icoRows(){if(!ICO.SI.setLow)ICO.SI.setLow=ICO.SI.setPerf;   /* (Low-end mode shares the performance picture) */
@@ -9165,7 +9240,7 @@ function setPerf(v){MOBV.perf=!!v;MOBV.dpr=v?1.5:2;try{localStorage.setItem('flo
     '<li><b>'+HI('tools')+' Tools</b> and <b>'+HI('powers')+' Powers</b>: pick one, then touch the arena. The last few you used wait at the left edge.</li>'+
     '<li>Tap the small health card for everything about a dummy.</li>'+
     '<li><b>⇄ Alt</b> shows up for tools with a second job, such as soaking liquid back up.</li>';}
-{const ul=document.querySelector('#help .card ul'),bs=$('bStart');if(ul&&bs){ul.parentNode.insertBefore(bs,ul);bs.style.margin='8px 0 6px';}}   /* Start sits above the list: on a phone held sideways the list runs off the bottom of the card */
+{const ul=document.querySelector('#help .card ul'),bs=$('bStart');if(ul&&bs){ul.parentNode.insertBefore(bs,ul);bs.style.margin='8px 0 6px';const sr=$('startRow');if(sr){ul.parentNode.insertBefore(sr,ul);sr.style.margin='2px 0 4px';}}}   /* Start sits above the list: on a phone held sideways the list runs off the bottom of the card */
 {const g=document.querySelector('#settings .sgroup'),row=(id,ic,t,d,b,f)=>{const r=document.createElement('div');r.className='srow';r.id=id;r.style.cursor='default';r.innerHTML='<span class="si">'+MI(ic)+'</span><span class="st"><b>'+t+'</b><small>'+d+'</small></span><button class="tb" type="button">'+b+'</button>';r.querySelector('button').onclick=f;g.insertBefore(r,g.firstChild);};
   if(bFull.isConnected)row('mFullRow','full','Full screen','Hides the address bar','Go',()=>{showSettings(false);bFull.onclick();});
   row('mHelpRow','people','How to play','The start card again','Show',()=>{showSettings(false);$('help').style.display='flex';});}   /* (both had a button in the top bar; upright there is no room for them) */
