@@ -5344,7 +5344,8 @@ const DESTROYG={trap:1,press:1,burner:1,turret:1,door:1},TURGUN={n:1,spread:.035
    G.dim: how dark it still is around somebody who is coming in through it (bobEnters). */
 const DOORW=88,DOORH=168;
 function doorAt(x,y){for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(G.type==='door'&&Math.abs(x-G.x)<G.w/2+12&&y>G.y-G.h-12&&y<G.y+8)return G;}return null;}
-function doorFlip(G){if(G.cueB)return;G.shut=!G.shut;G.v=0;if(!G.shut)sfx('dooropen');}
+/* G.locked: the door Bob came in by. Once it is shut nobody opens it (the user: "the player cant open the door with his mouse") */
+function doorFlip(G){if(G.cueB)return;if(G.locked&&G.shut){if(G.k>=1&&frame>(G.lockT||0)){G.lockT=frame+30;sfx('click');say(G.x,G.y-G.h-16,'LOCKED','#ff9a9a',16);}return;}G.shut=!G.shut;G.v=0;if(!G.shut)sfx('dooropen');}
 function doorWalls(G,on){if(G.scenery||G.cueB)return;   /* (nothing to bump his head on while Bob comes in) */const a=G.x-G.w/2+7,b=G.x+G.w/2-7,t=G.y-G.h;if(!G.top){G.top=mkWall(a,t,b,t);G.top.door=G;}if(!walls.includes(G.top))walls.push(G.top);
   if(on&&!G.sides)G.sides=[a,b].map(x=>{const w=mkWall(x,t,x,G.y-6);w.door=G;return w;});if(!on&&G.sides){walls=walls.filter(w=>!G.sides.includes(w));G.sides=null;}if(G.sides)for(const w of G.sides)if(!walls.includes(w))walls.push(w);}
 function doorSweep(){let any=false;for(const w of walls)if(w.door&&!gizmos.includes(w.door)){any=true;break;}if(any)walls=walls.filter(w=>!w.door||gizmos.includes(w.door));}
@@ -5381,7 +5382,7 @@ function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(co
 /* Settings, Bob walks in (the user: "make it a setting where you can disable the walk") */
 let walkInOn=true;
 function setWalkIn(v){walkInOn=v;if(!v)for(const b of bodies)if(b.midGo)b.midGo=null;$('setWalkIn').checked=v;try{localStorage.setItem('flopworksM.walkin',v?'1':'0');}catch(e){}}
-function bobEnters(){if(!walkInOn||bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
+function bobEnters(){if(!walkInOn||bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],locked:true,k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
   for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}   /* whoever or whatever is in the way stands a little further along */
   let b=null;for(const o of bodies)if(o.kind==='ragdoll'&&o.C===CHARS.bob&&!o.dead&&!o.held&&o!==possessed){b=o;break;}   /* a Bob who was already there by himself is the one who comes in */
   if(b&&!b.remove)removeBody(b);const x0=clamp(x-d*66,XL+16,XR-16);b=makeRagdoll('bob',x0,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0,p:0,d,run:Math.abs(x-x0)};b.collide=false;b.balance=1;G.cueB=b;}
