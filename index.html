@@ -621,7 +621,7 @@ const CHARS={
   col:{skin:'#ff9fcb',shirt:'#ff86bd',pants:'#ff86bd',shoe:'#e0609b'},face:'cute'},
  bones:{name:'Bones',tag:'Skeleton',desc:'Falls apart easily. Throws bones. Friends with zombies.',scale:1,thick:.55,mass:.6,speed:2.4,jump:10.5,str:.9,rate:1.1,pose:1,poise:.7,grav:1,bounce:.3,hp:75,tear:1.55,gib:2.5,res:{impact:1.2,fire:.3,shock:.6},special:'bone',spName:'Bone Toss',spCd:170,
   col:{skin:'#f2eedf',shirt:'#f2eedf',pants:'#f2eedf',shoe:'#f2eedf'},joint:'#cfc9b4',face:'skull'},
- jelly:{name:'Jelly',tag:'Slime',desc:'Super bouncy, stretchy, can\'t be cut.',scale:.95,thick:1.3,mass:.9,speed:2,jump:12,str:.9,rate:.9,pose:.85,poise:.8,grav:1,bounce:.82,stiff:.45,hp:100,tear:0,gib:0,alpha:.8,res:{impact:.1,fire:1.5,shock:1.3},special:'pounce',spName:'Pounce',spCd:230,
+ jelly:{name:'Jelly',tag:'Slime',desc:'Super bouncy, stretchy, blades can\'t cut him (Brute Force can still pull him apart).',scale:.95,thick:1.3,mass:.9,speed:2,jump:12,str:.9,rate:.9,pose:.85,poise:.8,grav:1,bounce:.82,stiff:.45,hp:100,tear:0,gib:0,alpha:.8,res:{impact:.1,fire:1.5,shock:1.3},special:'pounce',spName:'Pounce',spCd:230,
   col:{skin:'#6fe38c',shirt:'#55d477',pants:'#55d477',shoe:'#3fbf63'},face:'big'},
  zed:{name:'Zed',tag:'Zombie',desc:'A harmless zombie: slow, tough, never needs air. He shambles about and never attacks or infects anyone. Friends with Bones and Boo.',scale:1.02,mass:1.1,speed:1.9,jump:9,str:1.1,rate:.85,pose:.9,poise:1.5,grav:1,bounce:.1,hp:140,tear:2.2,gib:.9,res:{impact:.5,fire:1.3,shock:.8},special:'pounce',spName:'Lunge',spCd:260,
   col:{skin:'#8fbf6a',shirt:'#6b5a4a',pants:'#3d4a5a',shoe:'#2a2a2a'},face:'normal'},
@@ -5590,8 +5590,8 @@ function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its 
    comes away with a short stump left behind. A stub or a piece that is grabbed tears at whatever bone it is on. Both torn ends are marked to show bone
    and nerves every time (wfb, wfn), and b.sinew holds the nerves that still join them for a moment. */
 const BRUTEPULL=20,SINEWMAX=78,BRUTEIN=[SN,SP,SP,UAL,FAL,UAR,FAR,THL,SHL,THR,SHR];   /* by point: HEAD,NECK,HIP,EL,HL,ER,HR,KL,FL,KR,FR */
-function ghostly(b){return b.cid==='boo'||b.C.base==='boo';}   /* a ghost: blades go through him, but the hand can still pull him apart (the user: "rip Boo too") */
-function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b)||(b.C.tear===0&&!ghostly(b)))return false;
+/* (C.tear 0, Boo and Jelly: no blade cuts them, but the hand can still pull them apart. The user: "rip Boo too", "rip Jelly too") */
+function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b))return false;
   const d=hyp(dx,dy)||1;dx/=d;dy/=d;const want=BRUTEIN[b.pts.indexOf(p)];let s=null,sr=-1;
   for(let k=0;k<b.sticks.length;k++){const t=b.sticks[k];if(t.cut||t.kind!=='bone'||t.nocut||(t.p!==p&&t.q!==p))continue;const root=t.src===undefined?k:t.src;if(root>SHR)continue;if(root===want){s=t;sr=root;break;}if(!s){s=t;sr=root;}}
   if(!s)return false;mark(b,'hand',HAND);
@@ -7399,13 +7399,16 @@ function drawVerts(g,nd,vw,bone){const m=nd.length-1;if(m<1)return;const sh=mixH
   for(const u of S)at(u,(L,w)=>{g.fillStyle=sh;rr(g,-L*.15,-w*.78,L*.3,w*1.56,Math.min(L*.15,w*.3));g.fill();});   /* the wings out to the sides, a shade darker, behind */
   g.fillStyle=dc;for(let i=1;i<m;i++){const u=S[i];g.beginPath();g.ellipse(nd[i].x,nd[i].y,Math.max(.4,u.L*.13),Math.max(.6,u.w*.36),u.an,0,6.3);g.fill();}   /* the soft discs between them */
   for(let i=0;i<m;i++)at(S[i],(L,w)=>{const tip=i===m-1;g.fillStyle=bone;rr(g,-L*.33,-w*.5,L*(tip?.6:.66),w,w*(tip?.5:.34));g.fill();});}   /* each vertebra: a flat rounded block (the free end rounder); no outlines or canal stripe, like the rest of the flat cuts */
+/* Jelly is slime right through: torn open he has no bones or nerves, only strings of slime (thicker, and in his own greens) */
+const SLIMECOL=['#6fe88a','#3fbf5f','#9af5ac','#2f9e4c','#58d878'];
+function slimy(b){return b.cid==='jelly'||b.C.base==='jelly';}
 function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
-  const sd=e.wsd||(e.wsd=1+Math.random()*999),fr=v=>v-Math.floor(v),r1=fr(sd*7.13),r2=fr(sd*3.71),r3=fr(sd*9.37),x=e.rx+(ox||0),y=e.ry+(oy||0),L=hyp(dx,dy)||1,ux=dx/L,uy=dy/L,FC=b.C.fluidCol,bone=rb?METAL:'#f1ead6',hang=kind==='spineHang',dry=isSkel(b),showBone=dry||e.wfb||hang||r1<.62,nStr=dry?0:e.wfn||(r2<.25?0:r2<.55?2:r2<.85?3:4);   /* (wfb, wfn: torn out by Brute Force, which always shows them) */
+  const sd=e.wsd||(e.wsd=1+Math.random()*999),fr=v=>v-Math.floor(v),r1=fr(sd*7.13),r2=fr(sd*3.71),r3=fr(sd*9.37),x=e.rx+(ox||0),y=e.ry+(oy||0),L=hyp(dx,dy)||1,ux=dx/L,uy=dy/L,FC=b.C.fluidCol,bone=rb?METAL:'#f1ead6',dry=isSkel(b),slime=!dry&&slimy(b),hang=kind==='spineHang'&&!slime,showBone=!slime&&(dry||e.wfb||hang||r1<.62),nStr=dry?0:e.wfn||(r2<.25?0:r2<.55?2:r2<.85?3:4);   /* (wfb, wfn: torn out by Brute Force, which always shows them) */
   if(!showBone&&!nStr)return;if(dry&&kind!=='spineHang'&&kind!=='spineUp'&&kind!=='ball')return;   /* a skeleton: the bones themselves and nothing else (no flesh, blood or nerves) */
   g.lineCap='round';const px=-uy,py=ux;
   if(ribs&&showBone&&!dry){g.strokeStyle=bone;g.lineWidth=Math.max(1,w*.085);for(const sg of [-1,1])for(const [o,l] of [[.2,.2],[.34,.13]]){const bx=x+px*w*o*sg-ux*w*.04,by=y+py*w*o*sg-uy*w*.04;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+ux*w*l*.6,by+uy*w*l*.6,bx+ux*w*l+px*w*.07*sg,by+uy*w*l+py*w*.07*sg);g.stroke();}}   /* the ribs: their cut ends stick out of the cut beside the spine (they were drawn across the chest, over the shirt, and looked like white stripes on it) */
   if((sock||kind==='hole')&&!dry){g.fillStyle=FC;g.beginPath();g.arc(x,y,w*.46,0,6.3);g.fill();g.fillStyle='rgba(0,0,0,.38)';g.fill();g.fillStyle=FC;g.beginPath();g.arc(x,y,w*.33,0,6.3);g.fill();
-    if(kind==='hole'){g.fillStyle='rgba(18,0,4,.82)';g.beginPath();g.arc(x,y,w*.22,0,6.3);g.fill();}
+    if(kind==='hole'){g.fillStyle=slime?'rgba(10,60,26,.7)':'rgba(18,0,4,.82)';g.beginPath();g.arc(x,y,w*.22,0,6.3);g.fill();}
     else if(showBone&&!hang){g.fillStyle=bone;g.beginPath();g.arc(x,y,w*.2,0,6.3);g.fill();g.fillStyle=rb?'#39414f':'#b23a48';g.beginPath();g.arc(x,y,w*.08,0,6.3);g.fill();}}
   if(hang)drawVerts(g,spineChain(e,x,y,ux,uy,e.wsn||5,kw*1.35),kw,bone);
   else if(showBone&&kind==='spineUp'){const l=kw*1.2,nd=[];for(let i=0;i<=3;i++)nd.push({x:x+ux*l*(i-.5),y:y+uy*l*(i-.5)});drawVerts(g,nd,kw,bone);}
@@ -7414,7 +7417,7 @@ function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
   else if(showBone&&!sock&&kind!=='hole'){const len=w*(.38+.34*r3),bx=x+ux*len,by=y+uy*len,bw=w*.15,x0=x-ux*w*.15,y0=y-uy*w*.15;
     g.fillStyle=bone;g.beginPath();g.moveTo(x0+px*bw,y0+py*bw);g.lineTo(bx+px*bw,by+py*bw);g.lineTo(bx+ux*bw*1.6-px*bw*.2,by+uy*bw*1.6-py*bw*.2);g.lineTo(bx-px*bw,by-py*bw);g.lineTo(x0-px*bw,y0-py*bw);g.closePath();g.fill();   /* a splintered end */
     g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=Math.max(.5,w*.04);g.beginPath();g.moveTo(x+ux*len*.3,y+uy*len*.3);g.lineTo(bx,by);g.stroke();}
-  const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a']:['#f3e3a0',FC,'#ff9aa8','#6d5bd0'];g.lineWidth=Math.max(.8,w*.075);
+  const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a']:slime?SLIMECOL:['#f3e3a0',FC,'#ff9aa8','#6d5bd0'];g.lineWidth=slime?Math.max(1.4,w*.15):Math.max(.8,w*.075);
   if(!nStr)return;
   /* the strands are real: each a chain of WSN links pinned to the wound (wst on the point), stepped once a frame. It starts out along the stump and falls from there */
   let st=e.wst;if(!st||st.length!==nStr){st=e.wst=[];for(let k=0;k<nStr;k++){const len=w*(.8+1.3*fr(sd*(k+2)*1.37)),off=(k-(nStr-1)/2)*w*.17,nd=[];for(let i=0;i<=WSN;i++){const t=i/WSN*len,nx=x-uy*off+ux*t,ny=y+ux*off+uy*t;nd.push({x:nx,y:ny,px:nx,py:ny});}st.push({nd,l:len/WSN,off});}e.wf=frame;}
@@ -7429,9 +7432,9 @@ function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
 }
 function drawWounds(g,b){
   const dry=isSkel(b);if(!dry&&!canBleed(b))return;const S=b.sticks,P=b.pts,rb=b.cid==='bolt'||b.C.base==='bolt';
-  if(b.sinew&&!dry){const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a','#ffd24a']:['#f3e3a0','#ff9aa8',b.C.fluidCol,'#f3e3a0','#6d5bd0'];g.lineCap='round';                /* nerves stretched between the two ends of a part being pulled out: they thin as they stretch, and snap */
+  if(b.sinew&&!dry){const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a','#ffd24a']:slimy(b)?SLIMECOL:['#f3e3a0','#ff9aa8',b.C.fluidCol,'#f3e3a0','#6d5bd0'];g.lineCap='round';                /* nerves stretched between the two ends of a part being pulled out: they thin as they stretch, and snap */
     for(let k=b.sinew.length-1;k>=0;k--){const s=b.sinew[k],a=s.a,q=s.b,d=hyp(q.rx-a.rx,q.ry-a.ry),age=frame-s.t;if(a.gone||q.gone||d>SINEWMAX||age>140){b.sinew.splice(k,1);continue;}
-      const kk=d/SINEWMAX,sag=(1-kk)*13+1.5;g.lineWidth=Math.max(.6,1.6*(1-kk*.65));
+      const kk=d/SINEWMAX,sag=(1-kk)*13+1.5;g.lineWidth=Math.max(.6,1.6*(1-kk*.65))*(slimy(b)?2.1:1);
       for(let i=0;i<s.n;i++){const o=(i-(s.n-1)/2)*1.7,sg=sag*(.45+.55*((i*37)%10)/10);g.strokeStyle=cols[i%5];g.beginPath();g.moveTo(a.rx,a.ry+o*.4);g.quadraticCurveTo((a.rx+q.rx)/2+o,(a.ry+q.ry)/2+sg*2,q.rx,q.ry+o*.4);g.stroke();}}}
   for(let i=0;i<=SHR;i++){const s=S[i];if(!s.cut||s.skel||s.gone)continue;
     if(s.subs){for(const u of s.subs){if(u.cut||u.skel)continue;for(const e of [u.p,u.q])if(e.stub&&!e.gone){const o=e===u.p?u.q:u.p,dx=e.rx-o.rx,dy=e.ry-o.ry;
