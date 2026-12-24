@@ -648,7 +648,7 @@ const CHARS={
  captain:{name:'Captain Flop',tag:'TV superhero',desc:'The star of the biggest show on television, and every dummy has seen it. They stare, cheer and crowd round him. He flies in to catch anyone who is falling, blows out dummies who are on fire, fights zombies off and stops bullies. In a fight: a flying punch and super breath.',scale:1.08,mass:1.15,speed:3.2,jump:14,str:1.6,rate:1.2,pose:1.15,poise:2,grav:1,bounce:.12,hp:220,tear:4.5,gib:.3,fly:true,noWings:true,res:{impact:.35,fire:.3,shock:.4},special:'hero',specials:['hero','gust','fly'],spName:'Flying punch + Super breath',spCd:200,
   lines:{hello:['Hello, citizen!','Greetings, {v}! Stay safe out there.','{v}! Always good to meet a viewer.'],bye:['Up, up and… see you later!','Stay brave, {v}!','Keep watching, {v}!'],five:['High five, citizen!'],ok:['A hero always gets up!'],grabbed:['Unhand me, giant hand!','You are a worthy villain, hand.'],thrown:['I meant to do thaaat!','This is just flying with extra steps!'],burning:['My cape is on fire!'],thanks:['Just doing my job, {v}.'],idle:['Is this my good side?','No villains yet. Suspicious.','The cape is a bit itchy.','I should have been a dentist.'],
    think:['Is that camera on?','What would I do in episode twelve?','Capes are very hard to iron.','Do not trip in front of the fans.','I hope nobody asks me to do the stunt again.','I really can fly. The strings are only for show.','My mum tapes every episode.','Chest out. Chin up. Hold it.']},
-  col:{skin:'#e6b385',shirt:'#2f66e0',pants:'#2450b8',shoe:'#e8a92c'},face:'normal'},   /* (the user asked for a superhero every dummy knows from television) a blue suit (he asked for blue), a red cape, a gold mask, belt, boots and star; see heroLife and heroFans */
+  col:{skin:'#f4c430',shirt:'#2f66e0',pants:'#2450b8',shoe:'#e8a92c'},face:'normal'},   /* (the user asked for a superhero every dummy knows from television) a blue suit (he asked for blue), a red cape, a gold mask, belt, boots and star; see heroLife and heroFans */
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
  chief:{name:'Chief',tag:'Firefighter',desc:'Runs straight at anything burning and sprays it out with foam: dummies, crates, fires on the ground. Fire does not scare him and barely hurts him.',role:'fire',scale:1.05,thick:1.1,mass:1.2,speed:2.5,jump:10,str:1.1,rate:1,pose:1,poise:1.2,grav:1,bounce:.15,hp:125,tear:3,gib:.4,res:{impact:.8,fire:.3,shock:1},special:'hose',spName:'Foam burst',spCd:240,
@@ -5645,9 +5645,9 @@ let curChar='bob',curMode='stand';
 let ccT=0;function ccMark(id,hold){clearTimeout(ccT);document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('on',id!==null&&x.dataset.id===id));if(id!==null&&!hold)ccT=setTimeout(()=>ccMark(null),350);}
 const TOOLS={
   grab:{name:'Grab',icon:'✋',desc:'Drag any body part and fling it. Grabbing a ragdoll selects it. It scoops up liquid and sand too: press on water, lava, acid, honey or sand, carry the blob, and let go to throw it.',
-    down(){const p=findPoint(mouse.x,mouse.y,42);if(p){grab=p;if(p.b.kind==='ragdoll'){select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'lifted',null,true);witness(p.x,p.y,'seeLift',null,p.b,p.b.C.name,'look');}}}else{select(null);liquidGrab();}},
-    up(){liquidDrop();if(grab){grab.b.held=false;grab.b.tumbleDmg=0;if(onBody(grab))tossed(grab.b);grab=null;}},   // (a new throw: its quarter of health starts from nothing)
-    step(){liquidCarry();if(!grab)return;if(grab.b.remove||grab.pin){grab.b.held=false;grab=null;return;}if(grab.b.held&&!grab.att&&!onBody(grab))grab.b.held=false;/* the part came off in the hand: the dummy is let go */const p=grab,vx=clamp((mouse.x-p.x)*.45,-48,48),vy=clamp((mouse.y-p.y)*.45,-48,48);p.px=p.x-vx;p.py=p.y-vy;}},
+    down(){capeG=null;if(capeGrab())return;const p=findPoint(mouse.x,mouse.y,42);if(p){grab=p;if(p.b.kind==='ragdoll'){select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'lifted',null,true);witness(p.x,p.y,'seeLift',null,p.b,p.b.C.name,'look');}}}else{select(null);liquidGrab();}},
+    up(){liquidDrop();if(grab){const slack=capeHeld(grab.b)&&!capeG.tight;grab.b.held=false;if(!slack){grab.b.tumbleDmg=0;if(onBody(grab))tossed(grab.b);}grab=null;}capeG=null;},   // (a new throw: its quarter of health starts from nothing)
+    step(){liquidCarry();if(!grab)return;if(grab.b.remove||grab.pin){grab.b.held=false;grab=null;return;}if(grab.b.held&&!grab.att&&!onBody(grab))grab.b.held=false;/* the part came off in the hand: the dummy is let go */if(capeHeld(grab.b)){capePull();return;}const p=grab,vx=clamp((mouse.x-p.x)*.45,-48,48),vy=clamp((mouse.y-p.y)*.45,-48,48);p.px=p.x-vx;p.py=p.y-vy;}},
   brute:{name:'Brute Force',short:'Brute',icon:'💪',desc:'Grab a body part and pull: it is ripped right out of the body, bone, nerves and all, and comes away in your hand. A hand takes the forearm with it, an elbow the whole arm, a foot the shin, a knee the whole leg (the bone comes out with its ball joint); the head comes off with the spine hanging from it, and the chest or hips tear the body in two. Stumps and torn-off pieces can be pulled apart again. Let go to drop what you pulled out.',
     p:null,sx:0,sy:0,done:false,
     down(){const p=findPoint(mouse.x,mouse.y,34,b=>b.kind==='ragdoll');this.p=null;if(!p){select(null);return;}grab=p;this.p=p;this.sx=p.x;this.sy=p.y;this.done=false;select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'grabbed',null,true);witness(p.x,p.y,'seeGrab',null,p.b,p.b.C.name,'look');}},
@@ -6129,17 +6129,36 @@ function clothAnchor(b){const P=b.pts,f=b.facing<0?-1:1,s=b.sc*b.C.scale;switch(
     case 'waist':return[P[HIP].rx-f*4*s,P[HIP].ry-2*s];
     case 'handL':return P[HL].gone?null:[P[HL].rx,P[HL].ry];
     case 'handR':return P[HR].gone?null:[P[HR].rx,P[HR].ry];
-    default:return[P[NECK].rx-f*3*s,P[NECK].ry-1*s];}}
+    default:if(b.C===CHARS.captain){const v=capeSpine(b);return[P[NECK].rx+v[0]*3*s,P[NECK].ry+v[1]*3*s];}return[P[NECK].rx-f*3*s,P[NECK].ry-1*s];}}
+function capeSpine(b){const n=b.pts[NECK],h=b.pts[HIP];if(b.sticks[SP].cut||h.gone)return[0,1,0];const x=h.rx-n.rx,y=h.ry-n.ry,L=hyp(x,y)||1;return[x/L,y/L,1];}   /* down his back: which way his shoulders are turned */
 function clothCurve(nd,u){const k=nd.length-1,i=Math.min(k-1,Math.floor(u)),t=u-i,a=nd[Math.max(0,i-1)],p=nd[i],q=nd[i+1],c=nd[Math.min(k,i+2)],h=(A,P,Q,D)=>P+.5*t*(Q-A+t*(2*A-5*P+4*Q-D+t*(3*(P-Q)+D-A)));return{x:h(a.x,p.x,q.x,c.x),y:h(a.y,p.y,q.y,c.y)};}
 /* Captain Flop's cape (the user: it looked cut up, not like physics): one whole sheet. The chain down its middle is the one above; CAPEU strands hang beside it,
    from shoulder to shoulder, each point on a spring to its place in the sheet: stiff at the shoulders, loose at the hem, so the cloth lags, spreads and ripples.
    Drawn as one smooth outline with its folds and a gold hem, never as strips. */
 const CAPEU=[-1,-.5,0,.5,1];
-function capeSheet(g,b,K,w,len,k){const nd=K.nd,n=CAPEU.length,P=b.pts,T=[];let lx=0,ly=0;
+/* holding him by the cape (the user asked). capeG: {b, p: his neck, J: the link of the chain in the hand, R: how much cloth there is between the hand and
+   his neck}. "grab" is his neck, so letting go, throwing, erasing and the cursor work as for any grab; the hand itself is on the cloth: while that is slack he
+   does as he likes, and once it is tight he hangs and swings from it. */
+let capeG=null;
+const NOCAPE=['Hey! Not the cape!','Mind the cape, please!','Careful! That is my good cape.','Unhand my cape, citizen!','I only have six of these!'];
+function capeHeld(b){return!!capeG&&capeG.b===b&&grab===capeG.p&&cur===TOOLS.grab;}
+function capeAt(x,y){for(let n=bodies.length-1;n>=0;n--){const b=bodies[n];if(b.kind!=='ragdoll'||b.remove)continue;
+    for(const s of b.sticks){const p=s.p,q=s.q;if(s.cut||p.gone||q.gone||!s.w)continue;const dx=q.x-p.x,dy=q.y-p.y,t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);if(hyp(x-p.x-dx*t,y-p.y-dy*t)<s.w*.5+1)return null;}
+    const h=b.pts[HEAD];if(!h.gone&&hyp(x-h.x,y-h.y)<h.r+2)return null;   /* somebody's body is in front there */
+    const Z=b.C===CHARS.captain&&b.cl&&b.cl.sh;if(!Z)continue;
+    for(let j=1;j<Z.length;j++)for(let i=0;i<4;i++){const Q=[Z[j-1][i],Z[j-1][i+1],Z[j][i+1],Z[j][i]];let c=false;for(let a=0,o=3;a<4;o=a++){const u=Q[a],v=Q[o];if((u.y>y)!==(v.y>y)&&x<(v.x-u.x)*(y-u.y)/(v.y-u.y)+u.x)c=!c;}if(c)return{b,j};}
+    for(let j=2;j<Z.length;j++)for(let i=0;i<5;i+=j===Z.length-1?1:4)if(hyp(x-Z[j][i].x,y-Z[j][i].y)<10*b.sc)return{b,j};}   /* just past the edge still counts: little of it shows when he stands, and a finger is wide */
+  return null;}
+function capeGrab(){const H=capeAt(mouse.x,mouse.y);if(!H)return false;const b=H.b,nd=b.cl.nd,J=clamp(H.j,3,nd.length-1),l=hyp(nd[1].x-nd[0].x,nd[1].y-nd[0].y)||8;
+  grab=b.pts[NECK];capeG={b,p:grab,J,R:J*Math.min(l,9*b.sc),tight:false};select(b);if(!b.dead&&!(b.sleep>0)&&!b.ko)bubble(b,pick(NOCAPE),100,true);sfx('whoosh',.4);return true;}
+function capePull(){const G=capeG,p=G.p,b=G.b,dx=p.x-mouse.x,dy=p.y-mouse.y,d=hyp(dx,dy)||1;
+  if(d>G.R){if(!G.tight){G.tight=true;b.held=true;react(b,'lifted',null,true);}const nx=dx/d,ny=dy/d;if(b.tumble)b.tumble=0;for(const q of b.pts){if(q===p||q.pin||q.gone||!q.att)continue;q.px+=(q.x-q.px)*.035;q.py+=(q.y-q.py)*.035;}let vx=(p.x-p.px)*.93,vy=(p.y-p.py)*.93;/* swings a few times and settles */const o=vx*nx+vy*ny;if(o>0){vx-=nx*o;vy-=ny*o;}const k=Math.min(48,(d-G.R)*.6);p.px=p.x-clamp(vx-nx*k,-48,48);p.py=p.y-clamp(vy-ny*k,-48,48);}
+  else if(G.tight&&d<G.R*.8){G.tight=false;b.held=false;b.tumbleDmg=0;}}   /* set down again, still by the cape: he is on his own feet */
+function capeSheet(g,b,K,w,len,k){const CH=capeHeld(b),nd=K.nd,n=CAPEU.length,P=b.pts,T=[];let lx=0,ly=0;
   for(let j=0;j<=k;j++){const p=nd[Math.max(0,j-1)],q=nd[Math.min(k,j+1)];let tx=q.x-p.x,ty=q.y-p.y,L=hyp(tx,ty)||1;tx/=L;ty/=L;
-    if(j===0&&!P[HIP].gone){let sx=P[HIP].rx-P[NECK].rx,sy=P[HIP].ry-P[NECK].ry;const M=hyp(sx,sy)||1;sx/=M;sy/=M;if(sx*tx+sy*ty>.1){tx=sx;ty=sy;}}   /* along the shoulders at the top */
+    const SV=j<2?capeSpine(b):null;if(SV&&SV[2]){const sg=SV[0]*tx+SV[1]*ty<0?-1:1,m=j?.5:1;tx+=(SV[0]*sg-tx)*m;ty+=(SV[1]*sg-ty)*m;L=hyp(tx,ty)||1;tx/=L;ty/=L;}   /* the top edge lies along his shoulders and is fastened to both, whichever way the cape blows */
     if(j>0){tx=tx*.75+lx*.25;ty=ty*.75+ly*.25;L=hyp(tx,ty)||1;tx/=L;ty/=L;}lx=tx;ly=ty;
-    const t=j/k,hw=w*(.22+.3*Math.pow(t,.85)),row=[];for(let i=0;i<n;i++){const u=CAPEU[i],dn=(1-u*u)*len*.05*t;row.push([nd[j].x-ty*u*hw+tx*dn,nd[j].y+tx*u*hw+ty*dn,-ty,tx]);}T.push(row);}
+    const t=j/k,hw=lerp(b.sticks[SP].w*.54,w*.52,Math.pow(t,.85))*(CH&&j?lerp(.34,1,Math.min(1,Math.abs(j-capeG.J)/3.5)):1),row=[];   /* bunched up in the hand that holds it */for(let i=0;i<n;i++){const u=CAPEU[i],dn=(1-u*u)*len*.05*t;row.push([nd[j].x-ty*u*hw+tx*dn,nd[j].y+tx*u*hw+ty*dn,-ty,tx]);}T.push(row);}
   let Z=K.sh;if(!Z||Z.length!==k+1)Z=K.sh=T.map(r=>r.map(q=>({x:q[0],y:q[1],vx:0,vy:0})));
   const ax=nd[0].x,ay=nd[0].y,ox=K.ax===undefined?0:ax-K.ax,oy=K.ay===undefined?0:ay-K.ay,go=K.sf===undefined?0:Math.min(3,frame-K.sf);
   if(go<=0||ox*ox+oy*oy>8100)for(const r of Z)for(const q of r){q.x+=ox;q.y+=oy;}   /* paused, or moved in one go: carried along as it is */
@@ -6163,10 +6182,11 @@ function capeSheet(g,b,K,w,len,k){const nd=K.nd,n=CAPEU.length,P=b.pts,T=[];let 
 function drawCloth(g,b){const C=b.C;if(C.clothOf!==C.paintC){C.clothOf=C.paintC;try{C.clothBox=clothBox(C.paintC);}catch(e){C.clothBox=null;}}const B=C.clothBox;if(!B)return;const a=clothAnchor(b);if(!a)return;
   const s=b.sc*C.scale*.5,len=B[3]*s,w=B[2]*s,k=clamp(Math.round(len/8),2,9),l=len/k,f=b.facing<0?-1:1;let K=b.cl;
   if(!K||K.nd.length!==k+1){const nd=[];for(let i=0;i<=k;i++)nd.push({x:a[0],y:a[1]+l*i,px:a[0],py:a[1]+l*i});K=b.cl={nd,f:frame};}
-  const cT=frame;if(K.f===cT){const nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;if(jx||jy)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}}   /* game time: the cloth holds still while paused (the user asked), carried along as it is if the dummy is dragged */
+  const cT=frame,CH=capeHeld(b),PS=CH&&K.f===cT&&paused;if(PS)K.f=K.sf=cT-1;   /* (held by the cape with time stopped: it still follows the hand) */
+  if(K.f===cT){const nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;if(jx||jy)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}}   /* game time: the cloth holds still while paused (the user asked), carried along as it is if the dummy is dragged */
   else{const steps=Math.min(3,Math.max(1,cT-K.f)),nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;K.f=cT;if(jx*jx+jy*jy>8100)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}   /* moved in one go (a portal, a blink): the cloth goes with it */
-    for(let st=0;st<steps;st++){nd[0].x=a[0];nd[0].y=a[1];for(let i=1;i<=k;i++){const q=nd[i],vx=(q.x-q.px)*.9,vy=(q.y-q.py)*.9;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+gravity*.6;}
-      for(let it=0;it<6;it++)for(let i=1;i<=k;i++){const p=nd[i-1],q=nd[i],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,e=(d-l)/d;if(i===1){q.x-=dx*e;q.y-=dy*e;}else{p.x+=dx*e*.5;p.y+=dy*e*.5;q.x-=dx*e*.5;q.y-=dy*e*.5;}}   /* each link back to its length, shared between its two ends (the pinned end does not move) */
+    for(let st=0;st<steps;st++){nd[0].x=a[0];nd[0].y=a[1];for(let i=1;i<=k;i++){const q=nd[i],vx=PS?0:(q.x-q.px)*.9,vy=PS?0:(q.y-q.py)*.9;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+(PS?0:gravity*.6);}
+      for(let it=0;it<(CH?14:6);it++)for(let i=1;i<=k;i++){if(CH){const q=nd[Math.min(k,capeG.J)];q.x=mouse.x;q.y=mouse.y;}const p=nd[i-1],q=nd[i],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,e=(d-l)/d;if(i===1){q.x-=dx*e;q.y-=dy*e;}else{p.x+=dx*e*.5;p.y+=dy*e*.5;q.x-=dx*e*.5;q.y-=dy*e*.5;}}   /* each link back to its length, shared between its two ends (the pinned end does not move) */
       for(let i=1;i<k;i++){const p=nd[i-1],q=nd[i+1],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,m=l*1.8;if(d<m){const e=(m-d)/d*.35;q.x+=dx*e;q.y+=dy*e;if(i>1){p.x-=dx*e*.5;p.y-=dy*e*.5;}}}   /* cloth curves, it does not fold like a hinge */
       for(let i=1;i<=k;i++){const q=nd[i];if(q.y>FLOOR-1){q.y=FLOOR-1;q.px=q.x-(q.x-q.px)*.5;}}}}
   if(C===CHARS.captain){capeSheet(g,b,K,w,len,k);return;}
@@ -6648,7 +6668,8 @@ function pausedStep(){
   const drag=grab?grab.b:tele?tele.b:null;
   if(drag&&drag.remove){if(grab){grab.b.held=false;grab=null;}if(tele){tele.b.held=false;tele=null;}}
   else if(drag){
-    if(grab){grab.x+=(mouse.x-grab.x)*.6;grab.y+=(mouse.y-grab.y)*.6;}
+    if(grab&&capeHeld(grab.b)){const dx=mouse.x-grab.x,dy=mouse.y-grab.y,d=hyp(dx,dy)||1,m=Math.max(0,d-capeG.R)*.6/d;grab.x+=dx*m;grab.y+=dy*m;}
+    else if(grab){grab.x+=(mouse.x-grab.x)*.6;grab.y+=(mouse.y-grab.y)*.6;}
     else tele.b.pts.forEach((p,i)=>{if(!p.pin){p.x+=(mouse.x+tele.off[i][0]-p.x)*.6;p.y+=(mouse.y+tele.off[i][1]-p.y)*.6;}});
     const hold=grab&&!grab.pin?grab:null;if(hold)hold.pin=true;                                 // the grabbed part stays under the cursor while the rest follows
     for(let it=0;it<8;it++){for(const s of drag.sticks)solveStick(s);if(drag.ice)for(const s of drag.ice)solveStick(s);
@@ -6899,8 +6920,8 @@ function drawHead(g,b,x,y,ang){
       const w=Math.sin(b.t*.3)*2*u;for(const [c,k] of [['#ff5a1f',1],['#ffd24a',.6]]){g.fillStyle=c;g.beginPath();g.moveTo(-r*.92*k,-r*.42);g.quadraticCurveTo(-r*.75*k,-r-8*u*k,-r*.35*k+w*.5,-r-3*u*k);g.quadraticCurveTo(w,-r-20*u*k,r*.3*k+w*.5,-r-4*u*k);g.quadraticCurveTo(r*.78*k,-r-10*u*k,r*.92*k,-r*.42);g.closePath();g.fill();}g.restore();break;}
     case 'spike':g.strokeStyle='#e9ffd0';g.lineWidth=1.1*u;g.beginPath();for(let i=0;i<12;i++){const a=i/12*6.283+.26,cx=Math.cos(a),sy=Math.sin(a);g.moveTo(cx*r*.9,sy*r*.9);g.lineTo(cx*(r+3.6*u),sy*(r+3.6*u));}g.stroke();
       g.fillStyle='#ff7ab8';for(let i=0;i<5;i++){const a=i/5*6.283+.3;g.beginPath();g.arc(-f*4*u+Math.cos(a)*3*u,-r-1.5*u+Math.sin(a)*3*u,2.5*u,0,6.3);g.fill();}g.fillStyle='#ffd24a';g.beginPath();g.arc(-f*4*u,-r-1.5*u,2*u,0,6.3);g.fill();break;
-    case 'captain':g.fillStyle='#2b1d18';g.beginPath();g.arc(0,-3*u,r*1.03,PI,2*PI);g.closePath();g.fill();g.beginPath();g.moveTo(-f*r*.2,-r*.98);g.quadraticCurveTo(f*r*.1,-r*1.5,f*r*.7,-r*1.36);g.quadraticCurveTo(f*r*1.12,-r*1.12,f*r*.84,-r*.72);g.quadraticCurveTo(f*r*.7,-r*.98,f*r*.36,-r*.82);g.closePath();g.fill();   // slicked dark hair with a big quiff, and a gold mask round the eyes
-      g.save();g.beginPath();g.arc(0,0,r,0,6.3);g.clip();g.fillStyle='#f0b93a';g.beginPath();g.moveTo(-r*1.1,-4.6*u);g.lineTo(ex-8*u,-5.4*u);g.quadraticCurveTo(ex,-4*u,ex+8*u,-5.4*u);g.lineTo(r*1.1,-4.6*u);g.lineTo(r*1.1,-.4*u);g.quadraticCurveTo(ex+7*u,3.6*u,ex+1.6*u,.9*u);g.lineTo(ex-1.6*u,.9*u);g.quadraticCurveTo(ex-7*u,3.6*u,-r*1.1,-.4*u);g.closePath();g.fill();g.restore();break;
+    case 'captain':g.fillStyle='#2b1d18';g.beginPath();g.arc(0,-3*u,r*1.03,PI,2*PI);g.closePath();g.fill();g.beginPath();g.moveTo(-f*r*.2,-r*.98);g.quadraticCurveTo(f*r*.1,-r*1.5,f*r*.7,-r*1.36);g.quadraticCurveTo(f*r*1.12,-r*1.12,f*r*.84,-r*.72);g.quadraticCurveTo(f*r*.7,-r*.98,f*r*.36,-r*.82);g.closePath();g.fill();   // slicked dark hair with a big quiff, and a dark gold mask round the eyes (his skin is Bob's yellow, as the user asked: a bright gold one was lost on it)
+      g.save();g.beginPath();g.arc(0,0,r,0,6.3);g.clip();g.fillStyle='#c2701c';g.beginPath();g.moveTo(-r*1.1,-4.6*u);g.lineTo(ex-8*u,-5.4*u);g.quadraticCurveTo(ex,-4*u,ex+8*u,-5.4*u);g.lineTo(r*1.1,-4.6*u);g.lineTo(r*1.1,-.4*u);g.quadraticCurveTo(ex+7*u,3.6*u,ex+1.6*u,.9*u);g.lineTo(ex-1.6*u,.9*u);g.quadraticCurveTo(ex-7*u,3.6*u,-r*1.1,-.4*u);g.closePath();g.fill();g.restore();break;
     case 'human':g.fillStyle='#5a3a22';g.beginPath();g.arc(0,-2*u,r*1.02,PI,2*PI);g.closePath();g.fill();g.beginPath();g.moveTo(f*r*.15,-2.2*u);g.quadraticCurveTo(f*r*.75,-6*u,f*r*.98,-1*u);g.lineTo(f*r*1.02,-2*u);g.lineTo(f*r*.3,-r*.6);g.closePath();g.fill();break;
     case 'medic':g.fillStyle='#d8343a';g.beginPath();g.arc(0,-2*u,r*1.02,PI,2*PI);g.closePath();g.fill();g.fillRect(f*r*.2,-3.4*u,f*r*1.05,2.6*u);
       {const cx=f*1.2*u,top=-r*.93,w=9*u,h=6.2*u;g.strokeStyle='#ffffff';g.lineWidth=1.1*u;g.lineJoin='round';g.beginPath();g.moveTo(cx-1.9*u,top+.3*u);g.lineTo(cx-1.9*u,top-1.5*u);g.lineTo(cx+1.9*u,top-1.5*u);g.lineTo(cx+1.9*u,top+.3*u);g.stroke();   /* a medkit on the cap (it used to be a bare white cross): the carrying handle, */
@@ -7124,7 +7145,10 @@ function drawRag(g,b){
       g.strokeStyle='#e9ffd0';g.lineWidth=1.1*b.sc;g.beginPath();for(let i=0;i<4;i++){const x=L*(.18+i*.2);g.moveTo(x,-w*.48);g.lineTo(x+2*b.sc,-w*.5-4*b.sc);g.moveTo(x,w*.48);g.lineTo(x+2*b.sc,w*.5+4*b.sc);}g.stroke();}
     else if(b.cid==='mechanic'){const OV='#3d5f86';g.fillStyle=OV;g.fillRect(L*.36,-w*.38,L*.4,w*.76);g.fillRect(L*.74,-w*.34,L*.27,w*.14);g.fillRect(L*.74,w*.2,L*.27,w*.14);g.fillRect(0,-w*.52,L*.38,w*1.04);   // overalls: the bib, its two straps, the trousers part up to the waist
       g.fillStyle='#2c4766';g.fillRect(L*.44,-w*.16,L*.15,w*.32);g.fillStyle='#e0b341';for(const yy of [-.27,.27]){g.beginPath();g.arc(L*.72,yy*w,Math.max(.9,w*.07),0,6.3);g.fill();}}   // a bib pocket and two brass buttons
-    else if(b.cid==='captain'){const f=b.facing,cx=L*.6,cy=f*w*.04,R=w*.36;g.fillStyle='#f0b93a';g.fillRect(L*.05,-w*.52,L*.13,w*1.04);g.fillStyle='#fff0b8';g.fillRect(L*.05,cy-w*.12,L*.13,w*.24);   // a gold belt and a gold star on the chest, pointing up
+    else if(b.cid==='captain'){const f=b.facing,cx=L*.56,cy=f*w*.04,R=w*.34;
+      g.fillStyle='#c93a2e';g.beginPath();g.moveTo(L*1.06,-w*.42);g.quadraticCurveTo(L*1.0,-w*.6,L*.88,-w*.56);g.quadraticCurveTo(L*.76,cy,L*.88,w*.56);g.quadraticCurveTo(L*1.0,w*.6,L*1.06,w*.42);g.quadraticCurveTo(L*.94,cy,L*1.06,-w*.42);g.closePath();g.fill();
+      g.strokeStyle='#a92c24';g.lineWidth=w*.07;g.beginPath();g.moveTo(L*.88,-w*.53);g.quadraticCurveTo(L*.77,cy,L*.88,w*.53);g.stroke();g.fillStyle='#f0b93a';g.beginPath();g.arc(L*.9,cy,w*.13,0,6.3);g.fill();g.fillStyle='#fff0b8';g.beginPath();g.arc(L*.915,cy-w*.03,w*.05,0,6.3);g.fill();   /* the cape comes over both shoulders to a gold clasp (the user: sometimes it did not look attached to him) */
+      g.fillStyle='#f0b93a';g.fillRect(L*.05,-w*.52,L*.13,w*1.04);g.fillStyle='#fff0b8';g.fillRect(L*.05,cy-w*.12,L*.13,w*.24);   // a gold belt and a gold star on the chest, pointing up
       g.fillStyle='#f0b93a';g.beginPath();for(let i=0;i<10;i++){const a=i*PI/5,q=i%2?R*.46:R;g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q);}g.closePath();g.fill();}
     else if(b.cid==='assassin'){const f=b.facing;g.fillStyle='#b3262e';g.beginPath();g.moveTo(L*1,-f*w*.5);g.lineTo(L*.8,-f*w*.5);g.lineTo(L*.18,f*w*.5);g.lineTo(L*.38,f*w*.5);g.closePath();g.fill();   // a red sash across the chest, a belt with a silver buckle
       g.fillStyle='#14161c';g.fillRect(L*.06,-w*.52,L*.12,w*1.04);g.fillStyle='#b4bccd';g.fillRect(L*.05,f*w*.05-w*.1,L*.14,w*.2);}
@@ -7325,7 +7349,7 @@ function curUrl(k){return curSvg(CURSORS[k].svg);}
 let curSt=0;
 function curSync(){if(typeof MOBV!=='undefined')return;let st=0;const h=grab||(tele&&tele.b.pts[0]);
   if(h)st=h.b.kind==='ragdoll'?2:0;
-  else if(mouse.inside&&!mouse.down&&(curId==='grab'||curId==='brute'||curId==='tele')){const p=curId==='brute'?findPoint(mouse.x,mouse.y,34,b=>b.kind==='ragdoll'):findPoint(mouse.x,mouse.y,curId==='tele'?60:42);if(p&&p.b.kind==='ragdoll')st=1;}
+  else if(mouse.inside&&!mouse.down&&(curId==='grab'||curId==='brute'||curId==='tele')){const p=curId==='brute'?findPoint(mouse.x,mouse.y,34,b=>b.kind==='ragdoll'):findPoint(mouse.x,mouse.y,curId==='tele'?60:42);if(p&&p.b.kind==='ragdoll'||curId==='grab'&&capeAt(mouse.x,mouse.y))st=1;}
   if(st!==curSt){curSt=st;curShow();}}
 function curShow(){const k=curKind;
   if(curSt&&k!=='cross'){   /* the cross stays a cross, no hand (the user asked) */
@@ -7488,7 +7512,7 @@ function render(a){
     const R={ice:95,fire:26,blast:60,bolt:40,size:30,heal:40,sleep:150,lift:200,meteor:36}[curId];
     if(R){g.strokeStyle=INK(.28);g.lineWidth=1.5;g.setLineDash([4,5]);g.beginPath();g.arc(mouse.x,mouse.y,R,0,6.3);g.stroke();g.setLineDash([]);}
     if(curId==='spawn'){g.globalAlpha=.5;g.font='22px system-ui';g.textAlign='center';icoDraw(g,TOOLS.spawn.icon,mouse.x,mouse.y-8,22);g.globalAlpha=1;}
-    if(['grab','pin','rocket','balloon','tele','eraser','rope','weld','rage','clone'].includes(curId)&&!grab&&!tele){const p=findPoint(mouse.x,mouse.y,curId==='tele'||curId==='rage'||curId==='clone'?60:36,curId==='rope'||curId==='weld'||curId==='eraser'?()=>true:null);if(p){g.strokeStyle=INK(.7);g.lineWidth=1.5;g.beginPath();g.arc(p.rx,p.ry,p.r+4,0,6.3);g.stroke();}}
+    if(['grab','pin','rocket','balloon','tele','eraser','rope','weld','rage','clone'].includes(curId)&&!grab&&!tele){const p=curId==='grab'&&capeAt(mouse.x,mouse.y)?null:findPoint(mouse.x,mouse.y,curId==='tele'||curId==='rage'||curId==='clone'?60:36,curId==='rope'||curId==='weld'||curId==='eraser'?()=>true:null);if(p){g.strokeStyle=INK(.7);g.lineWidth=1.5;g.beginPath();g.arc(p.rx,p.ry,p.r+4,0,6.3);g.stroke();}}
   }
   g.restore();
   if(flash>.02){g.fillStyle='rgba(255,255,255,'+flash*.5+')';g.fillRect(0,0,W,H);}
