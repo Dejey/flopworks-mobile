@@ -621,7 +621,7 @@ const CHARS={
   col:{skin:'#ff9fcb',shirt:'#ff86bd',pants:'#ff86bd',shoe:'#e0609b'},face:'cute'},
  bones:{name:'Bones',tag:'Skeleton',desc:'Falls apart easily. Throws bones. Friends with zombies.',scale:1,thick:.55,mass:.6,speed:2.4,jump:10.5,str:.9,rate:1.1,pose:1,poise:.7,grav:1,bounce:.3,hp:75,tear:1.55,gib:2.5,res:{impact:1.2,fire:.3,shock:.6},special:'bone',spName:'Bone Toss',spCd:170,
   col:{skin:'#f2eedf',shirt:'#f2eedf',pants:'#f2eedf',shoe:'#f2eedf'},joint:'#cfc9b4',face:'skull'},
- jelly:{name:'Jelly',tag:'Slime',desc:'Super bouncy, stretchy, blades can\'t cut him (Brute Force can still pull him apart).',scale:.95,thick:1.3,mass:.9,speed:2,jump:12,str:.9,rate:.9,pose:.85,poise:.8,grav:1,bounce:.82,stiff:.45,hp:100,tear:0,gib:0,alpha:.8,res:{impact:.1,fire:1.5,shock:1.3},special:'pounce',spName:'Pounce',spCd:230,
+ jelly:{name:'Jelly',tag:'Slime',desc:'Super bouncy and stretchy. Slime right through: no bones, no nerves.',scale:.95,thick:1.3,mass:.9,speed:2,jump:12,str:.9,rate:.9,pose:.85,poise:.8,grav:1,bounce:.82,stiff:.45,hp:100,tear:0,gib:0,alpha:.8,res:{impact:.1,fire:1.5,shock:1.3},special:'pounce',spName:'Pounce',spCd:230,
   col:{skin:'#6fe38c',shirt:'#55d477',pants:'#55d477',shoe:'#3fbf63'},face:'big'},
  zed:{name:'Zed',tag:'Zombie',desc:'A harmless zombie: slow, tough, never needs air. He shambles about and never attacks or infects anyone. Friends with Bones and Boo.',scale:1.02,mass:1.1,speed:1.9,jump:9,str:1.1,rate:.85,pose:.9,poise:1.5,grav:1,bounce:.1,hp:140,tear:2.2,gib:.9,res:{impact:.5,fire:1.3,shock:.8},special:'pounce',spName:'Lunge',spCd:260,
   col:{skin:'#8fbf6a',shirt:'#6b5a4a',pants:'#3d4a5a',shoe:'#2a2a2a'},face:'normal'},
@@ -1127,6 +1127,8 @@ function revive(b){b.pw=null;for(const q of b.pts)q.pn=q.ps=0;b.capeD=null;b.tat
   if(b.sticks.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;b.sticks.length=SOFT+1;b.pts.length=FR+1;}
   b.sinew=null;for(const p of b.pts){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;}b.pts[HEAD].cuts=null;b.pts[HEAD].cutA=0;for(const s of b.sticks){s.cut=false;s.gone=false;s.hp=undefined;s.subs=null;s.cuts=null;}refreshAttach(b);b.calm=25;repal(b);if(selected===b)syncModeUI();
   for(const p of b.pts)part(p.x,p.y,rnd(-1,1),rnd(-2,-.5),rnd(25,45),rnd(2,4),'#7dffb0',{type:1,g:-.02});sfx('heal');}
+/* no blade cuts this one: the ghost. (Jelly has C.tear 0 too, so that he never comes apart by stretching, but blades do cut him: the user asked) */
+function bladeProof(b){return b.C.tear===0&&!slimy(b);}
 function cutStick(b,s){if(s.cut||(b.kind==='ragdoll'&&warded(b)))return;s.cut=true;const mx=(s.p.x+s.q.x)/2,my=(s.p.y+s.q.y)/2;sfx('snip');mayhem+=10;
   if(b.kind==='ragdoll'){confetti(mx,my,12,b.pal.shirt);b.bleed+=.035*b.C.bleedK;s.p.gore=s.q.gore=1;bleedFx(b,mx,my,12,0,-1,4);const i=b.sticks.indexOf(s);if(i===SN||i===SP)b.sticks[SOFT].cut=true;if(i>=UAL&&!b.dead){react(b,i<=FAR?'arm':'leg',null,true);witness(mx,my,'seeLimb',b,null,b.C.name,'gasp');}refreshAttach(b);
     if(b.frozen>0){b.ice=null;b.frozen=1;}
@@ -1934,7 +1936,7 @@ function strike(b,o,q,A){
   if(A.spark)sparkHit(b,o,q,dx,dy);
   if(A.weapon&&o.kind==='ragdoll'){
     if(A.thrust&&o.kind==='ragdoll'&&!b.impale&&!o.impaledBy&&b.gun&&gunHand(b))impaleStart(b,o,q);
-    if(A.cut){o.bleed+=.012*o.C.bleedK;bleedFx(o,q.x,q.y,6,dx,dy,6);hurtPart(q,0,.35);{const px=-dy,py=dx,L=22+A.cut*40;if(o.cid==='captain'&&Math.random()<.75)capeCut(q.x-px*L*1.4,q.y-py*L*1.4,q.x+px*L*1.4,q.y+py*L*1.4,o);fx.push({type:'cres',x:q.x,y:q.y,ang:Math.atan2(dy,dx),r:L*.9,life:12,max:12});fx.push({type:'slash',x1:q.x-px*L-dx*6,y1:q.y-py*L-dy*6,x2:q.x+px*L+dx*6,y2:q.y+py*L+dy*6,life:10,max:10});sparks(q.x,q.y,5,'#eaf6ff',5);}   /* (the flash of the blade going through) */if(o.C.tear!==0&&Math.random()<A.cut*(o.dead?1.6:1)){const cand=[];for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(!st.cut&&(st.q===q||st.p===q))cand.push(st);}if(q===o.pts[HEAD]&&!o.sticks[SN].cut&&Math.random()<.35)cand.push(o.sticks[SN]);   /* any limb at the part that was hit; a hit on the head may take the head */
+    if(A.cut){o.bleed+=.012*o.C.bleedK;bleedFx(o,q.x,q.y,6,dx,dy,6);hurtPart(q,0,.35);{const px=-dy,py=dx,L=22+A.cut*40;if(o.cid==='captain'&&Math.random()<.75)capeCut(q.x-px*L*1.4,q.y-py*L*1.4,q.x+px*L*1.4,q.y+py*L*1.4,o);fx.push({type:'cres',x:q.x,y:q.y,ang:Math.atan2(dy,dx),r:L*.9,life:12,max:12});fx.push({type:'slash',x1:q.x-px*L-dx*6,y1:q.y-py*L-dy*6,x2:q.x+px*L+dx*6,y2:q.y+py*L+dy*6,life:10,max:10});sparks(q.x,q.y,5,'#eaf6ff',5);}   /* (the flash of the blade going through) */if(!bladeProof(o)&&Math.random()<A.cut*(o.dead?1.6:1)){const cand=[];for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(!st.cut&&(st.q===q||st.p===q))cand.push(st);}if(q===o.pts[HEAD]&&!o.sticks[SN].cut&&Math.random()<.35)cand.push(o.sticks[SN]);   /* any limb at the part that was hit; a hit on the head may take the head */
       if(cand.length){const st=pick(cand);if(st===o.sticks[SN])cutStick(o,st);else{const t=rnd(.3,.7),cx=lerp(st.p.x,st.q.x,t),cy=lerp(st.p.y,st.q.y,t);swipeN++;sliceLimb(o,st,cx-dx*12,cy-dy*12,cx+dx*12,cy+dy*12,dx,dy,1.2);if(!st.cut)cutStick(o,st);}}}   /* cut through where the blade went: a stump, and the rest flies off */}   // a blade opens a wound and now and then takes a limb
     if(A.daze)o.stun=Math.max(o.stun,A.daze/o.C.poise);}
   sparks(q.x,q.y,8,'#fff3b0',5);if(pow>1.2||Math.random()<.4)say(q.x,q.y-18,A.label||pick(['POW!','BAM!','WHAM!','BONK!','THWACK!']),'#ffe066',14+pow*4);
@@ -2000,7 +2002,7 @@ function sawHit(S,o){
   if(o.sawT===frame||o.kind==='anchor'||o.kind==='saw')return;if(o.kind==='ragdoll'&&infOn(o)){infRipple(o,S.pts[0].x,S.pts[0].y);return;}if(o.kind==='ragdoll'&&uiOn(o)){const d=o.pts[HIP].x>=S.pts[0].x?1:-1;uiDodge(o,o.pts[NECK].x,o.pts[NECK].y,d,0,null);uiDash(o,d);return;}o.sawT=frame;const c=S.pts[0];
   if(o.kind==='ragdoll'){mark(o,'saw',null);damage(o,1.6);o.stun=Math.max(o.stun,8);let best=null,bd=1e9;
     for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(st.cut)continue;const d=distSeg(c.x,c.y,st.p.x,st.p.y,st.q.x,st.q.y);if(d<bd){bd=d;best=st;}}
-    if(best&&bd<c.r+best.w+8&&o.C.tear!==0&&Math.random()<.1)cutStick(o,best);
+    if(best&&bd<c.r+best.w+8&&!bladeProof(o)&&Math.random()<.1)cutStick(o,best);
     if(best){hurtPart(best.p,.04,.05);hurtPart(best.q,.04,.05);partHit(o,best.q,2.5);}
     for(let i=0;i<=SHR;i++){const s=o.sticks[i];if(s.gone||distSeg(c.x,c.y,s.p.x,s.p.y,s.q.x,s.q.y)>c.r+s.w+8)continue;const full=PART_HP[i]*o.C.hp/100*o.sc*o.sc;if(s.hp===undefined||s.hp>full)s.hp=full;s.hp-=Math.max(4,full/25);if(s.hp<=0){destroyPart(o,i);if(o.remove)return;let left=0;for(let k=0;k<=SHR;k++)if(!o.sticks[k].gone)left++;if((i===SP||left<=3)&&!o.sawDoom){o.sawDoom=true;sawDoomed.push(o);}}}
     if(!o.held)for(const p of o.pts){if(p.gone||p.pin)continue;const dx=c.x-p.x,dy=c.y-p.y,d=hyp(dx,dy)||1;if(d<170){p.px-=dx/d*.9;p.py-=dy/d*.9;}}   /* and the rest of the body is drawn in after it */
@@ -4483,7 +4485,7 @@ function fxStep(){
       if(k%22===8)for(const v of bodies){if(v===by||v.kind!=='ragdoll'||v.dead||v.remove||v.shield>0||allies(by,v))continue;const c=v.pts[NECK];if(hyp(c.x-e.x,c.y-e.y)>e.r)continue;   /* inside it, the cuts cannot miss */
         if(uiOn(v)){uiDodge(v,c.x,c.y,c.x>=e.x?1:-1,0,by);continue;}
         v.infOffT=frame+3;   /* (a Malevolent Shrine's cuts go through Infinity: its barrier is down for the cut) */   /* (except someone with Ultra Instinct) */
-        const a=rnd(0,3.1416),ca=Math.cos(a)*24,sa=Math.sin(a)*24;provoke(v,by);mark(v,'cut',by);damage(v,4.2);v.stun=Math.max(v.stun,7);fx.push({type:'slash',x1:c.x-ca,y1:c.y-sa,x2:c.x+ca,y2:c.y+sa,life:9,max:9});bleedFx(v,c.x,c.y,5,Math.cos(a),Math.sin(a),3);if(v.C.tear!==0&&Math.random()<REALMCUT){const cand=[];for(let k=UAL;k<=SHR;k++){const st=v.sticks[k];if(!st.cut&&st.p.att&&st.q.att)cand.push(st);}   /* and now and then a cut goes right through a limb */if(cand.length){const st=pick(cand),t=rnd(.3,.7),lx=lerp(st.p.x,st.q.x,t),ly=lerp(st.p.y,st.q.y,t),ux=Math.cos(a),uy=Math.sin(a);swipeN++;sliceLimb(v,st,lx-ux*12,ly-uy*12,lx+ux*12,ly+uy*12,ux,uy,1.2);fx.push({type:'slash',x1:lx-ux*22,y1:ly-uy*22,x2:lx+ux*22,y2:ly+uy*22,life:9,max:9});}else if(!v.sticks[SN].cut&&Math.random()<.5)cutStick(v,v.sticks[SN]);}sfx('snip',.5);}
+        const a=rnd(0,3.1416),ca=Math.cos(a)*24,sa=Math.sin(a)*24;provoke(v,by);mark(v,'cut',by);damage(v,4.2);v.stun=Math.max(v.stun,7);fx.push({type:'slash',x1:c.x-ca,y1:c.y-sa,x2:c.x+ca,y2:c.y+sa,life:9,max:9});bleedFx(v,c.x,c.y,5,Math.cos(a),Math.sin(a),3);if(!bladeProof(v)&&Math.random()<REALMCUT){const cand=[];for(let k=UAL;k<=SHR;k++){const st=v.sticks[k];if(!st.cut&&st.p.att&&st.q.att)cand.push(st);}   /* and now and then a cut goes right through a limb */if(cand.length){const st=pick(cand),t=rnd(.3,.7),lx=lerp(st.p.x,st.q.x,t),ly=lerp(st.p.y,st.q.y,t),ux=Math.cos(a),uy=Math.sin(a);swipeN++;sliceLimb(v,st,lx-ux*12,ly-uy*12,lx+ux*12,ly+uy*12,ux,uy,1.2);fx.push({type:'slash',x1:lx-ux*22,y1:ly-uy*22,x2:lx+ux*22,y2:ly+uy*22,life:9,max:9});}else if(!v.sticks[SN].cut&&Math.random()<.5)cutStick(v,v.sticks[SN]);}sfx('snip',.5);}
       for(const v of bodies){if(v===by||v.kind!=='ragdoll'||v.remove)continue;                                                    /* the wall: whoever is inside stays inside */
         if(!e.in.has(v.id)){const c=v.pts[HIP];if(hyp(c.x-e.x,c.y-e.y)<(e.r>=e.R?e.R-12:e.r))e.in.add(v.id);else continue;}        /* (caught as the dome spreads over them, or by walking in) */
         let hitWall=false;for(const p of v.pts){if(p.gone||p.pin)continue;const dx=p.x-e.x,dy=p.y-e.y,d=hyp(dx,dy)||1e-6,lim=e.R-p.r-2,nx=dx/d,ny=dy/d,vx=p.x-p.px,vy=p.y-p.py,vn=vx*nx+vy*ny;
@@ -5375,7 +5377,7 @@ function chainSection(o,s,x,y){const sub=s.src!==undefined,root=sub?s.src:o.stic
   if(ta<=.1){const pr=cutAt(s,tb);if(pr&&!o.remove)chainPieceOff(o,pr[0]);return;}
   if(tb>=.9){const pr=cutAt(s,ta);if(pr&&!o.remove)chainPieceOff(o,pr[1]);return;}
   const pr=cutAt(s,ta);if(!pr||o.remove)return;const p2=cutAt(pr[1],clamp((tb-ta)/(1-ta),.05,.95));if(o.remove)return;chainPieceOff(o,p2?p2[0]:pr[1]);}
-function chainCut(o,x,y,R){const best=new Map(),hd=o.pts[HEAD],dHead=hyp(x-hd.x,y-hd.y)-hd.r;let onHead=!hd.gone&&o.C.tear!==0&&dHead<R*.3;   /* on the head: the middle of the chain inside it or just at its edge */
+function chainCut(o,x,y,R){const best=new Map(),hd=o.pts[HEAD],dHead=hyp(x-hd.x,y-hd.y)-hd.r;let onHead=!hd.gone&&!bladeProof(o)&&dHead<R*.3;   /* on the head: the middle of the chain inside it or just at its edge */
   for(const s of chainPieces(o)){const d=distSeg(x,y,s.p.x,s.p.y,s.q.x,s.q.y);if(d>R*.55+s.w*.5)continue;const root=s.src===undefined?o.sticks.indexOf(s):s.src;if(root===SN&&onHead)continue;hurtPart(s.p,.04,.05);hurtPart(s.q,.04,.05);const b0=best.get(root);if(!b0||d<b0.d)best.set(root,{s,d});}
   if(best.size>1){let k=-1,bd=1e9;for(const [r,B] of best)if(B.d<bd){bd=B.d;k=r;}const keep=best.get(k);best.clear();best.set(k,keep);}
   if(onHead&&best.size){const B=best.values().next().value;if(B.d<dHead)onHead=false;else best.clear();}   /* the head or a limb, whichever the chain is more squarely on: never both at once */   /* only the part the chain is most squarely on is cut: one section at a time, where you hold it */
@@ -5389,7 +5391,7 @@ function chainsawAt(x,y){const R=20;let hit=false;capeHole(x,y,14);
     if(o.kind==='ragdoll'){if(o.shield>0)continue;let on=false;for(const st of chainPieces(o))if(distSeg(x,y,st.p.x,st.p.y,st.q.x,st.q.y)<R+st.w){on=true;break;}if(!on&&!o.pts[HEAD].gone&&hyp(x-o.pts[HEAD].x,y-o.pts[HEAD].y)<R+o.pts[HEAD].r)on=true;if(!on)continue;
       if(infOn(o)){infRipple(o,x,y);continue;}if(uiOn(o)){const d=o.pts[HIP].x>=x?1:-1;uiDodge(o,o.pts[NECK].x,o.pts[NECK].y,d,0,null);uiDash(o,d);continue;}
       hit=true;mark(o,'chainsaw',HAND);damage(o,1.6);o.stun=Math.max(o.stun,8);
-      if(o.C.tear!==0)chainCut(o,x,y,R);   /* sections are cut out of it. (Someone who cannot be cut, a ghost, is worn away part by part as before:) */
+      if(!bladeProof(o))chainCut(o,x,y,R);   /* sections are cut out of it. (Someone who cannot be cut, a ghost, is worn away part by part as before:) */
       else for(let i=0;i<=SHR;i++){const st=o.sticks[i];if(st.gone||distSeg(x,y,st.p.x,st.p.y,st.q.x,st.q.y)>R+st.w)continue;const full=PART_HP[i]*o.C.hp/100*o.sc*o.sc;if(st.hp===undefined||st.hp>full)st.hp=full;st.hp-=Math.max(4,full/25);hurtPart(st.p,.04,.05);hurtPart(st.q,.04,.05);if(st.hp<=0){destroyPart(o,i);if(o.remove)break;}}
       if(!o.remove&&frame%2===0){if(canBleed(o))bleedFx(o,x+rnd(-10,10),y+rnd(-10,10),1,rnd(-1,1),-1,5);else part(x+rnd(-10,10),y+rnd(-10,10),rnd(-4,4),rnd(-5,-1),rnd(15,30),rnd(2,3),'#f2eedf',{g:.25});}}
     else{let on=false;for(const p of o.pts)if(hyp(p.x-x,p.y-y)<R+(p.r||0)){on=true;break;}if(!on)continue;hit=true;if(o.kind==='balloon')popBalloon(o);else if(o.kind==='crate')crateHit(o,3);else if(o.kind==='bomb')ignite(o);}}
@@ -5539,7 +5541,7 @@ function shiftCut(c,o){return{nx:c.nx,ny:c.ny,d:c.d-c.nx*o,x1:c.x1===undefined?u
 function stickPoly(s,L,raw){const h=s.w/2,x0=s.p.stub?0:-h*.8,x1=s.q.stub?L:L+h*.8;let P=[[x0,-h],[x1,-h],[x1,h],[x0,h]];if(!raw&&s.cuts)for(const c of s.cuts){P=polyKeep(P,c.nx,c.ny,c.d);if(P.length<3)return[];}return P;}
 function limbCol(b,root,s){return s.skel||isSkel(b)?(b.cid==='bolt'||b.C.base==='bolt'?METAL:BONE):root===SP||root===UAL||root===UAR?b.pal.shirt:root===SN||root===FAL||root===FAR?b.pal.skin:b.pal.pants;}
 function limbShave(b,s,root,x1,y1,x2,y2,dx,dy,pw){
-  if(warded(b)||b.C.tear===0||s.cutSw===swipeN||s.w<6||(s.cuts&&s.cuts.length>=6))return false;
+  if(warded(b)||bladeProof(b)||s.cutSw===swipeN||s.w<6||(s.cuts&&s.cuts.length>=6))return false;
   const a=s.p,q=s.q,ex=q.x-a.x,ey=q.y-a.y,L=hyp(ex,ey)||1,ux=ex/L,uy=ey/L,h=s.w/2,mw=(x1+x2)/2-a.x,mh=(y1+y2)/2-a.y,mx=mw*ux+mh*uy,my=-mw*uy+mh*ux;
   if(mx<-h*.6||mx>L+h*.6||Math.abs(my)>=h*.94)return false;                                   /* the blade is not in the flesh of this part */
   const lx=dx*ux+dy*uy,ly=-dx*uy+dy*ux;let nx=-ly,ny=lx,d=nx*mx+ny*my;const sp=-d,sq=nx*L-d;
@@ -5571,7 +5573,7 @@ function headShot(b,nx,ny,D){const hd=b.pts[HEAD],r=hd.r,E=r*1.45,SS=3,n=Math.ce
   return c;}
 /* returns 1: a piece came off. 0: the blade missed the head or only grazed it. 2: not a slice (the blade is between the middle of the head and the chin): off at the neck, as before */
 function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its body, so there is no neck side to keep: any cut is a slice */
-  const hd=b.pts[HEAD],r=hd.r;if(hd.gone||b.C.tear===0)return 2;
+  const hd=b.pts[HEAD],r=hd.r;if(hd.gone||bladeProof(b))return 2;
   if(warded(b)||distSeg(hd.x,hd.y,x1,y1,x2,y2)>=r*.96||hd.cutSw===swipeN)return 0;
   const ang=b.hang||0,co=Math.cos(ang),si=Math.sin(ang),mw=(x1+x2)/2-hd.x,mh=(y1+y2)/2-hd.y,mx=mw*co+mh*si,my=-mw*si+mh*co,ux=dx*co+dy*si,uy=-dx*si+dy*co;
   let nx=-uy,ny=ux,D=nx*mx+ny*my;if(D<0){nx=-nx;ny=-ny;D=-D;}                 /* n points at the side that comes off: the one the middle of the head is not on */
@@ -5590,7 +5592,7 @@ function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its 
    comes away with a short stump left behind. A stub or a piece that is grabbed tears at whatever bone it is on. Both torn ends are marked to show bone
    and nerves every time (wfb, wfn), and b.sinew holds the nerves that still join them for a moment. */
 const BRUTEPULL=20,SINEWMAX=78,BRUTEIN=[SN,SP,SP,UAL,FAL,UAR,FAR,THL,SHL,THR,SHR];   /* by point: HEAD,NECK,HIP,EL,HL,ER,HR,KL,FL,KR,FR */
-/* (C.tear 0, Boo and Jelly: no blade cuts them, but the hand can still pull them apart. The user: "rip Boo too", "rip Jelly too") */
+/* (Boo too, though no blade cuts him, and Jelly. The user: "rip Boo too", "rip Jelly too") */
 function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b))return false;
   const d=hyp(dx,dy)||1;dx/=d;dy/=d;const want=BRUTEIN[b.pts.indexOf(p)];let s=null,sr=-1;
   for(let k=0;k<b.sticks.length;k++){const t=b.sticks[k];if(t.cut||t.kind!=='bone'||t.nocut||(t.p!==p&&t.q!==p))continue;const root=t.src===undefined?k:t.src;if(root>SHR)continue;if(root===want){s=t;sr=root;break;}if(!s){s=t;sr=root;}}
@@ -5600,7 +5602,7 @@ function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b))return f
   const A=b.pts.length>=n0+2?b.pts[n0]:s.p,B=b.pts.length>=n0+2?b.pts[n0+1]:s.q;                 /* (a neck or a short stub comes apart at the joint itself) */
   for(const e of [A,B]){e.wfb=true;e.wfn=3+((Math.random()*2)|0);e.wst=null;e.wsc=null;}
   {const mine=nearP?A:B,other=nearP?B:A;if(sr===SN||sr===SP){mine.wspine=1;other.wspine=-1;mine.wsn=sr===SN?7:4;}else{mine.wball=1;other.wball=-1;}}   /* the bone goes with the part in the hand: the spine with a head or half a body, the ball of the joint with a limb. What is left behind is an empty socket */
-  (b.sinew||(b.sinew=[])).push({a:A,b:B,t:frame,n:3+((Math.random()*3)|0)});if(b.sinew.length>8)b.sinew.shift();
+  if(!slimy(b))(b.sinew||(b.sinew=[])).push({a:A,b:B,t:frame,n:3+((Math.random()*3)|0)});if(b.sinew&&b.sinew.length>8)b.sinew.shift();
   bleedFx(b,(A.x+B.x)/2,(A.y+B.y)/2,16,dx,dy,5);shake=Math.max(shake,3);sfx('thud',.7);mayhem+=12;
   return true;}
 function sliceLimb(b,s,x1,y1,x2,y2,dx,dy,pw,tf){if(warded(b))return;   // tf: cut at this point along the bone (0 to 1) instead of where the blade crosses it
@@ -5630,7 +5632,7 @@ function bladeZ(b,root){const back=(turnOn&&b.fs!==undefined?b.fs:b.facing)>0?0:
 function bladeLeaf(b,p){const i=b.pts.indexOf(p);return i===HEAD||i===HL||i===HR||i===FL||i===FR;}   // a hand, a foot or the head: the round end of a limb
 /* the part of a dummy under the pointer, and of several the one drawn in front */
 function bladePick(x,y){let best=null,bz=-1;
-  for(const b of bodies){if(b.remove||b.kind!=='ragdoll'||warded(b)||b.C.tear===0||x<b.minx-16||x>b.maxx+16||y<b.miny-16||y>b.maxy+16)continue;
+  for(const b of bodies){if(b.remove||b.kind!=='ragdoll'||warded(b)||bladeProof(b)||x<b.minx-16||x>b.maxx+16||y<b.miny-16||y>b.maxy+16)continue;
     for(let k=0;k<b.sticks.length;k++){const s=b.sticks[k];if(s.cut||s.kind!=='bone'||s.nocut||s.p.gone||s.q.gone)continue;const root=s.src===undefined?k:s.src;if(root>SHR)continue;
       const dl=distSeg(x,y,s.p.x,s.p.y,s.q.x,s.q.y);let d=dl-s.w*.5;for(const p of [s.p,s.q])if(bladeLeaf(b,p))d=Math.min(d,hyp(x-p.x,y-p.y)-p.r);
       if(d>2)continue;const z=bladeZ(b,root)*1000-Math.min(900,dl);if(z>bz){bz=z;best={b,s,root,x,y,done:false};}}}   // (the one in front; of two at the same depth, the one whose middle the pointer is nearer)
@@ -5653,14 +5655,14 @@ function slash(x1,y1,x2,y2,dx,dy,tg){
     if(b.kind==='ragdoll'&&infOn(b)){if(x2>b.minx-14&&x2<b.maxx+14&&y2>b.miny-14&&y2<b.maxy+14)infRipple(b,x2,y2);continue;}   /* Infinity: the blade does not get there */
     if(b.kind==='ragdoll'&&uiOn(b)){if(x2>b.minx-14&&x2<b.maxx+14&&y2>b.miny-14&&y2<b.maxy+14){const d=b.pts[HIP].x>=x2?1:-1;uiDodge(b,b.pts[NECK].x,b.pts[NECK].y,d,0,null);uiDash(b,d);}continue;}   /* Ultra Instinct: the blade finds nothing there */
     const only=tg&&tg.b===b?tg:null;if(only&&(only.done||only.s.cut))continue;
-    if(b.kind==='ragdoll'&&!only&&b.sticks[SN].cut&&!b.pts[HEAD].gone&&b.C.tear!==0)headSlice(b,x1,y1,x2,y2,dx,dy,pw,true);   /* a head that is off its body: sliced like any other (its neck bone is cut, so the loop below never reaches it) */                              // this swipe started on one part of this dummy: that part only, and once
+    if(b.kind==='ragdoll'&&!only&&b.sticks[SN].cut&&!b.pts[HEAD].gone&&!bladeProof(b))headSlice(b,x1,y1,x2,y2,dx,dy,pw,true);   /* a head that is off its body: sliced like any other (its neck bone is cut, so the loop below never reaches it) */                              // this swipe started on one part of this dummy: that part only, and once
     for(let k=0,n=b.sticks.length;k<n;k++){const s=b.sticks[k];if(s.cut||s.kind!=='bone'||s.nocut||(s.sw===swipeN&&now-s.born<260)||(only&&only.s!==s))continue;
       let tf;                                                                                             // undefined: cut where the blade crosses the bone. A number: the blade went through the hand, foot or head on its end, and the cut is at the wrist, ankle or neck
       if(!segInt(x1,y1,x2,y2,s.p.x,s.p.y,s.q.x,s.q.y)){if(b.kind!=='ragdoll')continue;
         if(k===SN&&!s.q.gone){const hr=headSlice(b,x1,y1,x2,y2,dx,dy,pw);if(hr===1){if(only){only.done=true;break;}continue;}if(hr===0)continue;}   /* the head: only what is on the far side of the blade comes off */
         for(const p of [s.p,s.q])if(tf===undefined&&!p.gone&&bladeLeaf(b,p)&&distSeg(p.x,p.y,x1,y1,x2,y2)<p.r*.85){const m=clamp(p.r*.9/(hyp(s.q.x-s.p.x,s.q.y-s.p.y)||1),.06,.45);tf=p===s.q?1-m:m;}
         if(tf===undefined){const rt=s.src===undefined?k:s.src;if(rt!==SN&&rt<=SHR&&limbShave(b,s,rt,x1,y1,x2,y2,dx,dy,pw)&&only){only.done=true;break;}continue;}}   /* in the flesh, not through the bone: a sliver comes off */
-      if(b.kind==='ragdoll'&&b.C.tear===0){confetti((s.p.x+s.q.x)/2,(s.p.y+s.q.y)/2,3,b.pal.shirt);continue;}
+      if(b.kind==='ragdoll'&&bladeProof(b)){confetti((s.p.x+s.q.x)/2,(s.p.y+s.q.y)/2,3,b.pal.shirt);continue;}
       if(b.kind==='ragdoll'){sliceLimb(b,s,x1,y1,x2,y2,dx,dy,pw,tf);if(only){only.done=true;break;}}else cutStick(b,s);}}
   for(const l of links)if(!l.cut&&segInt(x1,y1,x2,y2,l.p.x,l.p.y,l.q.x,l.q.y)){l.cut=true;sfx('snip');}
   const rx=x2-x1,ry=y2-y1;
@@ -7307,7 +7309,7 @@ function drawHead(g,b,x,y,ang){
   if(b.pts[HEAD].band>.05&&b.pts[HEAD].glue){const hp=b.pts[HEAD],c=glueCol(hp),glob=()=>{g.beginPath();g.ellipse(-r*.12,-r*.58,r*.56,r*.2,-.15,0,6.3);g.moveTo(-r*.37,-r*.36);g.ellipse(-r*.46,-r*.36,r*.09,r*.2,0,0,6.3);g.moveTo(r*.22,-r*.34);g.ellipse(r*.14,-r*.34,r*.08,r*.16,0,0,6.3);};g.strokeStyle=GLUEEDGE;g.lineWidth=1.6;glob();g.stroke();g.fillStyle=c;glob();g.fill();   /* glue on the skull: a glob across the crown, dripping */
     g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-r*.3,-r*.64,r*.18,r*.05,-.15,0,6.3);g.fill();}
   else if(b.pts[HEAD].band>.05){g.fillStyle=bandCol(b.pts[HEAD]);g.beginPath();g.moveTo(-r*.8,-r*.62);g.lineTo(r*.8,-r*.62);g.lineTo(r*.97,-r*.26);g.lineTo(-r*.97,-r*.26);g.closePath();g.fill();g.strokeStyle='rgba(140,120,85,.6)';g.lineWidth=1*u;g.beginPath();g.moveTo(-r*.3,-r*.62);g.lineTo(-r*.05,-r*.26);g.moveTo(r*.35,-r*.62);g.lineTo(r*.6,-r*.26);g.stroke();}
-  if(cuts){const br=brutalOn&&goreOn&&C.face!=='skull'&&C.face!=='robot'&&canBleed(b);g.lineCap='butt';for(const c of cuts){const tx=-c.ny,ty=c.nx,h=Math.sqrt(Math.max(0,r*r*(C.headShape==='box'?2:1)-c.d*c.d)),ax=c.nx*c.d,ay=c.ny*c.d,seg=(k0,k1)=>{g.beginPath();g.moveTo(ax+tx*h*k0,ay+ty*h*k0);g.lineTo(ax+tx*h*k1,ay+ty*h*k1);g.stroke();};
+  if(cuts){const br=brutalOn&&goreOn&&!slimy(b)&&C.face!=='skull'&&C.face!=='robot'&&canBleed(b);g.lineCap='butt';for(const c of cuts){const tx=-c.ny,ty=c.nx,h=Math.sqrt(Math.max(0,r*r*(C.headShape==='box'?2:1)-c.d*c.d)),ax=c.nx*c.d,ay=c.ny*c.d,seg=(k0,k1)=>{g.beginPath();g.moveTo(ax+tx*h*k0,ay+ty*h*k0);g.lineTo(ax+tx*h*k1,ay+ty*h*k1);g.stroke();};
       if(br){g.lineWidth=5.4*u;g.strokeStyle='#f1ead6';seg(-1,1);g.strokeStyle='#f0a3b4';seg(-.8,.8);g.fillStyle='#c9627c';for(const k of [-.56,-.2,.16,.52]){g.beginPath();g.arc(ax+tx*h*k-c.nx*1.25*u,ay+ty*h*k-c.ny*1.25*u,.75*u,0,6.3);g.fill();}}   /* Brutal wounds: the skull, and the brain inside it */
       g.strokeStyle=cutCol(b);g.lineWidth=(br?1.3:2.8)*u;seg(-1,1);}g.restore();}   /* the cut faces, then the clip comes off (a space helmet is whole) */
   if(curMap==='moon'&&!noHelm&&b.cid!=='astro'){const R=r+7*u;g.fillStyle='rgba(160,215,255,.16)';g.strokeStyle='rgba(215,235,255,.85)';g.lineWidth=1.6*u;g.beginPath();g.arc(0,-1*u,R,0,6.3);g.fill();g.stroke();
@@ -7399,16 +7401,15 @@ function drawVerts(g,nd,vw,bone){const m=nd.length-1;if(m<1)return;const sh=mixH
   for(const u of S)at(u,(L,w)=>{g.fillStyle=sh;rr(g,-L*.15,-w*.78,L*.3,w*1.56,Math.min(L*.15,w*.3));g.fill();});   /* the wings out to the sides, a shade darker, behind */
   g.fillStyle=dc;for(let i=1;i<m;i++){const u=S[i];g.beginPath();g.ellipse(nd[i].x,nd[i].y,Math.max(.4,u.L*.13),Math.max(.6,u.w*.36),u.an,0,6.3);g.fill();}   /* the soft discs between them */
   for(let i=0;i<m;i++)at(S[i],(L,w)=>{const tip=i===m-1;g.fillStyle=bone;rr(g,-L*.33,-w*.5,L*(tip?.6:.66),w,w*(tip?.5:.34));g.fill();});}   /* each vertebra: a flat rounded block (the free end rounder); no outlines or canal stripe, like the rest of the flat cuts */
-/* Jelly is slime right through: torn open he has no bones or nerves, only strings of slime (thicker, and in his own greens) */
-const SLIMECOL=['#6fe88a','#3fbf5f','#9af5ac','#2f9e4c','#58d878'];
+/* Jelly is slime right through: torn or cut open he has no bones, nerves or strings, just smooth slime (the user: "remove the nerves from jelly") */
 function slimy(b){return b.cid==='jelly'||b.C.base==='jelly';}
 function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
-  const sd=e.wsd||(e.wsd=1+Math.random()*999),fr=v=>v-Math.floor(v),r1=fr(sd*7.13),r2=fr(sd*3.71),r3=fr(sd*9.37),x=e.rx+(ox||0),y=e.ry+(oy||0),L=hyp(dx,dy)||1,ux=dx/L,uy=dy/L,FC=b.C.fluidCol,bone=rb?METAL:'#f1ead6',dry=isSkel(b),slime=!dry&&slimy(b),hang=kind==='spineHang'&&!slime,showBone=!slime&&(dry||e.wfb||hang||r1<.62),nStr=dry?0:e.wfn||(r2<.25?0:r2<.55?2:r2<.85?3:4);   /* (wfb, wfn: torn out by Brute Force, which always shows them) */
+  const sd=e.wsd||(e.wsd=1+Math.random()*999),fr=v=>v-Math.floor(v),r1=fr(sd*7.13),r2=fr(sd*3.71),r3=fr(sd*9.37),x=e.rx+(ox||0),y=e.ry+(oy||0),L=hyp(dx,dy)||1,ux=dx/L,uy=dy/L,FC=b.C.fluidCol,bone=rb?METAL:'#f1ead6',hang=kind==='spineHang',dry=isSkel(b),showBone=dry||e.wfb||hang||r1<.62,nStr=dry?0:e.wfn||(r2<.25?0:r2<.55?2:r2<.85?3:4);   /* (wfb, wfn: torn out by Brute Force, which always shows them) */
   if(!showBone&&!nStr)return;if(dry&&kind!=='spineHang'&&kind!=='spineUp'&&kind!=='ball')return;   /* a skeleton: the bones themselves and nothing else (no flesh, blood or nerves) */
   g.lineCap='round';const px=-uy,py=ux;
   if(ribs&&showBone&&!dry){g.strokeStyle=bone;g.lineWidth=Math.max(1,w*.085);for(const sg of [-1,1])for(const [o,l] of [[.2,.2],[.34,.13]]){const bx=x+px*w*o*sg-ux*w*.04,by=y+py*w*o*sg-uy*w*.04;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+ux*w*l*.6,by+uy*w*l*.6,bx+ux*w*l+px*w*.07*sg,by+uy*w*l+py*w*.07*sg);g.stroke();}}   /* the ribs: their cut ends stick out of the cut beside the spine (they were drawn across the chest, over the shirt, and looked like white stripes on it) */
   if((sock||kind==='hole')&&!dry){g.fillStyle=FC;g.beginPath();g.arc(x,y,w*.46,0,6.3);g.fill();g.fillStyle='rgba(0,0,0,.38)';g.fill();g.fillStyle=FC;g.beginPath();g.arc(x,y,w*.33,0,6.3);g.fill();
-    if(kind==='hole'){g.fillStyle=slime?'rgba(10,60,26,.7)':'rgba(18,0,4,.82)';g.beginPath();g.arc(x,y,w*.22,0,6.3);g.fill();}
+    if(kind==='hole'){g.fillStyle='rgba(18,0,4,.82)';g.beginPath();g.arc(x,y,w*.22,0,6.3);g.fill();}
     else if(showBone&&!hang){g.fillStyle=bone;g.beginPath();g.arc(x,y,w*.2,0,6.3);g.fill();g.fillStyle=rb?'#39414f':'#b23a48';g.beginPath();g.arc(x,y,w*.08,0,6.3);g.fill();}}
   if(hang)drawVerts(g,spineChain(e,x,y,ux,uy,e.wsn||5,kw*1.35),kw,bone);
   else if(showBone&&kind==='spineUp'){const l=kw*1.2,nd=[];for(let i=0;i<=3;i++)nd.push({x:x+ux*l*(i-.5),y:y+uy*l*(i-.5)});drawVerts(g,nd,kw,bone);}
@@ -7417,7 +7418,7 @@ function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
   else if(showBone&&!sock&&kind!=='hole'){const len=w*(.38+.34*r3),bx=x+ux*len,by=y+uy*len,bw=w*.15,x0=x-ux*w*.15,y0=y-uy*w*.15;
     g.fillStyle=bone;g.beginPath();g.moveTo(x0+px*bw,y0+py*bw);g.lineTo(bx+px*bw,by+py*bw);g.lineTo(bx+ux*bw*1.6-px*bw*.2,by+uy*bw*1.6-py*bw*.2);g.lineTo(bx-px*bw,by-py*bw);g.lineTo(x0-px*bw,y0-py*bw);g.closePath();g.fill();   /* a splintered end */
     g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=Math.max(.5,w*.04);g.beginPath();g.moveTo(x+ux*len*.3,y+uy*len*.3);g.lineTo(bx,by);g.stroke();}
-  const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a']:slime?SLIMECOL:['#f3e3a0',FC,'#ff9aa8','#6d5bd0'];g.lineWidth=slime?Math.max(1.4,w*.15):Math.max(.8,w*.075);
+  const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a']:['#f3e3a0',FC,'#ff9aa8','#6d5bd0'];g.lineWidth=Math.max(.8,w*.075);
   if(!nStr)return;
   /* the strands are real: each a chain of WSN links pinned to the wound (wst on the point), stepped once a frame. It starts out along the stump and falls from there */
   let st=e.wst;if(!st||st.length!==nStr){st=e.wst=[];for(let k=0;k<nStr;k++){const len=w*(.8+1.3*fr(sd*(k+2)*1.37)),off=(k-(nStr-1)/2)*w*.17,nd=[];for(let i=0;i<=WSN;i++){const t=i/WSN*len,nx=x-uy*off+ux*t,ny=y+ux*off+uy*t;nd.push({x:nx,y:ny,px:nx,py:ny});}st.push({nd,l:len/WSN,off});}e.wf=frame;}
@@ -7431,10 +7432,10 @@ function woundAt(g,b,e,dx,dy,w,rb,sock,ox,oy,kind,kw,ribs){
   for(let k=0;k<nStr;k++){const nd=st[k].nd;g.strokeStyle=cols[k%4];g.beginPath();g.moveTo(nd[0].x,nd[0].y);for(let i=1;i<WSN;i++)g.quadraticCurveTo(nd[i].x,nd[i].y,(nd[i].x+nd[i+1].x)/2,(nd[i].y+nd[i+1].y)/2);g.lineTo(nd[WSN].x,nd[WSN].y);g.stroke();}
 }
 function drawWounds(g,b){
-  const dry=isSkel(b);if(!dry&&!canBleed(b))return;const S=b.sticks,P=b.pts,rb=b.cid==='bolt'||b.C.base==='bolt';
-  if(b.sinew&&!dry){const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a','#ffd24a']:slimy(b)?SLIMECOL:['#f3e3a0','#ff9aa8',b.C.fluidCol,'#f3e3a0','#6d5bd0'];g.lineCap='round';                /* nerves stretched between the two ends of a part being pulled out: they thin as they stretch, and snap */
+  const dry=isSkel(b);if(!dry&&(!canBleed(b)||slimy(b)))return;const S=b.sticks,P=b.pts,rb=b.cid==='bolt'||b.C.base==='bolt';
+  if(b.sinew&&!dry){const cols=rb?['#ff5a4a','#ffd24a','#4aa3ff','#3ad17a','#ffd24a']:['#f3e3a0','#ff9aa8',b.C.fluidCol,'#f3e3a0','#6d5bd0'];g.lineCap='round';                /* nerves stretched between the two ends of a part being pulled out: they thin as they stretch, and snap */
     for(let k=b.sinew.length-1;k>=0;k--){const s=b.sinew[k],a=s.a,q=s.b,d=hyp(q.rx-a.rx,q.ry-a.ry),age=frame-s.t;if(a.gone||q.gone||d>SINEWMAX||age>140){b.sinew.splice(k,1);continue;}
-      const kk=d/SINEWMAX,sag=(1-kk)*13+1.5;g.lineWidth=Math.max(.6,1.6*(1-kk*.65))*(slimy(b)?2.1:1);
+      const kk=d/SINEWMAX,sag=(1-kk)*13+1.5;g.lineWidth=Math.max(.6,1.6*(1-kk*.65));
       for(let i=0;i<s.n;i++){const o=(i-(s.n-1)/2)*1.7,sg=sag*(.45+.55*((i*37)%10)/10);g.strokeStyle=cols[i%5];g.beginPath();g.moveTo(a.rx,a.ry+o*.4);g.quadraticCurveTo((a.rx+q.rx)/2+o,(a.ry+q.ry)/2+sg*2,q.rx,q.ry+o*.4);g.stroke();}}}
   for(let i=0;i<=SHR;i++){const s=S[i];if(!s.cut||s.skel||s.gone)continue;
     if(s.subs){for(const u of s.subs){if(u.cut||u.skel)continue;for(const e of [u.p,u.q])if(e.stub&&!e.gone){const o=e===u.p?u.q:u.p,dx=e.rx-o.rx,dy=e.ry-o.ry;
