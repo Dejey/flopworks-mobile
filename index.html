@@ -404,7 +404,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
     <label class="srow"><span class="si"></span><span class="st"><b>Low-end mode</b><small>For a slow phone or computer: a softer picture, far fewer sparks and flames, thinner fireworks, and liquid drawn the fast way. Switch it on if the game runs slowly; nothing about how things behave changes</small></span><input type="checkbox" id="setLow"><i class="sw"></i></label>
     <label class="srow"><span class="si">😱</span><span class="st"><b>Reactions</b><small>They shout, gasp, run and duck at what happens, disasters included</small></span><input type="checkbox" id="setReact" checked><i class="sw"></i></label><label class="srow"><span class="si"></span><span class="st"><b>Trauma</b><small>Seeing a dead body shakes them: they tremble, keep away from it, cover their eyes, talk about it and take a while to get over it</small></span><input type="checkbox" id="setTrauma" checked><i class="sw"></i></label>
     <label class="srow"><span class="si"></span><span class="st"><b>Walk through each other</b><small>A dummy that wants to get past another one goes straight through them. Punches, grabs and throws still land. Off: they bump into each other and get in the way</small></span><input type="checkbox" id="setPass" checked><i class="sw"></i></label>
-    <label class="srow"><span class="si"></span><span class="st"><b>Captain Flop saves people</b><small>He flies in to help anyone in danger: falling, drowning, burning, bleeding, by a bomb (he disarms C4, if you let him), in a trap, shot at by a turret, chased by a zombie or picked on. Off: he only waves at his fans</small></span><input type="checkbox" id="setHero" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si"></span><span class="st"><b>Captain Flop saves people</b><small>He heals the hurt with his hands, stops the giant foot, and flies in to help anyone in danger: falling, drowning, burning, by a bomb (he disarms C4, if you let him), in a trap, shot at by a turret, chased by a zombie or picked on. Off: he only waves at his fans</small></span><input type="checkbox" id="setHero" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👀</span><span class="st"><b>Watch your finger</b><small>Standing dummies turn to face your finger and wave when it comes near. Off: they take no notice of it</small></span><input type="checkbox" id="setWatch" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🪂</span><span class="st"><b>Realistic falling</b><small>Fast free fall and painful landings (default). Off = feather fall: everyone drifts down slowly, always the right way up, and a fall never hurts</small></span><input type="checkbox" id="setFall"><i class="sw"></i></label>
     <label class="srow"><span class="si">🫠</span><span class="st"><b>Full destruction</b><small>Every body part can be smashed, until the dummy is paste</small></span><input type="checkbox" id="setPaste"><i class="sw"></i></label>
@@ -1471,7 +1471,7 @@ const HEROFAN={bob:['Captain Flop! I watch you every Saturday!','It is really yo
   HEROWAVE=['Hello, citizens!','Stay safe, and stay floppy!','Thank you for watching!','Yes, the cape is real.','Same time next week, everyone!','Autographs later. Justice first.','You are the real heroes!'],
   FANASK=[['Is it hard to fly, Captain Flop?','The flying is easy. It is the landing.'],['Do you do your own stunts?','Every single one. Ask my knees.'],['What happens in the next episode?','I can not say. But bring tissues.'],['Can you sign my arm?','Of course. Left or right?','Both!'],['Which episode is your favourite?','The one with the giant crate.','I cried at that one!'],['How do you keep the cape so clean?','Cold water. Never lava.'],['Were you ever scared?','Of course. Being brave comes after that.'],['Are the villains nice in real life?','Lovely people. One of them bakes.']],
   HEROASK=[['Do you watch the show, citizen?','Watch it? I know every word!'],['Seen any villains today?','Only the giant hand. It is up there somewhere.'],['Are you eating your vegetables?','I am now!'],['What was your favourite episode?','All of them. No, the volcano one. No, all of them.']],
-  HEROSAVE={catch:['Got you, {v}!','I have got you, citizen!'],fire:['Deep breath, everyone!','One super breath, coming up!'],zom:['Back, {v}! Pick on somebody your own size!','Not on my show, {v}!'],bully:['Leave them alone, {v}!','That is enough, {v}!'],choke:['Let go of them, {v}!','Put them down, {v}!'],swim:['Hold your breath, {v}!','I am coming, {v}!'],gun:['Get behind me, {v}!','Pick on somebody made of steel!'],trap:['Look out, {v}!','I will get you out of there, {v}!'],bomb:['Everybody down! I will take the bomb!','A bomb? Not on my watch!'],c4:['Nobody move! I will disarm it!','C4! Stay very, very still!'],hurt:['Hold on, {v}! Help is here!','Stay with me, {v}!']},HERODONE=['All in a day\'s work!','And that is how you do it on television!','No need to thank me. Well, maybe a little.'],SAVED=['Thank you, Captain Flop!','Captain Flop saved me! ME!','Just like on television!','My hero!'];
+  HEROSAVE={catch:['Got you, {v}!','I have got you, citizen!'],fire:['Deep breath, everyone!','One super breath, coming up!'],zom:['Back, {v}! Pick on somebody your own size!','Not on my show, {v}!'],bully:['Leave them alone, {v}!','That is enough, {v}!'],choke:['Let go of them, {v}!','Put them down, {v}!'],swim:['Hold your breath, {v}!','I am coming, {v}!'],gun:['Get behind me, {v}!','Pick on somebody made of steel!'],trap:['Look out, {v}!','I will get you out of there, {v}!'],bomb:['Everybody down! I will take the bomb!','A bomb? Not on my watch!'],stomp:['Not on my watch!','That foot is not landing today!'],c4:['Nobody move! I will disarm it!','C4! Stay very, very still!'],hurt:['Hold on, {v}! I can heal you!','Hold still, {v}. Healing hands!']},HERODONE=['All in a day\'s work!','And that is how you do it on television!','No need to thank me. Well, maybe a little.'],SAVED=['Thank you, Captain Flop!','Captain Flop saved me! ME!','Just like on television!','My hero!'];
 let heroOn=true;function setHeroOn(v){heroOn=v;$('setHero').checked=v;try{localStorage.setItem('flopworksM.hero',v?'1':'0');}catch(e){}}
 function heroHi(o){const L=HEROFAN[o.cid];if(L&&!o.heroSeen){o.heroSeen=1;return pick(L);}return pick(o.heroSeen>1&&Math.random()<.75?HEROMORE:HEROANY);}
 function heroFlat(b){return b.dead||b.held||b.tumble||b.balance<.6||b.stun>0||b.frozen>0||b.sleep>0||(!b.save&&(b.shock>0||b.burn>0||b.swim))||b.out||b.cuffT>frame||b.mode==='limp'||b.impaledBy;}
@@ -1482,7 +1482,7 @@ function heroPeril(o){const q=o.pts[HIP],hd=o.pts[HEAD];
   if(needsAir(o)&&o.air<80&&(hd.deep||o.sandT>=frame-3||o.swim))return 'swim';
   if((o.liqType==='lava'&&!immuneTo(o,'fire')||o.liqType==='acid'&&!immuneTo(o,'acid'))&&o.wetAt>=frame-3)return 'swim';
   for(const x of bodies)if(x.kind==='saw'&&!x.remove&&!x.held){const p=x.pts[0];if(hyp(p.x-q.x,p.y-q.y)<p.r+62*o.sc)return 'trap';}
-  for(const G of gizmos){const dx=Math.abs(G.x-q.x),dy=G.y-q.y;if(dy<-30||dy>150)continue;
+  for(const G of gizmos){const dx=Math.abs(G.x-q.x),dy=G.y-q.y;if(dy<-30||dy>150||G.boot)continue;   /* (the giant foot: heroBoot) */
     if(G.type==='trap'?G.hb===o:G.type==='press'?dx<G.w/2+6:G.type==='burner'?dx<24:G.type==='spikes'?dx<G.w/2+8&&o.spikeT>=frame-4:false)return 'trap';}
   return heroGun(o)?'gun':'';}
 /* would somebody put down at x (feet at y) be in danger again */
@@ -1502,6 +1502,34 @@ function drawDefuse(g,b){const p=b.pts[0];g.save();g.lineWidth=3.5;g.lineCap='ro
 const DEFUSE=210,C4WORK=['Red wire… or blue wire?','Steady hands… steady hands…','I did this on television once.'],C4OUCH=['I was… nearly… done…','Wrong… wire…','Ouch. That was not in the script.'];
 function c4Host(o){for(const l of links)if(!l.cut&&l.q===o.pts[0])return l.p.b;return null;}
 function heroC4(b,h){let best=null,bd=950;for(const o of bodies){if(o.kind!=='bomb'||o.xk!=='c4'||o.remove||o.held||!(o.fuse>600)||o.saved&&o.saved.c4>frame||bodies.some(x=>x!==b&&x.save&&x.save.o===o))continue;const p=o.pts[0],d=hyp(p.x-h.x,p.y-h.y);if(d>=bd)continue;const w=c4Host(o);if(w&&(w.held||rivals(b,w)))continue;bd=d;best=o;}return best;}
+/* ---- healing powers (the user asked) ----
+   His hands glow and whoever he holds them over is made well: health, blood, wounds, bruises, burns and bullet holes. Not a lost limb, and not the dead. He heals himself too, once nothing has hurt him for a few seconds */
+const HEALT=84;
+function heroHurt(o){return o.hp<o.maxHp*.8||o.bleed>.012||o.blood<60||!!aidWound(o);}
+function heroHeal(o,k){o.hp=Math.min(o.maxHp,o.hp+o.maxHp*.0135*k);o.blood=Math.min(100,o.blood+.8*k);o.bleed*=1-.05*k;o.pain=Math.max(0,o.pain-1.2*k);const m=1-.035*k;for(const p of o.pts){p.bruise*=m;p.gore=(p.gore||0)*m;if(p.burnt>0&&!(p.fire>0))p.burnt*=m;}if(o.holes&&o.holes.length&&frame%Math.max(3,Math.round(9/k))===0)o.holes.shift();}
+function heroSelfHeal(b){if(b.hurt>=13||b.burn>0||b.bleed>(b.lastBl||0)+.002)b.hurtAt=frame;b.lastBl=b.bleed;if(b.dead||b.zombie||b.held||b.frozen>0||frame-(b.hurtAt||-999)<200||!(b.hp<b.maxHp-.5||b.bleed>.001||b.holes&&b.holes.length))return;heroHeal(b,.1);if(b.bleed<.002)b.bleed=0;b.healT=frame;if(frame%7===0){const p=pick(b.pts);if(!p.gone)part(p.x+rnd(-6,6),p.y+rnd(-6,6),rnd(-.2,.2),-rnd(.5,1.1),rnd(24,38),rnd(1.3,2.2),pick(['#9bff8a','#ffe48a']),{type:1,g:-.01});}}
+function drawHealGlow(g,b){const S=b.save;if(!S||S.k!=='hurt'||!S.at)return;const u=b.sc*b.C.scale,R=(20+3*Math.sin(frame*.2))*u*Math.min(1,S.at/10);g.save();g.globalCompositeOperation=GLOWOP;for(const i of [HL,HR]){const p=b.pts[i];if(p.gone||!p.att)continue;const r=g.createRadialGradient(p.rx,p.ry,0,p.rx,p.ry,R);r.addColorStop(0,'rgba(235,255,210,.95)');r.addColorStop(.35,'rgba(140,255,130,.5)');r.addColorStop(1,'rgba(120,255,130,0)');g.fillStyle=r;g.beginPath();g.arc(p.rx,p.ry,R,0,6.3);g.fill();}g.restore();}
+/* ---- he stops the giant foot of the Stomp tool (the user asked) ----
+   heroBoot runs the boot from the moment it is called down on somebody while he can help: G.hero is him, it waits up there a moment (G.cw) while he shoots over, comes down onto his hands (G.ct counts), shakes there, and is pushed back up.
+   If he is knocked away, grabbed or killed under it, it carries on down. Returns whether it has moved the boot itself */
+function heroBoot(G,up){const x0=G.x-G.w/2-6,x1=G.x+G.w/2+6,gy=G.y;
+  if(!G.hero){if(!heroOn||G.heroNo||(G.t||0)>=89)return false;let v=null,c=null,bd=1100;
+    for(const o of bodies)if(o.kind==='ragdoll'&&!o.dead&&!o.remove&&!warded(o)&&o.maxx>x0&&o.minx<x1&&o.maxy>gy-70&&o.miny<gy&&(!v||v.C===CHARS.captain))v=o;
+    if(!v)return false;
+    for(const o of bodies){if(o.C!==CHARS.captain||o.kind!=='ragdoll'||o.remove||o===possessed||o.zombie||o.mode==='fight'||heroFlat(o)||(o.save&&(o.save.carry||o.save.k==='stomp'))||rivals(o,v))continue;const d=hyp(o.pts[HIP].x-G.x,o.pts[HIP].y-gy);if(d<bd){bd=d;c=o;}}
+    if(!c)return false;G.hero=c;G.cw=0;c.save={k:'stomp',o:v,G,t:0};c.planted=false;if(c.soc.partner)endChat(c);if(reactOn){bubble(c,pick(HEROSAVE.stomp),70,true);c.reactCd=100;}sfx('whoosh',1.1);}
+  const c=G.hero,S=c.save,ok=S&&S.k==='stomp'&&S.G===G&&!c.dead&&!c.remove&&!c.held,drop=()=>{G.hero=null;G.heroNo=true;if(ok)c.save=null;};
+  if(!G.ct){if(!ok||++G.cw>40){drop();return false;}if(!S.at){G.t=Math.min(88,(G.t||0)+1);G.yb=up;return true;}G.ct=1;}
+  if(!ok){drop();G.t=G.yb>gy-110?94:91;G.ct=0;return false;}
+  const n=++G.ct,N=c.pts[NECK],a=(c.dim.uarm+c.dim.farm)*.98;let y=N.y-a;for(const o of bodies)if(o.kind==='ragdoll'&&!o.remove&&o!==c&&!o.dead&&o.maxx>x0&&o.minx<x1&&o.maxy>gy-60)y=Math.min(y,o.miny-3);G.cy=G.cy===undefined?y:G.cy+(Math.max(y,gy-190)-G.cy)*.25;G.t=90;
+  if(n<=8)G.yb=lerp(up,G.cy,(n/8)*(n/8));
+  else if(n<84)G.yb=G.cy+9*Math.exp(-(n-8)/7)+Math.sin(n*1.7)*(n<60?1.3:.5);
+  else G.yb=lerp(G.cy,up,Math.min(1,(n-84)/26)**2);
+  if(n===8){shake=Math.max(shake,9);sfx('thud',1.5);sfx('hit',1);ring(G.x,G.yb,62,'#ffd45a',20,6);sparks(G.x-26,G.yb,9,'#fff0b8',6);sparks(G.x+26,G.yb,9,'#fff0b8',6);smoke(G.x-30,gy-4,2);smoke(G.x+30,gy-4,2);say(G.x,G.yb-40,'STOPPED!','#ffd45a',26);}
+  if(n>12&&n<80&&n%9===0)part(N.x+rnd(-10,10),c.pts[HEAD].y-8,rnd(-1.2,1.2),-rnd(1,2),26,1.8,'#bfe9ff',{type:1,g:.12});
+  if(n===84){say(G.x,G.yb-30,'AND STAY UP!','#ffd45a',22);ring(G.x,G.yb,48,'#ffd45a',16,5);sfx('whoosh',1.3);sfx('hit',.8);}
+  if(n>=112){G.dead=true;const v=S.o;heroMark(v,'stomp',10);heroDone(c,v===c?null:v,v!==c);}
+  return true;}
 function heroBrake(b){for(const p of b.pts)if(!p.pin){p.px=p.x-(p.x-p.px)*.25;p.py=p.y-(p.y-p.py)*.25;}}   /* he pulls up short instead of skidding on */
 /* up it goes, to burst where it hurts nobody */
 function heroToss(b,o){let m=o;if(o.kind==='ragdoll'){const h=o.pts[HIP];m=makeBomb(h.x,h.y-30);o.bombT=0;}const p=m.pts[0],g=gravity>0?gravity*(m.grav===undefined?1:m.grav):0,H=Math.max(60,p.y-CEIL-60),v=g?Math.min(30,Math.sqrt(2*g*H)):12,T=clamp(Math.round(g?v/g*.95:H/v),14,80);
@@ -1517,7 +1545,7 @@ function heroFind(b){const h=b.pts[HIP];let best=heroBomb(b,h),bs=best?4.8:0;con
     else if(o.burn>0&&o.cid!=='ember'&&o.C.res.fire>0&&!isZombie(o)){k='fire';v=4;}
     else if(isZombie(o)&&o.cid!=='zed'&&!allies(b,o)){k='zom';v=bodies.some(x=>x!==b&&x.kind==='ragdoll'&&!x.dead&&!x.remove&&x.fearOf===o&&Math.abs(x.pts[HIP].x-q.x)<260)?3:1.5;}   /* any zombie on the hunt, the one after somebody first */
     else if(o.crimeT>frame-60&&!(o.team>0)&&!o.hit&&!o.leaveT&&o.C.role!=='police'&&!isZombie(o)&&!allies(b,o)&&!(o.heroHit>frame)){k='bully';v=2;}
-    else if(aidOn&&o.bleed>.03&&o.blood<88&&!isZombie(o)&&o.mode!=='fight'&&!o.aidBy&&!o.tumble&&!taken(o)&&aidWound(o)){k='hurt';v=2.5;}   /* bleeding, and nobody is seeing to it */
+    else if(!isZombie(o)&&o.mode!=='fight'&&!(o.aidBy&&o.aidBy!==b)&&!o.tumble&&!taken(o)&&heroHurt(o)){k='hurt';v=o.bleed>.03||o.hp<o.maxHp*.4?2.6:1.2;}   /* hurt, and nobody is seeing to it */
     if(k&&o.saved&&o.saved[k]>frame)k='';   /* (just helped with that very thing: a dummy caught a moment ago is still put out if it catches fire) */
     if(k){v+=1-d/950;if(v>bs){bs=v;best={k,o,t:0};}}}
   if(bs<3.9){const o=heroC4(b,h);if(o)best={k:'c4',o,t:0};}
@@ -1531,12 +1559,12 @@ function heroMark(o,k,n){(o.saved||(o.saved={}))[k]=frame+n;}
 function heroPass(b,o){(b.pass||(b.pass={}))[o.id]=frame+10;(o.pass||(o.pass={}))[b.id]=frame+10;(b.phz||(b.phz={}))[o.id]=frame+10;(o.phz||(o.phz={}))[b.id]=frame+10;}
 function heroDone(b,o,thanks){b.save=null;b.saveCd=frame+70;b.poseT=frame+75;if(!reactOn)return;b.sayLater={t:26,line:pick(HERODONE),force:true};if(thanks&&o&&!o.dead&&o!==possessed)o.sayLater={t:80,line:o.C.mean?'I had it under control. …Thanks.':pick(SAVED),force:true};
   if(o&&thanks)for(const x of bodies)if(x!==o&&x!==b&&x.kind==='ragdoll'&&!x.dead&&!x.zombie&&!x.fearOf&&Math.abs(x.pts[HIP].x-b.pts[HIP].x)<420)x.cheerT=frame+200;}
-function heroLife(b,I){const P=b.pts,h=P[HIP];
+function heroLife(b,I){const P=b.pts,h=P[HIP];heroSelfHeal(b);
   if(b.burn>0&&b!==possessed&&!b.zombie&&!b.held){if((b.fireN=(b.fireN||0)+1)>55){b.fireN=0;extinguish(b,false,true);const m=P[HEAD];say(m.x,m.y-34,'WHOOSH!','#bfeaff',15);for(let i=0;i<12;i++)part(h.x+rnd(-12,12),h.y-rnd(-20,50),rnd(-3,3),rnd(-2,1),rnd(12,20),rnd(3,6),pick(['#e8f8ff','#ffffff','#c9ecff']),{type:2,g:0});sfx('hiss',.8);}}else b.fireN=0;   /* on fire himself: he blows himself out */
   if(b===possessed||heroFlat(b)||b.zombie){b.save=null;return;}
   if(b.capIn===undefined)b.capIn=frame+45;if(b.capIn>0&&frame>=b.capIn){b.capIn=0;if(!b.bubble&&reactOn&&!b.save){bubble(b,pick(['Never fear! Captain Flop is here!','Did somebody call for a hero?','Captain Flop, at your service!']),120,true);b.reactCd=130;b.poseT=frame+80;}}
   if(b.mode==='fight'){b.save=null;return;}
-  let S=b.save;if(heroOn&&!(b.saveCd>frame)&&(!S||(S.k!=='catch'&&S.k!=='bomb'&&!S.carry&&frame%8===0))&&(b.t+b.id)%2===0){const n=heroFind(b);if(n&&(!S||n.k==='catch'||n.k==='bomb')){S=b.save=n;if(b.soc.partner)endChat(b);if(reactOn){bubble(b,pick(HEROSAVE[n.k]).split('{v}').join(n.o.C?n.o.C.name:''),90,true);b.reactCd=100;}sfx('whoosh',.9);b.planted=false;}}
+  let S=b.save;if(heroOn&&!(b.saveCd>frame)&&(!S||(S.k!=='catch'&&S.k!=='bomb'&&S.k!=='stomp'&&!S.carry&&frame%8===0))&&(b.t+b.id)%2===0){const n=heroFind(b);if(n&&(!S||n.k==='catch'||n.k==='bomb')){S=b.save=n;if(b.soc.partner)endChat(b);if(reactOn){bubble(b,pick(HEROSAVE[n.k]).split('{v}').join(n.o.C?n.o.C.name:''),90,true);b.reactCd=100;}sfx('whoosh',.9);b.planted=false;}}
   if(S){const o=S.o,q=o.pts[o.kind==='ragdoll'?HIP:0],s=b.sc*b.C.scale,dx=q.x-h.x,sd=dx>=0?1:-1;I.crouch=false;
     if(++S.t>(S.carry?1400:420)||o.dead||o.remove||!heroOn||(o.held&&S.k!=='x')){if(S.t>420)heroMark(o,S.k,300);b.save=null;b.saveCd=frame+40;return;}
     if(S.k==='catch'){heroPass(b,o);
@@ -1546,6 +1574,11 @@ function heroLife(b,I){const P=b.pts,h=P[HIP];
         if((ground&&S.t>26)||S.t>200){o.tumble=0;o.tumbleT=0;o.stun=0;o.flop=false;o.balance=.75;for(const p of o.pts){p.px=p.x-b.facing*(S.haul?.2:1.4);p.py=p.y;}heroDone(b,o,true);if(S.haul)b.saveCd=frame+25;}}}
     else if(S.k==='bomb'){if(o.tossed||(o.kind==='ragdoll'&&!(o.bombT>0))){b.save=null;return;}if(o.kind==='ragdoll')heroPass(b,o);
       const T=Math.min(12,Math.abs(dx)/28);heroFly(b,I,q.x+(q.x-q.px)*T-sd*10*s,q.y-12*s,30);if(hyp(q.x-h.x,q.y-h.y)<70*s){heroToss(b,o);heroDone(b,o.kind==='ragdoll'?o:null,o.kind==='ragdoll');}}
+    else if(S.k==='stomp'){const G=S.G;if(!G||G.dead||!gizmos.includes(G)){b.save=null;return;}for(const x of bodies)if(x!==b&&x.kind==='ragdoll'&&Math.abs(x.pts[HIP].x-G.x)<150)heroPass(b,x);
+      if(!S.side)S.side=o!==b&&q.x>=h.x?-1:1;const tx=clamp(G.x+S.side*(o===b?0:21)*s,XL+24,XR-24);b.balance=1;b.stun=0;b.heroUp=frame;b.topT=frame;   /* drawn in front of everybody: this is his moment */
+      if(o!==b&&!o.dead){o.fanGo=null;if(o.react&&o.react.kind==='look')o.react=null;o.aidBy=b;o.aidT=frame;}   /* they stay where they are, beside him */
+      if(!S.at){heroFly(b,I,tx,G.y-46*s,60);if(Math.abs(tx-h.x)<30&&Math.abs(h.y-G.y)<120*s){S.at=1;heroBrake(b);}}
+      else{S.at++;b.hov=(b.hov||0)*.6;b.airT=0;const k=clamp((tx-h.x)*.25,-8,8)-(h.x-h.px);for(const p of P)if(p.att&&!p.pin)p.px-=k*.5;I.mv=0;I.jump=false;I.lean=0;I.arms='lift';I.fx=lerp(P[NECK].x,G.x,.3);I.fy=(G.ct>=6?G.yb:P[NECK].y-80*s)+2;I.fmv=16;}}   /* both hands up under the sole */
     else if(S.k==='c4'){const w=c4Host(o),a=w&&w!==b?w.pts[HIP]:q,own=w===b,ax=a.x-h.x;if(!S.side){S.side=w&&!own&&Math.abs(q.x-a.x)>5?(q.x>a.x?1:-1):ax>=0?-1:1;const t=a.x+S.side*32*s;if(t<XL+26||t>XR-26)S.side=-S.side;}   /* the side the charge is on */
       const ad=-S.side,tx=a.x+S.side*32*s;if(!(o.fuse>600))return;if(Math.abs(ax)<220){o.defBy=b;o.defT2=frame;}if(w&&w.held&&!own){b.save=null;b.saveCd=frame+40;return;}if(w&&!own){heroPass(b,w);if(!w.dead&&Math.abs(ax)<260){w.aidBy=b;w.aidT=frame;w.fanGo=null;if(w.react&&w.react.kind==='look')w.react=null;if(w!==possessed&&!w.tumble&&w.mode!=='fight')for(const p of w.pts)if(!p.pin)p.px+=(p.x-p.px)*.3;}}   /* they stand still for him */
       const near=own||Math.abs(tx-h.x)<(S.at?55:16)*s&&Math.abs(a.y-h.y)<90;if(!near){S.at=0;heroFly(b,I,tx,a.y,24);}
@@ -1562,11 +1595,13 @@ function heroLife(b,I){const P=b.pts,h=P[HIP];
         if(Math.abs(q.x-h.x)<48*s&&Math.abs(q.y-h.y)<88*s){S.carry=1;S.t=0;heroMark(o,S.k,110);S.sx=heroSafe(q.x,groundBelow(q.x,q.y-20));S.cy=Math.max(CEIL+150*s,Math.min(q.y,h.y)-95*s);for(const G of gizmos)if(G.hb===o)G.hb=null;say(P[HEAD].x,P[HEAD].y-34*s,'GOT YOU!','#ffd45a',18);ring(q.x,q.y,36,'#ffd45a',16,4);sfx('pop',.8);}}
       else{if(S.px===undefined)S.px=q.x;const out=S.k==='trap'&&Math.abs(h.x-S.px)<75;heroFly(b,I,S.sx,out?h.y:S.cy,S.t<14&&!out?3:15);   /* out from under the machine first, and only then up */heroHold(b,I,o);const at=Math.abs(S.sx-h.x)<24,gy=groundBelow(S.sx,q.y);if(at&&S.t%20===0&&heroRisk(S.sx,gy))S.sx=heroSafe(h.x,gy);   /* it spread to there meanwhile: somewhere else */
         if(S.t>14&&at&&(S.t>1300||!(fluidCount(S.sx,gy-14,40,LAVA)>0||fluidCount(S.sx,gy-14,40,ACID)>0))||S.t>1310){S.k='catch';S.t=0;S.haul=1;}}}   /* up, across, and down gently on safe ground */
-    else if(S.k==='hurt'){heroPass(b,o);const near=Math.abs(dx)<50*s&&Math.abs(dx)>14*s&&Math.abs(q.y-h.y)<80;if(!S.at&&(o.aidBy&&o.aidBy!==b||!aidWound(o))){b.save=null;return;}if(Math.abs(dx)<230){o.aidBy=b;o.aidT=frame;}   /* they wait for him */
+    else if(S.k==='hurt'){heroPass(b,o);const near=Math.abs(dx)<50*s&&Math.abs(dx)>14*s&&Math.abs(q.y-h.y)<80;if(!S.at&&(o.aidBy&&o.aidBy!==b||!heroHurt(o))){b.save=null;return;}if(Math.abs(dx)<230){o.aidBy=b;o.aidT=frame;}   /* they wait for him */
       if(!near&&!S.at)heroFly(b,I,q.x-sd*34*s,q.y,17);
       else if(Math.abs(dx)>85*s)S.at=0;
       else{if(!S.at)heroBrake(b);S.at=(S.at||0)+1;I.mv=0;{const k=(clamp((q.x-sd*34*s-h.x)*.12,-3,3)-(h.x-h.px))*.3;for(const p of P)if(p.att&&!p.pin)p.px-=k;}   /* stays right beside them */b.facing=sd;b.heroUp=frame;b.hov=(b.hov||0)*.8;const w=aidWound(o,h.x);if((b.hov||0)<4){I.kneel=q.y>h.y+14&&o.balance<.5;I.kneelX=q.x-sd*34*s;I.lean=8;}I.arms='cpr';if(w){I.fx=w.x;I.fy=w.y;}else{I.fx=q.x;I.fy=q.y-10;}I.fmv=6;
-        if(S.at%28===0){if(w){bandage(o,w);S.n=(S.n||0)+1;o.bleed*=.4;sparks(w.x,w.y,6,'#9bff8a',3);sfx('pop',.5);}if(!w||S.n>=4||!aidWound(o)){o.bleed=0;o.pain*=.6;heroMark(o,'hurt',500);const m=o.pts[HEAD];say(m.x,m.y-30,'ALL PATCHED UP!','#9bff8a',16);heroDone(b,o,true);}}}}
+        if(S.at===2){sfx('heal',.6);const m=P[HEAD];say(m.x,m.y-34*s,'HEALING HANDS!','#9bff8a',16);}if(S.at>8)heroHeal(o,1);
+        if(S.at%3===0){const p=pick(o.pts);if(!p.gone)part(p.x+rnd(-7,7),p.y+rnd(-7,7),rnd(-.3,.3),-rnd(.6,1.5),rnd(26,44),rnd(1.5,2.8),pick(['#9bff8a','#d9ffb0','#ffe48a']),{type:1,g:-.01});}if(S.at%26===0)ring(q.x,q.y-14,34*s,'#9bff8a',18,3);
+        if(S.at>=HEALT&&(o.hp>=o.maxHp-.5||S.at>150)){o.hp=o.maxHp;o.bleed=0;o.holes=null;o.pain=0;o.blood=Math.max(o.blood,90);for(const p of o.pts){p.gore=p.gore<.12?0:p.gore;p.bruise=p.bruise<.15?0:p.bruise;}heroMark(o,'hurt',200);const m=o.pts[HEAD];say(m.x,m.y-30,'ALL BETTER!','#9bff8a',18);sfx('heal',.8);ring(q.x,q.y-14,60,'#9bff8a',22,4);sparks(q.x,q.y-14,14,'#d9ffb0',5);heroDone(b,o,true);}}}
     else if(S.k==='fire'){const near=Math.abs(dx)<140*s&&Math.abs(q.y-h.y)<90;if(!(o.burn>0)&&!S.blow){b.save=null;return;}
       if(!near&&!S.blow)heroFly(b,I,q.x+(q.x-q.px)*6-sd*78*s,q.y,17);
       else{S.blow=(S.blow||0)+1;I.mv=0;b.facing=sd;b.heroUp=frame;b.hov=(b.hov||0)*.85;const m=P[HEAD];if(S.blow<34)for(let i=0;i<3;i++)part(m.x+sd*9*s,m.y+3*s,sd*rnd(5,10),rnd(-1.4,1.8),rnd(12,20),rnd(3,6),pick(['#e8f8ff','#ffffff','#c9ecff']),{type:2,g:0});if(S.blow===2){say(m.x,m.y-34*s,'SUPER BREATH!','#bfeaff',16);sfx('whoosh',1.2);}
@@ -2924,7 +2959,7 @@ function aidDone(o){return o.dead||o.remove||!aidWound(o);}
 function openCase(b){return b.cid==='detective'&&bodies.some(o=>caseOk(b,o)&&!(b.invNo&&b.invNo.has(o.id))&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<950&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<200);}   /* the Detective looks for clues first, and helps people after that */
 function canAid(b){return !b.dead&&!b.inv&&!b.look&&!b.hitCall&&!(b.hitWait>frame)&&!b.leaveT&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk&&!openCase(b);}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
-function aidOk(b,o,busy){if(b.save)return false;if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
+function aidOk(b,o,busy){if(b.save||b.cid==='captain'&&heroOn)return false;   /* Captain Flop needs no bandages: he heals with his hands (heroHeal) */if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
  
   if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||(b.cid==='mechanic'&&isRobot(o))||o.burn>0||o.frozen>0||o.shock>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.fearOf===b||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidBy!==b&&o.aidT>=frame-3))return false;
   const a=b.pts[HIP],c=o.pts[HIP];return busy?Math.abs(c.x-a.x)<540&&Math.abs(c.y-a.y)<120:Math.abs(c.x-a.x)<(b.C.nice?950:460)&&Math.abs(c.y-a.y)<(b.C.nice?140:75)&&hyp(c.x-c.px,c.y-c.py)<3;}   /* busy: already on the job, so a wobble or a nudge from the helping hand does not call it off */
@@ -4271,6 +4306,7 @@ function applyPose(b,I){
       case 'run':{const of=b.feet[1-i],sw=b.planted?clamp(((smoothOn&&of.cx!==undefined?of.cx:of.x)-hip.x)*.95,-armLen*.7,armLen*.7):Math.sin(b.t*.45+i*PI)*armLen*.5;tx=neck.x+sw+f*3*s;ty=neck.y+armLen*.58-Math.abs(sw)*.3;b1=.5*k;mv=11;break;}   // running: elbows bent, fists pumping in time with the opposite foot
       case 'flurry':if((((b.t>>2)&1)===i)&&I.fx!==undefined){tx=I.fx;ty=I.fy;}else{tx=neck.x+f*5*s;ty=neck.y+9*s;}g1=.9;b1=k;mv=32*s;break;   // Rapid Punches: fists out and back in turn
       case 'cuffed':tx=hip.x-f*8*s+sg*1.5*s;ty=hip.y-3*s;g1=.5;b1=.75*k;break;                            // hands behind the back
+      case 'lift':tx=I.fx+sg*10*s;ty=I.fy;g1=.5;b1=.8*k;mv=I.fmv||12;break;                              // both hands over the head, apart, holding something up
       case 'cpr':tx=I.fx+sg*1.5*s;ty=I.fy;g1=.5;b1=.8*k;mv=I.fmv||9;break;                              // both hands, one on the other, on the chest
       case 'hold':tx=neck.x+f*armLen*.72;ty=neck.y+(4+sg*3)*s;g1=.5;b1=.8*k;break;
       case 'talk':if(lead){tx=neck.x+f*(15+Math.sin(b.t*.22)*6)*s;ty=neck.y+(8+Math.cos(b.t*.31)*8)*s;b1=.42*k;}else{tx=neck.x+sg*8*s;ty=neck.y+armLen*.92;}break;
@@ -5136,7 +5172,7 @@ function gizmoDestroy(G){
       else if(b.kind==='ragdoll'){G.shut=260;G.hb=b;G.hq=hit;if(!b.dead){mark(b,'beartrap',null);damage(b,20);b.stun=Math.max(b.stun,40);react(b,'hit');}hurtPart(hit,.5,.6);bleedFx(b,hit.x,hit.y,9,0,-1,4);if(pasteOn)partHit(b,hit,12);const h=b.pts[HEAD];say(h.x,h.y-34,'SNAP!','#ffe066',16);}
       return;}
     return;}
-  if(G.type==='press'){const BH=24,up=G.y-G.h+12+BH,py0=G.yb===undefined?up:G.yb,t=G.t=((G.t||0)+1)%170;
+  if(G.type==='press'){const BH=24,up=G.y-G.h+12+BH;if(G.boot&&heroBoot(G,up))return;const py0=G.yb===undefined?up:G.yb,t=G.t=((G.t||0)+1)%170;
     const yb=t<90?up:t<96?up+(G.y-up)*((t-89)/6)*((t-89)/6):t<120?G.y:G.y-(G.y-up)*((t-120)/50);G.yb=yb;
     if(G.once&&t>=168){G.dead=true;return;}
     if(t===88){const c0=G.x-G.w/2-8,c1=G.x+G.w/2+8;                                    /* Ultra Instinct: by the time the block comes down it is standing beside the crusher */
@@ -5823,7 +5859,7 @@ const TOOLS={
     down(){const a=makeAnchor(mouse.x,mouse.y).pts[0],len=clamp(groundBelow(mouse.x,mouse.y)-mouse.y-30,50,150),b=makeBowl(mouse.x,mouse.y+len,16,15);b.spiky=true;links.push({p:a,q:b.pts[0],len,len0:len,stiff:1,kind:'rope',w:4,cut:false,tear:0});sfx('click');}},
   glove:{name:'Boxing glove',short:'Glove',icon:'',desc:'Drag to aim and let go: a boxing glove on a spring shoots out and punches whatever is in front of it clean across the room. A quick click punches towards the nearest dummy.',
     down(){aim={x:mouse.x,y:mouse.y};},up(){if(!aim)return;let dx=mouse.x-aim.x,dy=mouse.y-aim.y,d=hyp(dx,dy);if(d<8){const p=findPoint(aim.x,aim.y,1e4,b=>b.kind==='ragdoll');dx=p?p.x-aim.x:1;dy=p?p.y-aim.y:0;d=hyp(dx,dy)||1;}gloveGo(aim.x,aim.y,dx/d,dy/d);aim=null;}},
-  stomp:{name:'Stomp',icon:'',desc:'Click: a giant boot comes down on that spot and flattens whatever is under it.',
+  stomp:{name:'Stomp',icon:'',desc:'Click: a giant boot comes down on that spot and flattens whatever is under it. Unless Captain Flop is there to catch it.',
     down(){const gy=groundBelow(mouse.x,mouse.y-10,true);gizmos.push({type:'press',boot:true,once:true,x:mouse.x,y:gy,w:70,h:Math.max(200,gy-CEIL+60),t:78,cd:0});if(gizmos.length>40)gizmos.shift();sfx('click');}},
   trap:{name:'Bear trap',short:'Trap',icon:'',desc:'Set a bear trap on the ground. It snaps shut on the first thing that steps on it and holds a dummy by that leg or arm for a few seconds; pull the dummy free with the hand. Then it opens again.',
     down(){gizmos.push({type:'trap',x:mouse.x,y:groundBelow(mouse.x,mouse.y-10,true),w:34,cd:30,shut:0});if(gizmos.length>40)gizmos.shift();sfx('click');}},
@@ -6876,7 +6912,7 @@ function moodOf(b){
   const r=b.react,fo=b.fearOf;
   if(fo&&b.fearZ&&!fo.remove&&!fo.dead&&!b.held)return 'afraid';   /* afraid of a zombie: the afraid face the whole time, also while it runs far off or shouts (the user asked; it often showed a happy or talking face) */
   if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
-  if(b.capeD&&b.capeD.t>0)return 'scared';   /* his cape is on fire */if(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge)return 'afraid';   /* near Zed: afraid, not startled (scared reads as surprise: the user asked for a real afraid face) */
+  if(b.save&&b.save.k==='stomp'&&b.save.at)return 'angry';   /* teeth clenched under the giant foot */if(b.capeD&&b.capeD.t>0)return 'scared';   /* his cape is on fire */if(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge)return 'afraid';   /* near Zed: afraid, not startled (scared reads as surprise: the user asked for a real afraid face) */
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
   if(b.mode==='fight'||b.grudge||b.rage>0||b.atk)return 'angry';if(b.smellT>frame&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return 'disgust';
   const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':eyeSore(b);   /* (eyeSore: a black eye keeps it sad, or pained while badly swollen, until the bruise fades; the user asked) */   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
@@ -7603,7 +7639,7 @@ function render(a){
   if(MAPS[curMap].front){g.save();MAPS[curMap].front(lightBg?lightCtx(g):g,f=>XL+f*(XR-XL),hh=>FLOOR-hh*Math.min(1,(FLOOR-CEIL)/560));g.restore();}   /* what stands in front of everyone (the DJ's decks) */
   drawFluid(g);
   for(const b of bodies)if(b.kind==='ragdoll')drawRagOverlay(g,b);
-  for(const b of bodies)if(b.defT>=frame-2&&!b.remove)drawDefuse(g,b);
+  for(const b of bodies)if(b.defT>=frame-2&&!b.remove)drawDefuse(g,b);else if(b.save)drawHealGlow(g,b);
   // pins & rockets
   for(const b of bodies)if(b.kind!=='anchor')for(const p of b.pts)if(p.pin&&!p.imp){g.fillStyle='#ff4a5a';g.beginPath();g.arc(p.rx,p.ry,4.5,0,6.3);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}
   drawDropped(g);drawBullets(g);drawFlasks(g);drawGun(g);
