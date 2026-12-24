@@ -641,7 +641,7 @@ const CHARS={
   col:{skin:'#b97f55',shirt:'#5b2fa8',pants:'#23243a',shoe:'#e8ecf5'},face:'normal'},   /* (the user asked for a DJ) headphones, and a purple hoodie with an equaliser that moves */
  detective:{name:'Detective',tag:'Investigator',desc:'Works out who killed whom. Walks over to a body, kneels down with his magnifying glass, reads the clues (spikes, burns, bites, bullet holes) and names the killer. Then he phones the Assassin, who deals with that killer. Carries a case file of suspects everywhere: he crosses names off as he goes and circles the killer in red. In a fight: a burning beam of light through the magnifying glass.',scale:1.03,mass:1.05,speed:2.4,jump:10,str:1,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.9,fire:1,shock:1},special:'glass',spName:'Burning glass',spCd:280,
   col:{skin:'#dcaa7c',shirt:'#b9975f',pants:'#4a4038',shoe:'#2a1c14'},face:'normal'},   /* (the user asked for a detective) a fedora and a trench coat; see detectiveLife */
- assassin:{name:'Assassin',tag:'Hired blade',desc:'Works for the Detective. When a killer is named, the Detective phones him: he steps out of a cloud of smoke, draws his knife, hunts that killer down and is gone again. Vanishes and strikes from behind, and his knife is sharp enough to slice parts off. Leaves everyone else alone.',scale:1.04,mass:1,speed:3.3,jump:12.5,str:1.15,rate:1.4,pose:1.1,poise:1.6,grav:1,bounce:.12,hp:130,tear:3,gib:.4,res:{impact:.7,fire:.4,shock:.6},special:'ambush',spName:'Smoke strike',spCd:220,
+ assassin:{name:'Assassin',tag:'Hired blade',desc:'Works for the Detective. When a killer is named, the Detective phones him: he steps out of a cloud of smoke, draws his knife, hunts that killer down and is gone again. Vanishes and strikes from behind, and his knife stabs deep and is sharp enough to slice parts off. Leaves everyone else alone.',scale:1.04,mass:1,speed:3.3,jump:12.5,str:1.15,rate:1.4,pose:1.1,poise:1.6,grav:1,bounce:.12,hp:130,tear:3,gib:.4,res:{impact:.7,fire:.4,shock:.6},special:'ambush',spName:'Smoke strike',spCd:220,
   col:{skin:'#d3a27a',shirt:'#434a5e',pants:'#363c4d',shoe:'#1b1e27'},face:'ninja'},   /* (the user asked for him; Shade, the ninja, stays as he is) a hood, a red mask and a red sash; see hitThink */
  cop:{name:'Cop',tag:'Police officer',desc:'Keeps the peace. Tasers and handcuffs whoever starts a fight, never brawls back, and is hard to knock over. Settings can switch the arrests off.',role:'police',scale:1.04,mass:1.1,speed:2.7,jump:10.5,str:1,rate:1,pose:1,poise:1.3,grav:1,bounce:.15,hp:120,tear:2.8,gib:.5,res:{impact:.6,fire:1,shock:.6},special:'taser',spName:'Taser',spCd:300,
   col:{skin:'#d9a273',shirt:'#27457a',pants:'#1c2b4a',shoe:'#15151a'},face:'normal'},
@@ -724,7 +724,7 @@ function concreteRemove(x,y){const c=concCell(x,y),w=concAt(c[0],c[1]);if(!w)ret
 function drawConcrete(g,w){for(let x=w.minx;x<w.maxx-1;x+=CB){const y=w.miny;g.fillStyle='#8a909b';g.fillRect(x,y,CB,CB);g.fillStyle='#a3a9b4';g.fillRect(x,y,CB,3);g.fillStyle='#6c727d';g.fillRect(x,y+CB-2.5,CB,2.5);g.fillRect(x+CB-1.5,y,1.5,CB);
     const h=((x*73856093)^(y*19349663))>>>0;g.fillStyle='rgba(60,64,72,.5)';for(let k=0;k<4;k++){const px=((h>>(k*5))&15)+4,py=((h>>(k*5+3))&15)+5;g.fillRect(x+px,y+py,2,2);}g.fillStyle='rgba(210,214,222,.45)';g.fillRect(x+((h>>9)&15)+3,y+((h>>13)&7)+7,2,1.5);}}
 function mkWall(x1,y1,x2,y2){return{x1,y1,x2,y2,hw:7,minx:Math.min(x1,x2),maxx:Math.max(x1,x2),miny:Math.min(y1,y2),maxy:Math.max(y1,y2)};}
-function removeBody(b,poof){if(b.remove)return;b.remove=true;if(poof)for(const p of b.pts)smoke(p.x,p.y,2);if(selected===b)select(null);if(possessed===b)possessed=null;}
+function removeBody(b,poof){if(b.remove)return;if(b.impale)impaleEnd(b);/* gone with someone on his blade: let go of them */b.remove=true;if(poof)for(const p of b.pts)smoke(p.x,p.y,2);if(selected===b)select(null);if(possessed===b)possessed=null;}
 /* Is this part still on its dummy? On it: joined to the hips (att). A severed arm, or a headless zombie's head, in the hand is only a thing: the dummy it came off is not being held, and does not react. */
 function onBody(p){return p.b.kind!=='ragdoll'||p.att;}
 function refreshAttach(b){const P=b.pts;for(const p of P)p.att=false;P[HIP].att=true;let ch=true;while(ch){ch=false;for(let i=0;i<b.sticks.length;i++){const s=b.sticks[i];if(s.cut||i===SOFT)continue;if(s.p.att!==s.q.att){s.p.att=s.q.att=true;ch=true;}}}}
@@ -1541,7 +1541,7 @@ function hitThink(b,I){const H=b.hit,o=H.o,P=b.pts,hip=P[HIP];
   if(dy<-70&&ad<150&&Math.random()<.03)I.jump=true;if(I.mv&&Math.abs(hip.x-hip.px)<.12&&b.sup){if(++b.ai.stuck>40){I.jump=true;b.ai.stuck=0;}}else b.ai.stuck=0;
   H.far=near?0:H.far+1;if(b.balance<.6||b.atk)return;
   if((b.spCd<=0&&ad<520&&Math.random()<.05)||H.far>130){H.far=0;special(b,o);return;}   /* out of reach for two seconds (up a tower, across a gap): straight there in a puff of smoke */
-  if(near&&b.atkCd<=0){if(MO){MO.pow*=1.5;if(startAttack(b,'punch',o,MO)){b.atk.dur=Math.max(8,Math.round(b.atk.dur*.65));b.atkCd*=.65;}}else startAttack(b,Math.random()<.35?'kick':'punch',o);}}
+  if(near&&b.atkCd<=0){if(MO){MO.pow*=1.5;thrustOr(b,MO);if(startAttack(b,'punch',o,MO)){b.atk.dur=Math.max(8,Math.round(b.atk.dur*.65));b.atkCd*=.65;}}else startAttack(b,Math.random()<.35?'kick':'punch',o);}}
 function hitLeave(b){b.leaveT=0;if(b===possessed||b.held){b.hired=false;return;}smokeAll(b);sfx('whoosh',.7);removeBody(b,true);}
 /* what is in his hands: the folder (tucked under his arm, or open), and the magnifying glass */
 function drawFile(g,b){const P=b.pts,u=b.sc*b.C.scale,f=b.facing,ex=b.glassShow>=frame-2||!!(b.inv&&b.inv.done&&b.inv.t>=125),open=b.caseShow>=frame-2,h=P[ex===(f>0)?HL:HR];
@@ -2600,7 +2600,7 @@ function special(b,t,player){
       const dx=nx-hip.x;for(const p of P)smoke(p.x,p.y,1);
       for(const p of P){if(!p.att||p.pin)continue;p.x+=dx;p.y+=dy;p.px=p.x;p.py=p.y;p.lx=p.x;p.ly=p.y;}
       for(const p of P)smoke(p.x,p.y,1);b.planted=false;b.hitGuard=26;sfx('whoosh');lbl(sp==='ambush'?'Smoke strike!':'Blink!');
-      if(t){b.atkCd=0;const mo=sp==='ambush'&&meleeOpts(b);if(mo){mo.pow*=1.6;mo.label='FROM BEHIND!';startAttack(b,'punch',t,mo);}else startAttack(b,'kick',t,{pow:1.6,label:sp==='ambush'?'FROM BEHIND!':'SHADOW KICK!'});}break;}
+      if(t){b.atkCd=0;const mo=sp==='ambush'&&meleeOpts(b);if(mo){mo.pow*=1.6;thrustOr(b,mo,.6);mo.label=mo.thrust?'BACKSTAB!':'FROM BEHIND!';startAttack(b,'punch',t,mo);}else startAttack(b,'kick',t,{pow:1.6,label:sp==='ambush'?'FROM BEHIND!':'SHADOW KICK!'});}break;}
     case 'gust':explode(hip.x,hip.y,240,15,0,{skip:b,soft:true,col:'#d9f4ff'});for(const p of P)if(!p.pin)p.py+=5;for(let i=0;i<14;i++){const a=rnd(0,6.3);part(hip.x,hip.y,Math.cos(a)*7,Math.sin(a)*7,22,5,'#e8f8ff',{type:2,g:0});}sfx('whoosh',1.2);lbl('PFFFT!');break;
     case 'bone':{const h=P[f>0?HR:HL];let vx=f*16,vy=-3;if(t){const q=t.pts[NECK],dx=q.x-h.x,dy=q.y-h.y,d=hyp(dx,dy)||1;vx=dx/d*17;vy=dy/d*17-d*.012;}makeBone(h.x,h.y-6,vx,vy,b);sfx('whoosh',.8);lbl('Bone toss!');break;}
     case 'pounce':{let dx=f*260;if(t)dx=t.pts[HIP].x-hip.x;const vx=clamp(dx*.05,-13,13);if(dx)b.facing=dx>0?1:-1;for(const p of P){if(!p.att||p.pin)continue;p.px=p.x-vx;p.py=p.y+11;}b.airT=16;b.planted=false;b.pounce=45;sfx('jump');lbl('BOING!');break;}
@@ -6123,19 +6123,19 @@ for(const k in MELEE)TOOLS[k]=meleeTool(k);
    its sword arm is held straight out, and the pierced part of the victim is drawn onto the blade, a little past half way along it, and kept there
    (so the point sticks out of the back); the victim is stunned and bleeds. After IMPALET frames, or if the attacker is put out of action or the two
    are pulled apart, the sword comes out and the victim is pushed off it. */
-const PIERCEP=.34,IMPALET=40;
+const PIERCEP=.34,IMPALET=40,STABT=15;   // (STABT: how long a knife stays in)
 function impaleStart(b,o,q){const P=o.pts,pi=P.indexOf(q),part=pi===HEAD||pi===NECK||pi===EL||pi===ER||pi===HL||pi===HR?P[NECK]:P[HIP];
-  b.impale={o,q:part,t:0,pin:!!part.pin};o.impaledBy=b;o.bleed+=.03*o.C.bleedK;hurtPart(part,0,.8);shake=Math.max(shake,3);sfx('snip',1);say(part.x,part.y-30,'PIERCED!','#ff8a8a',15);}
+  const kn=!GUNS[b.gun.id].pierce;b.impale={o,q:part,t:0,pin:!!part.pin,kn,n:kn?STABT:IMPALET};o.impaledBy=b;o.bleed+=.03*o.C.bleedK;hurtPart(part,0,.8);shake=Math.max(shake,3);sfx('snip',1);if(!kn)say(part.x,part.y-30,'PIERCED!','#ff8a8a',15);}
 function impaleEnd(b,dir){const K=b.impale;b.impale=null;if(!K)return;const o=K.o;if(o.impaledBy===b)o.impaledBy=null;if(!K.pin)K.q.pin=false;K.q.imp=false;if(o.remove)return;
   const dx=dir?dir[0]:b.facing,dy=dir?dir[1]:0;for(const p of o.pts)if(!p.pin){p.px-=dx*3.6;p.py-=dy*3.6-1;}bleedFx(o,K.q.x,K.q.y,14,dx,dy,6);bleedFx(o,K.q.x,K.q.y,8,-dx,-dy,4);o.balance=0;o.stun=Math.max(o.stun,22);b.atkCd=Math.max(b.atkCd,36);sfx('snip',.7);}
-function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=b.gun&&GUNS[b.gun.id]&&GUNS[b.gun.id].pierce?gunHand(b):null;
+function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=canPierce(b)?gunHand(b):null;
   if(!h||b.dead||b.frozen>0||b.stun>4||b.held||b.balance<.3||o.remove||warded(o)||o.held||K.q.gone){impaleEnd(b);return;}
   if(b.atk&&b.atk.thrust)b.atk=null;   /* the thrust has landed: the swing is over, the arm stays out */
-  const e=h===P[HR]?P[ER]:P[EL],fx0=h.x-e.x,fy0=h.y-e.y,fl=hyp(fx0,fy0)||1,dx=fx0/fl,dy=fy0/fl,s=.8*b.sc,L=(GUNS[b.gun.id]._tip||36)*s,tx=h.x+dx*L*.36,ty=h.y+dy*L*.36,q=K.q,neck=P[NECK],bs=b.sc*b.C.scale;
-  if(++K.t>IMPALET){impaleEnd(b,[dx,dy]);return;}
+  const e=h===P[HR]?P[ER]:P[EL],fx0=h.x-e.x,fy0=h.y-e.y,fl=hyp(fx0,fy0)||1,dx=fx0/fl,dy=fy0/fl,s=.8*b.sc,L=(GUNS[b.gun.id]._tip||36)*s,off=K.kn?(o.sticks[SP].w||16)*.5+2*s:L*.36,tx=h.x+dx*off,ty=h.y+dy*off,q=K.q,neck=P[NECK],bs=b.sc*b.C.scale;
+  b.spCd=Math.max(b.spCd,8);if(++K.t>K.n){impaleEnd(b,[dx,dy]);return;}
   I.mv=0;I.jump=false;I.arms='five';I.fx=neck.x+b.facing*(b.dim.uarm+b.dim.farm)*.92;I.fy=neck.y+9*bs;I.fmv=9;b.atkCd=Math.max(b.atkCd,8);   /* the sword arm straight out, the weapon along it */
   {const cx=clamp(tx,XL+q.r,XR-q.r),cy=clamp(ty,CEIL+q.r,FLOOR-q.r);q.pin=true;q.imp=true;q.x=cx;q.y=cy;q.px=cx;q.py=cy;}                                              /* the victim hangs on the blade */
-  o.topT=frame;o.stun=Math.max(o.stun,8);o.balance=Math.min(o.balance,.25);if(!o.dead){mark(o,'weapon',b,b.gun&&GUNS[b.gun.id]?GUNS[b.gun.id].name.toLowerCase():'blade');damage(o,.34);o.bleed+=.0012*o.C.bleedK;provoke(o,b);}
+  o.topT=frame;o.stun=Math.max(o.stun,8);o.balance=Math.min(o.balance,.25);if(!o.dead){mark(o,'weapon',b,b.gun&&GUNS[b.gun.id]?GUNS[b.gun.id].name.toLowerCase():'blade');damage(o,K.kn?.6:.34);o.bleed+=.0012*o.C.bleedK;provoke(o,b);}
   if(K.t%7===0)bleedFx(o,q.x+dx*o.sticks[SP].w*.5,q.y+dy*o.sticks[SP].w*.5,3,dx,dy,3);}
 const KNIFESHARP=.62;   // (an ordinary knife: .12, a sword: .78)
 /* his knife comes out of the shadows (the user asked, for every Assassin): they rise off the ground by his feet and gather in his hand (b.knifeIn counts down), and out it pops. It goes back into them the same way. */
@@ -6153,7 +6153,9 @@ function assassinKnife(b){   /* he draws it for a fight and puts it away after; 
   else if(b.knifed){b.knifed=false;if(b.knifeOwn)knifeAway(b);b.knifeOwn=false;}}
 function meleeOpts(b){const G=b.gun&&GUNS[b.gun.id];if(!G||!G.melee)return null;const h=gunHand(b);if(!h)return null;const sharp=b.cid==='assassin'&&b.gun.id==='knife';   /* the Assassin's own knife is razor sharp: it takes parts off (the user asked) */
   return{side:h===b.pts[HR]?1:0,pow:G.pow,label:sharp?'SLICE!':G.label,reach:G.reach*b.sc,cut:sharp?KNIFESHARP:G.cut||0,daze:G.daze||0,weapon:true};}
-function meleeAttack(b,t){const o=meleeOpts(b);if(o&&GUNS[b.gun.id].pierce&&!b.impale&&Math.random()<PIERCEP){o.thrust=true;o.label='PIERCE!';o.pow*=1.1;o.cut=.02;}   /* a thrust: it runs them through (no limbs lopped off this time) */
+function canPierce(b){const G=b.gun&&GUNS[b.gun.id];return !!G&&(!!G.pierce||(b.cid==='assassin'&&b.gun.id==='knife'));}   /* a sword runs people through; the Assassin stabs with his knife too (the user asked) */
+function thrustOr(b,o,p){if(o&&canPierce(b)&&!b.impale&&Math.random()<(p||(b.cid==='assassin'?.5:PIERCEP))){o.thrust=true;o.label=GUNS[b.gun.id].pierce?'PIERCE!':'STAB!';o.pow*=1.1;o.cut=.02;}return o;}   /* a thrust: it runs them through (no limbs lopped off this time) */
+function meleeAttack(b,t){const o=thrustOr(b,meleeOpts(b));
   if(!o||!startAttack(b,'punch',t,o))return false;const q=GUNS[b.gun.id].quick||1;b.atk.dur=Math.max(7,Math.round(b.atk.dur*q));b.atkCd*=q;return true;}   // a swing of the weapon: heavy ones are slow, a knife is quick
 /* ---- bullet holes (the user asked for them) ----
    b.holes: where each bullet went in, kept in the coordinates of the part it hit, so that it moves with it: s, t, o: the bone, how far along it, how far to the side (of its width, mirrored with the
