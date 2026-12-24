@@ -1238,7 +1238,7 @@ function traumaThink(b,I){
     b.deadNear=best;
     if(best){const k=traumaK(b,best);const S=b.seenDead||(b.seenDead={});
       if(!S[best.id]){S[best.id]=1;b.trauma=Math.min(1,b.trauma+.3*k);b.traumaOf=best.C.name;                // the first sight of it: a shock
-        if(reactOn&&b!==possessed&&k>0){const fr=oldPals(b,best)||metN(b,best)>=3;bubble(b,traumaLine(b,fr?TRFRIEND:TRSEE,best.C.name),110);b.reactCd=120;if(b.soc.partner)endChat(b);
+        if(reactOn&&b!==possessed&&k>0){const fr=oldPals(b,best)||metN(b,best)>=3;bubble(b,traumaLine(b,lovers(b,best)?LOVEDEAD:fr?TRFRIEND:TRSEE,best.C.name),110);b.reactCd=120;if(b.soc.partner)endChat(b);
           if(b.mode==='stand'||isWalk(b))b.react={t:55,x:best.pts[HIP].x,kind:'look'};}}
       else b.trauma=Math.min(1,b.trauma+.0045*k*(1-bd/300));b.traumaPeak=Math.max(b.traumaPeak||0,b.trauma);}}   // and it keeps getting to them while it lies there in view
   if(!b.deadNear||b.dead){const r=b.sleep>0?4:b.soc.partner?3:b.cheerT>frame?2:1;b.trauma=Math.max(0,b.trauma-.00012*r);   // gets over it, slowly (faster asleep, with someone to talk to, or cheered up)
@@ -3263,7 +3263,7 @@ const ZHI=['{v}… friend…','Urrgh… {v}!','Hrrr… hello…'],ZTALK=['Braaai
   BHI=['{v}! My favourite zombie!','Hey {v}, looking rotten as ever!','Well, if it is not {v}!'],
   BTALK=['How is the afterlife treating you, {v}?','Lost any limbs lately?','You have got something on your… everything.','Brains again for dinner?','We undead stick together.','I would lend you a hand, but I need it.','At least neither of us has to breathe.'],
   BREPLY=['Ha! Classic {v}.','Tell me about it.','Same, honestly.','Could not agree more.'],BBYE=['Stay rotten, {v}.','Do not lose your head, {v}!','See you around, bone buddy.'];
-function palLine(kind,sp,li){const z=sp.zombie,g=sp.cid==='boo',a=kind==='hi'?(z?ZHI:g?GHI:BHI):kind==='bye'?(z?ZBYE:g?GBYE:BBYE):kind==='reply'?(z?ZREPLY:BREPLY):(z?ZTALK:g?GTALK:BTALK);return pick(a).split('{v}').join(li.C.name);}
+function palLine(kind,sp,li){const z=sp.zombie,g=sp.cid==='boo',a=kind==='hi'?(z?ZHI:g?GHI:BHI):kind==='bye'?(z?ZBYE:g?GBYE:BBYE):kind==='reply'?(z?ZREPLY:BREPLY):(z?ZTALK:g?GTALK:BTALK);if(lovers(sp,li)&&!z&&(kind==='hi'||kind==='bye'))return kind==='hi'?loveHi(sp,li,false):loveBye(sp,li);return pick(noPal(a,sp,li)).split('{v}').join(li.C.name);}
 const ZLINES=new Set([...ZHI,...ZTALK,...ZREPLY,...ZBYE,...ZPAL,'Hurr hurr hurr.','Hurr… hurr.','Braaains… and beats!'].flatMap(l=>['Bones','Boo'].map(nm=>l.split('{v}').join(nm))));
 const ZSKIP=/^(the|a|an|is|it|its|to|of|and|that|this|you|are|am|im|do|does|did|not|for|on|in|at|my|me|i|so|just|was|be|been|have|has|with|your|what|can|will|there|then|than|but|or|oh|if|as|by|we|he|she|they|them|their|his|her|ive|id|thats|whats|were|would|could|should|from|these|those|here|get|got|going|let|go|off|very|really|too|about|into|over|again|now|how|why|who|when|where|all|any|some|one|out|up|away)$/i;
 let ZNAMES=null;
@@ -3375,7 +3375,7 @@ function thoughtFor(b){const T=THINK,L=[],h=b.pts[HIP],own=b.C.lines&&b.C.lines.
   for(const G of gizmos)if(T.thing[G.type]&&Math.abs(G.x-h.x)<170&&Math.abs(G.y-h.y)<170)add(T.thing[G.type],(G.type==='pizza'||G.type==='burger')&&noFood(b)?0:2);
   if(d1&&!mean)add(V(T.nearDead,d1),6);
   if(o){if(mean)add(V(T.byMean,o),3);else if(o.cid===b.cid&&!b.C.custom)add(T.nearMe,4);else if(o.hp<o.maxHp*.5)add(V(T.nearHurt,o),5);else if(o.C.mean)add(V(T.nearMean,o),4);
-    else{if(oldPals(b,o)||metN(b,o)>=3||(RELN>0&&relGood(b,o)))add(V(T.pal,o),3.5);else add(V(T.near,o),2);if(!o.C.custom&&T.who[o.cid]&&!undeadPals(b,o))add(V(T.who[o.cid],o),2.5);}}
+    else{if(lovers(b,o))add(V(LOVETHINK,o),5);else if(oldPals(b,o)||metN(b,o)>=3||(RELN>0&&relGood(b,o)))add(V(T.pal,o),3.5);else add(V(T.near,o),2);if(!o.C.custom&&T.who[o.cid]&&!undeadPals(b,o))add(V(T.who[o.cid],o),2.5);}}
   let s=0;for(const q of L)s+=q[1];if(!s)return null;let r=Math.random()*s;for(const q of L){r-=q[1];if(r<=0&&q[1]>0)return pick(q[0]);}return null;}
 function thoughtStep(b){const B=b.thought;if(B&&(--B.life<=0||b.dead||b.bubble||(b.out&&!(b.sleep>0)&&!B.m)||b.burn>0||b.shock>0))b.thought=null;
   if(b.thought&&(B.up===undefined||b.t%6===0)){const h=b.pts[HEAD],top=h.y-h.r;let up=0;for(const o of bodies)if(o!==b&&o.bubble&&o.kind==='ragdoll'&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-54;if(Math.abs(p.x-h.x)<((typeof o.bubble.t==='string'&&o.bubble.t[0]!=='<'?o.bubble.t.length:6)+B.t.length)*3.1+30&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}for(const o of bodies)if(o!==b&&o.thought&&o.thought.life>B.life&&!o.dead&&!o.remove){const p=o.pts[HEAD],bt=p.y-p.r-56-(o.thought.up||0);if(Math.abs(p.x-h.x)<(o.thought.t.length+B.t.length)*3.1+26&&bt<top-8&&bt>top-110)up=Math.max(up,top-27-bt);}B.upT=clamp(up,0,84);if(B.up===undefined)B.up=B.upT;}   /* the cloud floats up over whatever the others are saying */
@@ -3399,7 +3399,7 @@ function canSocial(o){return !(traumaOn&&o.trauma>.6)&&!o.inv&&!o.look&&!o.hitCa
 const STMT=['Ha! True.','Tell me about it.','I know what you mean.','You are not wrong.','Fair enough.','Right?','Hm. Good to know.','Ha! Classic.','I hear you.'],
  QGEN=['Hmm… good question.','Not sure, honestly.','Maybe?','I try not to think about it.','I was wondering the same.'],
  SELFR=['Ha! Classic {v}.','If you say so, {v}.','Good to know.','That is so you, {v}.','Ha! Noted.'],
- FLAVORR={redbob:(s,l)=>s.cid==='bob'?BOBTORED:['Wow. Thanks, {v}.','Rude, {v}.','Says you, {v}.','Ha. Very funny, {v}.','Nice to see you too, {v}.']},
+ FLAVORR={redbob:(s,l)=>s.cid==='bob'?noPal(BOBTORED,s,l):['Wow. Thanks, {v}.','Rude, {v}.','Says you, {v}.','Ha. Very funny, {v}.','Nice to see you too, {v}.']},
  GREETANS=['Doing great, thanks!','Not bad at all!','Still in one piece!','Better now that you are here.'],
  NICEOFFERR=['I am alright, thanks!','Just keep being you.','A softer floor would be nice.'],
  HURTSAY=[['My arm is a bit sore.','I took a nasty bump earlier.','I think I bruised something.'],['I have been better.','It hurts a bit…','I got thrown around a lot today.'],['Everything hurts.','I can barely stand…','I need a doctor…']],
@@ -3418,12 +3418,12 @@ const STMT=['Ha! True.','Tell me about it.','I know what you mean.','You are not
   'I think that crate is looking at me.':['Crates do not have eyes.','Stare back.','It looks at everyone.'],'I waved at the cursor. It did not wave back.':['It never does.','Rude cursor.','Maybe it did not see you.']};
 function okBye(l){return l!=='Mind the lava!'||liqCount[LAVA]>25;}   /* no 'mind the lava' where there is none */
 function passBye(sp,li){return sp.C.nice?niceLine(NICEPASS,li):pick(PASSBYE);}   /* a hello in passing: no 'good talk' when nothing was said */
-function replyTo(t,cid){return FLAVORR[cid]||(/\?\s*$/.test(t)?QGEN:SELFR);}
+function replyTo(t,cid){return FLAVORR[cid]||(/\?\s*$/.test(t)?QGEN:SELFR);}   /* (what best friends answer goes through noPal, just below) */
 function smallTalk(cv,sp,li){   /* a turn with nothing special going on: start a topic, and leave the answers that fit it for the other one */
   if(undeadPals(sp,li)){bubble(sp,palLine(cv.said%2?'reply':'talk',sp,li));return;}
   const cl=Math.random()<.65?customLine(sp,'chat',li.C.name):null;let t,R=null,fun=false;
   if(cl){t=cl;R=replyTo(t,sp.cid);fun=sp.cid!=='redbob'||li.cid==='bob';}
-  else if(sp.C.nice){t=niceLine(NICETALK,li);R=/\?\s*$/.test(t)?NICEOFFERR:(s,l)=>{const c=customLine(s,'thanks',l.C.name);return c?[c]:s.C.nice?NICEREPLY:THANKS;};li.cheerT=frame+220;}
+  else if(sp.C.nice){t=niceLine(noPal(NICETALK,sp,li),li);R=/\?\s*$/.test(t)?NICEOFFERR:(s,l)=>{const c=customLine(s,'thanks',l.C.name);return c?[c]:s.C.nice?NICEREPLY:THANKS;};li.cheerT=frame+220;}
   else if(!sp.zombie&&FLAVOR[sp.cid]&&Math.random()<.3){t=pick(FLAVOR[sp.cid]);R=replyTo(t,sp.cid);fun=true;}
   else{const o=topicLine(sp,li);t=o.t;R=o.r;fun=o.fun;}
   bubble(sp,fillLine(t,sp,li,cv.pt));if(R&&!sp.zombie)cv.pend={r:R,fun};}
@@ -3536,11 +3536,25 @@ function oldPals(a,b){const p=(x,y)=>(a.cid===x&&b.cid===y)||(a.cid===y&&b.cid==
 function metN(a,b){const n=(a.soc.met&&a.soc.met[b.id])||0;return oldPals(a,b)?Math.max(n,5):n;}
 const BESTHI={bob:['Billy! My best buddy!','There you are, Billy!','Billy! Just who I wanted to see.','Hey, partner!'],redbob:['Bob! My favourite dummy. After me.','Hey Bob. Still second best, I see.','There is my best friend. Hi, Bob.','Bob! Miss me?']},
   BOBTORED=['Ha! Love you too, Billy.','Sure, Billy. Sure.','Lucky you are my best friend, Billy.','Says the one who fell over twice today.'];
+/* ---- couples (the user: "make best friends not speak of best friend things if they are a couple") ----
+   Two in love (Cupid, or the creator) say none of the friend lines to or about each other: they have hellos, goodbyes, chats, thoughts and grief of their own. What a custom character was given to say is still said first. noPal takes any line about friends out of a list, when the two are a couple */
+const PALWORD=/\bfriends?\b|\bbudd(y|ies)\b|\bpals?\b|hey, partner|second best/i,
+  LOVEHI=['{v}! There you are, my love.','Hello, gorgeous.','I was just thinking about you, {v}.','{v}! I missed you.','Hi, sweetheart.','There is my favourite face.'],
+  LOVEHIR=['I missed you too, {v}.','Hello, my love.','{v}! Come here, you.','Hi, darling.','My day just got better.'],
+  LOVEBYE=['See you soon, my love.','I miss you already, {v}.','Bye, sweetheart. Stay in one piece.','Do not be long, {v}.','Love you, {v}!'],
+  LOVECHAT=[['How was your day, my love?',['Better now that you are here.','Long. I was thrown twice.','I thought about you the whole time.']],['Remember our first date?',['You fell over. It was adorable.','A bomb went off. Very romantic.','I still have the flower.']],['Do you know what I like about you?',['My floppy arms?','Tell me. Slowly.','I hope it is a long list.']],['I would catch you if you fell, {v}.',['I know you would.','We would both end up on the floor.','That is the sweetest thing.']],['Dinner tonight, just us two?',['It is a date.','Pizza by the wall? Perfect.','Only if there is no lava this time.']],['Promise you will be careful today.',['I promise. For you.','Only if you are too.','I will try. The hand has other plans.']]],
+  LOVETHINK=['{v} is so lovely.','I hope {v} likes me in this light.','My heart is doing flips. Again.','I should bring {v} a flower.','I am the luckiest dummy here.'],
+  LOVEDEAD=['{x}! No! Not you!','No… my {x}…','{x}, my love! Wake up! Please!'];
+function lovers(a,b){return !!a&&!!b&&a!==b&&relKind(a,b)==='love';}
+function noPal(L,a,b){if(!lovers(a,b))return L;const R=L.filter(t=>!PALWORD.test(Array.isArray(t)?t.flat().join(' '):t));return R.length?R:L;}
+function loveHi(sp,li,reply){return sp.C.custom&&customLine(sp,'hello',li.C.name)||fillLine(pick(reply?LOVEHIR:LOVEHI),sp,li);}
+function loveBye(sp,li){return sp.C.custom&&customLine(sp,'bye',li.C.name)||fillLine(pick(LOVEBYE),sp,li);}
 function greetLine(sp,li,reply){
   if(traumaOn&&!sp.C.mean&&!sp.zombie&&(sp.trauma||0)>.3)return fillLine(pick(reply?((li.trauma||0)>.3?['I saw. I cannot stop shaking.','Yes… it was awful.','Do not make me think about it.']:['Hi {v}… sorry, I am a bit shaken.','Oh. {v}. Hi. I am not okay.']):['{v}… did you see what happened?','{v}! Did you see that?','Oh, {v}. Did you see?']),sp,li);   /* still shaken by a death: no cheery hello */   /* who says hello how: best friends, a first meeting (a character can have lines just for that), its own lines, or the usual */
+  if(lovers(sp,li)&&!sp.zombie&&!sp.C.mean)return loveHi(sp,li,reply);
   if(oldPals(sp,li)&&!sp.zombie&&BESTHI[sp.cid])return pick(BESTHI[sp.cid]);
   if(li.cid==='captain'&&!sp.zombie)return sp.cid==='captain'?pick(['Wait. There are two of me?','Nice cape. Where did you get it?']):heroHi(sp);
-  if(greetN(sp,li)===0){const n=customLine(sp,'helloNew',li.C.name);if(n)return n;}
+  if(greetN(sp,li)===0){const n=customLine(sp,'helloNew',li.C.name);if(n)return !sp.C.custom&&PALWORD.test(n)&&bodies.some(o=>o.cid==='bob'&&!o.remove&&lovers(sp,o))?'Billy. Remember the name, '+li.C.name+'.':n;}   /* (nor does Billy introduce Bob as his best friend then) */
   return customLine(sp,'hello',li.C.name)||(reply&&sp.C.nice?(greetN(sp,li)===0?fillLine(pick(NICEHINEW),sp,li):niceLine(NICEHI,li)):helloLine(sp,li,reply));}
 const NICEHINEW=['Hi {v}! I am {me}. So nice to meet you!','Welcome, {v}! I am {me}.','Hello {v}! I am {me}. Any new face is a friend of mine.'];
 /* they know each other from the first hello on, even if it is only a wave from afar or the chat is cut short: that used to be forgotten, and they introduced themselves again the next time.
@@ -3550,7 +3564,7 @@ function greetN(sp,li){const cv=sp.soc.conv;return cv&&cv.n0!==undefined&&sp.soc
 function chatMet(cv){if(cv.n0>0)for(const [x,y] of [[cv.a,cv.b],[cv.b,cv.a]])x.soc.met[y.id]++;}   // the talking starts: one more chat together
 function fillLine(t,sp,li,x){return t.split('{v}').join(li.C.name).split('{me}').join(sp.C.name).split('{x}').join(x?x.C.name:'someone');}
 function helloLine(sp,li,reply){const m=greetN(sp,li);if(sp.C.mean)return fillLine(pick((reply?MEANHIR:MEANHI).filter(l=>m>0?!/know you/.test(l):!/again/.test(l))),sp,li);if(m>0&&Math.random()<.3)return reply?pick(HELLO):pick(['Hi ','Hey ','Yo ','Hello '])+li.C.name+'!';return fillLine(pick(m===0?(reply?HINEWR:HINEW):m<3?(reply?HIAGAINR:HIAGAIN):(reply?HIFRIENDR:HIFRIEND)),sp,li);}
-function byeLine(sp,li){if(sp.C.mean)return fillLine(pick(MEANBYE),sp,li);if(li.C.mean&&Math.random()<.6)return fillLine(pick(BYETOMEAN),sp,li);return metN(sp,li)>=3&&Math.random()<.6?fillLine(pick(BYEFRIEND),sp,li):pick(BYE.filter(okBye));}
+function byeLine(sp,li){if(!sp.C.mean&&lovers(sp,li))return loveBye(sp,li);if(sp.C.mean)return fillLine(pick(MEANBYE),sp,li);if(li.C.mean&&Math.random()<.6)return fillLine(pick(BYETOMEAN),sp,li);return metN(sp,li)>=3&&Math.random()<.6?fillLine(pick(BYEFRIEND),sp,li):pick(BYE.filter(okBye));}
 function overhear(cv,lines){const ax=cv.a.pts[HIP],bx=cv.b.pts[HIP],mx=(ax.x+bx.x)/2,my=(ax.y+bx.y)/2;   // someone close by, with nothing else going on, heard that
   for(const o of bodies){if(o.kind!=='ragdoll'||o===cv.a||o===cv.b||o===possessed||o.soc.partner||o.bubble||o.sayLater||o.reactCd>0||o.zombie||!canSocial(o))continue;const h=o.pts[HIP];if(Math.abs(h.x-mx)>190||Math.abs(h.y-my)>80)continue;o.sayLater={t:34,line:pick(lines)};o.facing=mx>=h.x?1:-1;return;}}
 function gossipAbout(sp,li){const h=sp.pts[HIP];let best=null,bd=1e9;for(const x of bodies){if(x.kind!=='ragdoll'||x===sp||x===li||x.remove||x===possessed||potOn(x,'invis'))continue;const q=x.pts[HIP],d=Math.abs(q.x-h.x);if(d<70||d>520||Math.abs(q.y-h.y)>150||d>=bd)continue;bd=d;best=x;}return best;}
@@ -3561,10 +3575,12 @@ function chatScript(cv,sp,li,near,r){
     if(cv.first&&cv.said===0){cv.first=false;Q.push({w:0,t:pick(MEET)},{w:1,t:pick(MEANMEET),fn:snub});}
     else{if(r<.66)return false;const k=Math.random();if(k<.45)Q.push({w:0,t:pick(PRAISE)},{w:1,t:pick(MEANTHANKS),fn:snub});else if(k<.8)Q.push({w:0,t:pick(JOKES)[0]},{w:1,t:pick(MEANJOKE),fn:snub});else Q.push({w:0,t:pick(QA)[0]},{w:1,t:pick(MEANANS),fn:snub});}
     cv.q=Q;cv.qa=sp;cv.qb=li;return true;}
+  const LV=lovers(sp,li);if(LV)cv.first=false;   /* (a couple does not shake hands on it) */
   if(cv.first&&cv.said===0){cv.first=false;Q.push({w:0,t:pick(MEET),act:near?'shake':null,actT:70},{w:1,t:pick(MEETR)});}
   else{if(r<.66||(sp.C.lines&&sp.C.lines.chat&&Math.random()<.6))return false;                       // (a custom character with chat lines of its own mostly says those)
     const k=Math.random(),x=gossipAbout(sp,li);
-    if(k<.24){const q=pick(QA);Q.push({w:0,t:q[0]},{w:1,t:pick(q[1])});if(q[2])Q.push({w:0,t:pick(q[2])});}
+    if(LV&&k<.42){const q=pick(LOVECHAT);Q.push({w:0,t:q[0]},{w:1,t:pick(q[1])});}
+    else if(k<.24){const q=pick(QA);Q.push({w:0,t:q[0]},{w:1,t:pick(q[1])});if(q[2])Q.push({w:0,t:pick(q[2])});}
     else if(k<.42){const j=pick(JOKES),good=Math.random()<.65;Q.push({w:0,t:j[0]},{w:1,t:pick(JOKEQ)});
       if(good)Q.push({w:0,t:j[1],act:'laugh',actT:56,fn:(c,s,l)=>{bubble(l,pick(JOKEHA));overhear(c,OVERHA);}});else Q.push({w:0,t:j[1]},{w:1,t:pick(GROAN),fn:c=>overhear(c,OVERGROAN)});}
     else if(k<.54)Q.push({w:0,t:pick(PRAISE),fn:(c,s,l)=>{l.cheerT=frame+220;}},{w:1,t:pick(THANKS)});
@@ -3573,7 +3589,7 @@ function chatScript(cv,sp,li,near,r){
       Q.push({w:0,t:pick(RPSASK)},{w:1,t:pick(RPSYES)},{w:0,both:['One… two…','…three!'],act:'rps',actT:80},{w:0,both:[E[a],E[b]],life:80});
       if(w<0)Q.push({w:0,t:'A tie!'},{w:1,t:pick(['Great minds.','Again!','We are too alike.'])});else Q.push({w:w,t:pick(RPSWIN),fn:(c,s,l)=>{s.cheerT=frame+220;}},{w:1-w,t:pick(RPSLOSE)});}
     else if(k<.93&&near&&cv.a.mode==='walk'&&cv.b.mode==='walk'&&XR-XL>520)Q.push({w:0,t:pick(RACEASK)},{w:1,t:pick(RACEYES),fn:c=>{c.raceGo=frame+70;}});
-    else if(metN(sp,li)>=3){const q=pick(CATCHUP);Q.push({w:0,t:q[0]},{w:1,t:pick(q[1])});}
+    else if(metN(sp,li)>=3||LV){const q=pick(LV?LOVECHAT:CATCHUP);Q.push({w:0,t:q[0]},{w:1,t:pick(q[1])});}
     else{const q=pick(QA);Q.push({w:0,t:q[0]},{w:1,t:pick(q[1])});if(q[2])Q.push({w:0,t:pick(q[2])});}}
   cv.q=Q;cv.qa=sp;cv.qb=li;return true;}
 function chatStep(cv){const st=cv.q.shift(),A=cv.qa,B=cv.qb,sp=st.w?B:A,li=st.w?A:B;
@@ -3658,7 +3674,7 @@ function niceThink(b){
   const h=b.pts[HIP];let best=null,bd=230;for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||o.mode==='fight'||o.sleep>0||o.frozen>0||o.soc.partner)continue;const c=o.pts[HIP],d=hyp(c.x-h.x,c.y-h.y);if(d<bd){bd=d;best=o;}}
   if(!best)return;const CH=b.cheered||(b.cheered={});if(CH[best.id]>frame-1500)return;CH[best.id]=frame;   /* not the same dummy again for 25 seconds */
   const sad=bruiseLevel(best)>.12||best.hp<best.maxHp*.6||(best.trauma||0)>.3;b.facing=best.pts[HIP].x>=h.x?1:-1;bubble(b,niceLine(sad?NICECHEER:NICEHAPPY,best),100);b.reactCd=150;best.cheerT=frame+220;if(best.trauma)best.trauma*=.8;
-  if(best!==possessed&&!best.bubble&&best.reactCd<=0&&Math.random()<.6)best.sayLater={t:70,line:best.C.mean?pick(MEANTHANKS):customLine(best,'thanks',b.C.name)||pick(sad?['Thanks, '+b.C.name+'.','That helps. Thank you.','You are a good friend, '+b.C.name+'.']:['You too, '+b.C.name+'!','Aw, thanks '+b.C.name+'!','Hi, '+b.C.name+'!'])};}
+  if(best!==possessed&&!best.bubble&&best.reactCd<=0&&Math.random()<.6)best.sayLater={t:70,line:best.C.mean?pick(MEANTHANKS):customLine(best,'thanks',b.C.name)||pick(sad?noPal(['Thanks, '+b.C.name+'.','That helps. Thank you.','You are a good friend, '+b.C.name+'.'],best,b):['You too, '+b.C.name+'!','Aw, thanks '+b.C.name+'!','Hi, '+b.C.name+'!'])};}
 function socialThink(b,I,canWalk){
   const S=b.soc,hip=b.pts[HIP];if(S.cd>0)S.cd--;if(S.greet>0)S.greet--;
   const o=S.partner;
@@ -3693,7 +3709,7 @@ function socialThink(b,I,canWalk){
         if(cv.act==='five'&&!cv.clap){const h1=cv.a.pts[cv.a.facing>0?HR:HL],h2=cv.b.pts[cv.b.facing>0?HR:HL];
           if(hyp(h1.x-h2.x,h1.y-h2.y)<h1.r+h2.r+8){cv.clap=true;const mx=(h1.x+h2.x)/2,my=(h1.y+h2.y)/2;sparks(mx,my,8,'#fff3b0',4);say(mx,my-14,'CLAP!','#ffe066',13);sfx('clap');}}
       }
-      else if(cv.phase==='bye'){const bye=(sp,li)=>{const lv=bruiseLevel(li);if(cv.rival){bubble(sp,customLine(sp,'trash',li.C.name)||(sp.C.nice?niceLine(NICERIVAL,li):tline(TRASHBYE,sp,li)),100);return;}if(undeadPals(sp,li)){bubble(sp,palLine('bye',sp,li),100);return;}bubble(sp,lv>.12?(customLine(sp,'carebye',li.C.name)||careLine(sp,li,CONCERNBYE,lv)):(customLine(sp,'bye',li.C.name)||(cv.said===0&&!sp.C.mean?passBye(sp,li):sp.C.nice?niceLine(NICEBYE,li):byeLine(sp,li))),lv>.12?105:95);};if(cv.t===2)bye(cv.a,cv.b);if(cv.t===26)bye(cv.b,cv.a);if(cv.t>=74){endChat(b);return false;}}
+      else if(cv.phase==='bye'){const bye=(sp,li)=>{const lv=bruiseLevel(li);if(cv.rival){bubble(sp,customLine(sp,'trash',li.C.name)||(sp.C.nice?niceLine(NICERIVAL,li):tline(TRASHBYE,sp,li)),100);return;}if(undeadPals(sp,li)){bubble(sp,palLine('bye',sp,li),100);return;}bubble(sp,lv>.12?(customLine(sp,'carebye',li.C.name)||careLine(sp,li,CONCERNBYE,lv)):(lovers(sp,li)&&!sp.C.mean&&!sp.zombie?loveBye(sp,li):customLine(sp,'bye',li.C.name)||(cv.said===0&&!sp.C.mean?passBye(sp,li):sp.C.nice?niceLine(NICEBYE,li):byeLine(sp,li))),lv>.12?105:95);};if(cv.t===2)bye(cv.a,cv.b);if(cv.t===26)bye(cv.b,cv.a);if(cv.t>=74){endChat(b);return false;}}
     }
     const wk=I.speedMul<.6?2.2:1;
     if(cv.phase==='greet'||cv.phase==='bye')I.arms=cv.rival?'guard':b.C.mean?'idle':'wave';                      // rivals square up instead of waving
@@ -3749,7 +3765,7 @@ const MODES={
   zombie:{name:'Zombie',icon:'🧟',desc:'Shambles after the living. Bites spread the infection (Zed himself is harmless and chases nobody). With nobody to chase, zombies go and chat with Bones or Boo.',think(b,I){
     I.arms=b.cid==='zed'?'idle':'zombie';I.speedMul=.45;I.lean=5;   /* Zed keeps his arms down: held out in front they kept shoving and seeming to grab whoever he shuffled up to (the user did not like it). Other zombies still reach. */
     if(reactOn&&b.t%260===0){const pal=nearestRag(b,o=>!o.dead&&undeadKin(o)&&!o.zombie);                 // a word for an old friend
-      if(pal&&hyp(pal.pts[HIP].x-b.pts[HIP].x,pal.pts[HIP].y-b.pts[HIP].y)<230&&b.reactCd<=0){bubble(b,pick(ZPAL).split('{v}').join(pal.C.name),100);b.reactCd=90;
+      if(pal&&hyp(pal.pts[HIP].x-b.pts[HIP].x,pal.pts[HIP].y-b.pts[HIP].y)<230&&b.reactCd<=0){bubble(b,pick(noPal(ZPAL,b,pal)).split('{v}').join(pal.C.name),100);b.reactCd=90;
         if(pal!==possessed&&pal.frozen<=0&&!(pal.sleep>0))pal.sayLater={t:42,line:pick(pal.cid==='boo'?['Looking good, {v}!','My favourite zombie!','We undead stick together.','Boo to you too, {v}!','Stay rotten, {v}.']:['Looking good, {v}!','My favourite zombie!','We undead stick together.','High five! Careful, the arm comes off.','Stay rotten, {v}.']).split('{v}').join(b.C.name)};}}
     const t=b.cid==='zed'?null:nearestRag(b,o=>!o.dead&&!o.zombie&&!undeadKin(o));   /* Zed is harmless (the user asked): he never picks anyone to chase or bite, he just shambles about. Other zombies still hunt. */
     b.ai.prey=!!t&&Math.abs(t.pts[HIP].x-b.pts[HIP].x)<=380;if(b.ai.prey&&b.soc.partner)endChat(b);
