@@ -1338,7 +1338,7 @@ function snackHit(C,o){if(C.remove||o.kind!=='ragdoll'||o===C.owner||o.dead||o.z
 function teamHealThink(b,I){if(!(b.team>0)||b===possessed||(b.t+b.id*7)%10||b.healCd>frame)return;
   if(b.dead||b.out||b.stun>12||b.held||b.sleep>0||b.frozen>0||b.cuffT>frame||b.tasedT>frame||b.balance<.35||b.burn>0||b.liqType||b.grip||b.tumble||b.zombie)return;
   const hip=b.pts[HIP];let best=null,bs=1e9;
-  for(const o of bodies){if(o===b||o.kind!=='ragdoll'||!sameTeam(o,b)||o.dead||o.remove||o.zombie||noFood(o)||o.hp>=o.maxHp*.55||o.snackInc>frame||o.frozen>0)continue;   /* a teammate below about half health, that can eat, with no broccoli already on its way */
+  for(const o of bodies){if(o===b||o.kind!=='ragdoll'||!sameTeam(o,b)||o.dead||o.remove||o.zombie||noFood(o)||o.hp>=o.maxHp*.55||o.snackInc>frame||tended(b,o)||o.frozen>0)continue;   /* a teammate below about half health, that can eat, with no broccoli already on its way */
     const c=o.pts[HIP],dx=c.x-hip.x,dy=c.y-hip.y,d=Math.abs(dx);if(d>420||Math.abs(dy)>160)continue;   /* (right beside them it is as good as handed over) */const sc=o.hp/o.maxHp*400+d;if(sc<bs){bs=sc;best=o;}}   // the most hurt first, then the nearest
   if(!best)return;b.facing=best.pts[HIP].x>=hip.x?1:-1;snackThrow(b,best);b.healCd=frame+rnd(300,480);best.snackInc=frame+120;b.brocShow=frame+12;
   if(reactOn&&b.reactCd<=0&&!b.bubble){bubble(b,pick(['Catch, '+best.C.name+'!','Eat this, '+best.C.name+'!','Heads up, '+best.C.name+'!','Here, '+best.C.name+'!']),80);b.reactCd=100;}}
@@ -1398,15 +1398,17 @@ function mechLife(b,I){if(b===possessed||b.dead||b.out||b.sleep>0||b.held||b.fro
   const calm=(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&!b.grudge;if(!(calm||b.mode==='fight'||b.mode==='run')||b.aid||b.cpr||b.bzStop||(b.mech&&!b.mech.urgent&&!calm)){b.mech=null;return;}
   const hip=b.pts[HIP];let A=b.mech;
   if(!A){if((b.t+b.id*11)%30||b.mechCd>frame)return;let best=null,bs=1e9;
-    for(const o of bodies){if(o===b||!isRobot(o)||o.remove||o.held||o.liqType||o.zombie||rivals(b,o))continue;const low=mechLow(o);if((!o.dead&&o.mode==='fight'&&!low)||(!calm&&!low))continue;if(!(o.dead||o.hp<o.maxHp*.9||limbsMissing(o)))continue;
+    for(const o of bodies){if(o===b||!isRobot(o)||tended(b,o)||o.remove||o.held||o.liqType||o.zombie||rivals(b,o))continue;const low=mechLow(o);if((!o.dead&&o.mode==='fight'&&!low)||(!calm&&!low))continue;if(!(o.dead||o.hp<o.maxHp*.9||limbsMissing(o)))continue;
       const c=o.pts[HIP],d=Math.abs(c.x-hip.x);if(d>800||Math.abs(c.y-hip.y)>220)continue;const sc=d-(o.dead?300:0)-(low?200:0);if(sc<bs){bs=sc;best=o;}}   // a wrecked one first, then a low one, then the nearest
     if(best){A=b.mech={o:best,t:0,walk:0,said:false,urgent:mechLow(best)};if(b.soc.partner)endChat(b);}
     else{if((b.t+b.id*7)%1500===0&&reactOn&&b.reactCd<=0&&!b.bubble){const bo=nearestRag(b,o=>o.cid==='bolt'&&!o.dead&&!o.bubble&&!o.bz&&o.mode!=='fight'&&Math.abs(o.pts[HIP].x-hip.x)<320&&Math.abs(o.pts[HIP].y-hip.y)<150);
       if(bo){const L=pick(MECHHI);bubble(bo,L[0].split('{m}').join(b.C.name.toUpperCase()),100);bo.reactCd=150;b.sayLater={t:70,line:L[1],force:true};b.reactCd=150;}}return;}}   // hello, now and then
   const o=A.o;if(o.remove||o.held||o.liqType||(!o.dead&&o.mode==='fight'&&!A.urgent)||(!o.dead&&o.hp>=o.maxHp*.995&&!limbsMissing(o))){b.mech=null;b.mechCd=frame+120;return;}
+  if(!tend(b,o)){b.mech=null;b.mechCd=frame+60;return;}
   const oh=o.pts[HIP],dx=oh.x-hip.x,d=Math.abs(dx);b.facing=dx>=0?1:-1;
   if(!A.said&&reactOn){A.said=true;bubble(b,pick(o.dead?MECHWAKE:A.urgent?(o.mode==='fight'||b.mode==='fight'?MECHLOWFIGHT:MECHLOW):MECHFIX).split('{v}').join(o.C.name),100);b.reactCd=120;}
   if(A.urgent&&!o.dead&&o!==possessed&&d<170*b.sc)o.mechHold=frame+6;   // the robot holds still while he works on it
+  if(d<150*b.sc){(b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;}   /* over its head or legs to the middle: he used to push a wreck along the floor in front of him and never got there */
   if(d>58*b.sc){I.mv=Math.sign(dx);I.speedMul=Math.max(I.speedMul||1,1.25);if(++A.walk>700){b.mech=null;b.mechCd=frame+300;}return;}
   const wx=oh.x-b.facing*4,wy=Math.min(oh.y,o.pts[NECK].y+10)-4;I.mv=0;I.jump=false;I.kneel=o.dead||oh.y>hip.y+10||o.balance<.5;I.arms='five';I.fx=wx;I.fy=wy;I.fmv=6;b.wrenchShow=frame+4;
   (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;   // no bumping while he works
@@ -1573,14 +1575,14 @@ function heroDead(b,o){const q=o.pts[HIP];return !killedBy(b,o)&&!o.zombie&&!(o.
 function heroBroken(o){const t=o.sticks[SP],p=o.pts;return !p[HEAD].att||p[HEAD].gone||!p[NECK].att||p[NECK].gone||p[HIP].gone||t.cut||t.gone;}
 function heroRaise(b,o){if(heroBroken(o))regrowLimbs(o);revive(o);o.rot=0;o.awake=100;heroMark(o,'hurt',200);heroMark(o,'revive',200);const q=o.pts[HIP],m=o.pts[HEAD];say(m.x,m.y-34,'BACK TO LIFE!','#ffe48a',24);sfx('heal',1);ring(q.x,q.y-14,80,'#ffe48a',26,6);ring(q.x,q.y-14,50,'#9bff8a',20,4);sparks(q.x,q.y-14,22,'#fff0b8',7);heroDone(b,o,true);}
 function heroFind(b){const h=b.pts[HIP];let best=heroBomb(b,h),bs=best?4.8:0;const taken=o=>bodies.some(x=>x!==b&&x.save&&x.save.o===o);if(best&&taken(best.o)){best=null;bs=0;}for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.remove||o.held||o===possessed||o.frozen>0||rivals(b,o)||o.dead&&!heroDead(b,o))continue;const q=o.pts[HIP],d=hyp(q.x-h.x,q.y-h.y);if(d>950)continue;const vy=(q.y-q.py)*(upDir()||1);let k='',v=0;
-    if(o.dead){if(!taken(o)){k='revive';v=2.2;}}   /* after anybody badly hurt, before a scratch */
+    if(o.dead){if(!taken(o)&&!tended(b,o)){k='revive';v=2.2;}}   /* after anybody badly hurt, before a scratch */
     else if(gravity>0&&!o.C.fly&&!isZombie(o)&&vy>2.5&&d<720&&groundBelow(q.x,q.y)-q.y>(o.fanGo?260:o.tumble||o.flop?150:215)*b.sc)/* (not somebody who only jumped) */{k='catch';v=5;}
     else if(o.tk&&o.tk.o.kind==='ragdoll'&&!o.tk.o.dead&&!(o.team>0)&&!allies(b,o)){k='choke';v=4.5;}   /* throttling or throwing somebody about with the mind */
     else if(!isZombie(o)&&!warded(o)&&!o.impaledBy&&!taken(o)&&(k=heroPeril(o)))v=k==='swim'?4.3:3.8;
     else if(o.burn>0&&o.cid!=='ember'&&o.C.res.fire>0&&!isZombie(o)){k='fire';v=4;}
     else if(isZombie(o)&&o.cid!=='zed'&&!allies(b,o)){k='zom';v=bodies.some(x=>x!==b&&x.kind==='ragdoll'&&!x.dead&&!x.remove&&x.fearOf===o&&Math.abs(x.pts[HIP].x-q.x)<260)?3:1.5;}   /* any zombie on the hunt, the one after somebody first */
     else if(o.crimeT>frame-60&&!(o.team>0)&&!o.hit&&!o.leaveT&&o.C.role!=='police'&&!isZombie(o)&&!allies(b,o)&&!(o.heroHit>frame)){k='bully';v=2;}
-    else if(!isZombie(o)&&o.mode!=='fight'&&!(o.aidBy&&o.aidBy!==b)&&!o.tumble&&!taken(o)&&heroHurt(o)){k='hurt';v=o.bleed>.03||o.hp<o.maxHp*.4?2.6:1.2;}   /* hurt, and nobody is seeing to it */
+    else if(!isZombie(o)&&o.mode!=='fight'&&!(o.aidBy&&o.aidBy!==b)&&!o.tumble&&!taken(o)&&!tended(b,o)&&!(o.snackInc>frame)&&heroHurt(o)){k='hurt';v=o.bleed>.03||o.hp<o.maxHp*.4?2.6:1.2;}   /* hurt, and nobody is seeing to it */
     if(k&&o.saved&&o.saved[k]>frame)k='';   /* (just helped with that very thing: a dummy caught a moment ago is still put out if it catches fire) */
     if(k){v+=1-d/950;if(v>bs){bs=v;best={k,o,t:0};}}}
   if(best&&best.k==='revive'){const o=best.o,q=o.pts[HIP];if(!(o.hrMove>frame)&&(o.liqType||heroRisk(q.x,q.y))){best.k='swim';best.raise=1;o.hrMove=frame+900;}}   /* not here, it is dangerous (or under water): he carries them somewhere safe first */
@@ -1603,6 +1605,7 @@ function heroLife(b,I){const P=b.pts,h=P[HIP];heroSelfHeal(b);
   let S=b.save;if(heroOn&&!(b.saveCd>frame)&&(!S||(S.k!=='catch'&&S.k!=='bomb'&&S.k!=='stomp'&&!S.carry&&frame%8===0))&&(b.t+b.id)%2===0){const n=heroFind(b);if(n&&(!S||n.k==='catch'||n.k==='bomb')){S=b.save=n;if(b.soc.partner)endChat(b);if(reactOn){bubble(b,pick(HEROSAVE[n.raise?'revive':n.k]).split('{v}').join(n.o.C?n.o.C.name:''),90,true);b.reactCd=100;}sfx('whoosh',.9);b.planted=false;}}
   if(S){const o=S.o,q=o.pts[o.kind==='ragdoll'?HIP:0],s=b.sc*b.C.scale,dx=q.x-h.x,sd=dx>=0?1:-1;I.crouch=false;
     if(++S.t>(S.carry?1400:420)||o.dead&&S.k!=='revive'&&!S.raise||o.remove||!heroOn||(o.held&&S.k!=='x')){if(S.t>420)heroMark(o,S.k,300);b.save=null;b.saveCd=frame+40;return;}
+    if((S.k==='hurt'||S.k==='revive'||S.raise)&&!tend(b,o)){b.save=null;b.saveCd=frame+30;return;}   /* somebody got there first */
     if(S.k==='catch'){heroPass(b,o);
       if(!S.carry){const falling=(q.y-q.py)*(upDir()||1)>1.5||groundBelow(q.x,q.y)-q.y>110;if(!falling||S.t>110){b.save=null;b.saveCd=frame+30;return;}
         const T=Math.min(30,Math.abs(dx)/22+3),gg=groundBelow(q.x,q.y)-b.dim.thigh-b.dim.shin,vy=q.y-q.py;heroFly(b,I,clamp(q.x+(q.x-q.px)*T,XL+30,XR-30)-sd*8,Math.min(gg,q.y+vy*T+gravity*T*T*.5),30);   /* to where they will be by the time he gets there */if(hyp(q.x-h.x,q.y-(h.y-20*s))<62*s){S.carry=1;S.t=0;heroMark(o,'catch',150);say(P[HEAD].x,P[HEAD].y-34*s,'CAUGHT!','#ffd45a',18);ring(q.x,q.y,36,'#ffd45a',16,4);sfx('pop',.8);}}
@@ -1913,7 +1916,11 @@ function featherUp(b,d,m){const P=b.pts,hip=P[HIP],nk=P[NECK];if(!nk.att||nk.gon
   const err=Math.atan2((nk.x-hip.x)*d,(hip.y-nk.y)*d),w=clamp((clamp(-err*.1,-.14,.14)-L/(J||1))*.3,-.05,.05);   // how far it leans, and the turn that puts it right without swinging past
   for(const p of P){if(!p.att||p.gone)continue;p.px+=w*(p.y-cy);p.py-=w*(p.x-cx);}
   const hd=P[HEAD],pull=.3*d;if(hd.att&&!hd.gone){hd.py+=pull;let n=0,fm=0;for(const i of [FL,FR])if(P[i].att&&!P[i].gone){n++;fm+=P[i].m;}if(n)for(const i of [FL,FR])if(P[i].att&&!P[i].gone)P[i].py-=pull*hd.m/fm;}}
-function integrate(){
+/* whichever part you hold, the body comes along as it does by the head (the user asked: thrown by an arm it felt far too heavy). A hand is light, so it pulled at less than half the strength; the part in your hand counts as this many heads while you have it */
+const GRIPM=[1,.85,.85,1.1,1.25,1.1,1.25,1,1.7,1,1.7];let gripP=null;const GRIPH=[0,0,0,.05,.06,.05,.06,.03,.01,.03,.01];   /* and the trunk is helped along a little, or a short flick by the arm is over before the body has caught up */
+function gripSet(){const p=grab&&!grab.pin&&grab.b.kind==='ragdoll'&&!grab.b.remove&&!grab.gone&&grab.att?grab:null;if(gripP&&gripP!==p){gripP.im=1/gripP.m;gripP=null;}
+  if(p){const i=p.b.pts.indexOf(p),k=GRIPM[i];if(k){p.im=1/(p.b.pts[HEAD].m*k);gripP=p;const h=GRIPH[i];if(h){const P=p.b.pts,vx=p.x-p.px,vy=p.y-p.py;for(const q of [P[NECK],P[HIP]])if(q.att&&!q.gone&&!q.pin){q.px-=(vx-q.x+q.px)*h;q.py-=(vy-q.y+q.py)*h;}}}}}
+function integrate(){gripSet();
   for(const b of bodies){const g=gravity*(grab&&grab.b===b&&b.kind==='ragdoll'&&b.C.grav>0?b.grav/b.C.grav:b.grav)/* (in your hand everybody weighs what Bob does, so they all come along the same: the user asked) */,damp=b.calm>0?.55:AIR;if(!realFall&&b.kind==='ragdoll')featherAir(b);
     for(const p of b.pts){p.rs=hyp(p.x-p.lx,p.y-p.ly);/* how far it really moved last step */p.lx=p.x;p.ly=p.y;p.hit=0;p.bump=false;p.hb=false;p.gr=false;
       if(p.pin){p.px=p.x;p.py=p.y;p.vx0=p.vy0=0;continue;}
@@ -3000,11 +3007,16 @@ const GLUESAY=['Hold still, {v}. Glue time!','Let me glue you back together, {v}
   AIDSAY=['Hold still, {v}.','Let me patch you up, {v}.','This will help, {v}.','Easy now. Bandage time.','Do not move, {v}.'],
   AIDDONE=['All patched up!','There. Good as new.','That should hold.','You will be fine, {v}.'],AIDTHANKS=['Thanks, {v}!','Much better. Thank you!','You are a lifesaver, {v}.','Ahh. That helps.'];
 function needsAid(o){return !o.dead&&!o.remove&&!!aidWound(o);}                     // only someone with a real wound: a bruise, a cut, a burn or a bleeding stump
+/* only one dummy at a time treats somebody, whatever the treatment: CPR, bandages, the medic, his broccoli, the Mechanic's repairs, Captain Flop's hands (the user asked). Whoever sets out first has the patient (o.tendBy, renewed every step in tend); the rest leave them to it, and the patient is free again half a second after the helper stops. Only a medic takes over, from somebody doing CPR, and then that one gets up first */
+function tendsTo(x,o){const S=x.save;return !!(S&&S.o===o&&(S.k==='hurt'||S.k==='revive'||S.raise)||x.medic&&x.medic.o===o&&x.medic.state!=='back'||x.cpr&&x.cpr.o===o||x.aid&&x.aid.o===o||x.broc&&x.broc.o===o||x.mech&&x.mech.o===o);}
+function tended(b,o){const x=o.tendBy;return !!x&&x!==b&&o.tendT>=frame-30&&!x.dead&&!x.remove&&!x.held&&tendsTo(x,o);}
+function mechNear(b,o){return isRobot(o)&&bodies.some(m=>m!==b&&m!==o&&m.cid==='mechanic'&&!m.dead&&!m.remove&&!m.held&&!m.zombie&&!m.out&&!(m.sleep>0)&&!(m.frozen>0)&&!(m.mechCd>frame)&&m!==possessed&&(m.mode==='stand'||isWalk(m)||m.mode==='dance'||m.mode==='fight'||m.mode==='run')&&!rivals(m,o)&&Math.abs(m.pts[HIP].x-o.pts[HIP].x)<800&&Math.abs(m.pts[HIP].y-o.pts[HIP].y)<220);}   /* a robot is left to the Mechanic if he can come */
+function tend(b,o){if(tended(b,o))return false;o.tendBy=b;o.tendT=frame;return true;}
 function aidDone(o){return o.dead||o.remove||!aidWound(o);}
 function openCase(b){return b.cid==='detective'&&bodies.some(o=>caseOk(b,o)&&!(b.invNo&&b.invNo.has(o.id))&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<950&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<200);}   /* the Detective looks for clues first, and helps people after that */
 function canAid(b){return !b.dead&&!b.inv&&!b.look&&!b.hitCall&&!(b.hitWait>frame)&&!b.leaveT&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk&&!openCase(b);}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
-function aidOk(b,o,busy){if(b.save||b.cid==='captain'&&heroOn)return false;   /* Captain Flop needs no bandages: he heals with his hands (heroHeal) */if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
+function aidOk(b,o,busy){if(b.save||b.cid==='captain'&&heroOn||!busy&&(tended(b,o)||o.snackInc>frame||mechNear(b,o)))return false;   /* Captain Flop needs no bandages: he heals with his hands (heroHeal) */if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
  
   if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||(b.cid==='mechanic'&&isRobot(o))||o.burn>0||o.frozen>0||o.shock>0||o.held||o.liqType||o.tumble||o.mode==='fight'||o.fearOf===b||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidBy!==b&&o.aidT>=frame-3))return false;
   const a=b.pts[HIP],c=o.pts[HIP];return busy?Math.abs(c.x-a.x)<540&&Math.abs(c.y-a.y)<120:Math.abs(c.x-a.x)<(b.C.nice?950:460)&&Math.abs(c.y-a.y)<(b.C.nice?140:75)&&hyp(c.x-c.px,c.y-c.py)<3;}   /* busy: already on the job, so a wobble or a nudge from the helping hand does not call it off */
@@ -3019,7 +3031,7 @@ function aidFinish(b,o){bubble(b,customLine(b,'aiddone',o.C.name)||pick(glueOn(o
 const CPRSAY=['Hold on, {v}!','{v}! Can you hear me?','Stay with me, {v}!'],CPRMID=['Come on… breathe!','One, two, three…','Please, {v}!','Do not do this, {v}!'],CPRFAIL=['No… {v}…','I could not save {v}.','{v} is gone…','I was too late.'],SADSAY=['*sniff*','Poor {v}…','Why, {v}?','I miss {v} already.','…'];
 // a body someone would still try to bring back: in one piece enough, not burning, frozen, in a pool or already going off
 function cprOk(b,o){
-  if(o===b||o.kind!=='ragdoll'||!o.dead||o.remove||o.zombie||o.frozen>0||o.burn>0||o.held||o.liqType||rivals(b,o)||hurtThem(b,o)||o.spikeK===b.id||!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3)return false;
+  if(o===b||(b.cid==='mechanic'&&isRobot(o))/* (he repairs those) */||o.kind!=='ragdoll'||!o.dead||o.remove||o.zombie||o.frozen>0||o.burn>0||o.held||o.liqType||rivals(b,o)||hurtThem(b,o)||o.spikeK===b.id||!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3)return false;
   const a=b.pts[HIP],c=o.pts[HIP];return Math.abs(c.x-a.x)<460&&Math.abs(c.y-a.y)<110;}
 /* a calm dummy hurries to someone who has been knocked out for good, kneels and pumps the chest. It never works: after a few seconds it gives up and grieves. Each dummy tries once per body, and a body gets two tries at most. */
 /* a medic goes to any body that is not burning, frozen, held or in a pool, however long it has lain there and however many have already given up on it; if it is past saving he says so, once */
@@ -3085,9 +3097,9 @@ function cprThink(b,I){
   if(!canAid(b)){cprDrop(b);b.cpr=null;return;}
   if(spikeCall(b))return;let A=b.cpr;
   if(!A){if(b.aidCd>0||(b.t+b.id*7)%30!==15)return;let best=null,bd=1e9;const med=b.cid==='medic'||b.C.role==='medic';
-    for(const o of bodies){if(o.hitDone&&(b.cid==='detective'||b.cid==='assassin'))continue;if((med?!medOk(b,o):!cprOk(b,o)||(o.cprN||0)>=2||(o.cprBy&&o.cprBy.has(b.id)))||(o.cprNow&&o.cprNow!==b&&o.cprT>=frame-3&&!(med&&!o.cprNow.medic)))continue;const c=o.pts[HIP];if(hyp(c.x-c.px,c.y-c.py)>3)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
+    for(const o of bodies){if(o.hitDone&&(b.cid==='detective'||b.cid==='assassin'))continue;if((med?!medOk(b,o):!cprOk(b,o)||(o.cprN||0)>=2||(o.cprBy&&o.cprBy.has(b.id)))||(tended(b,o)&&!(med&&o.tendBy.cpr))||mechNear(b,o))continue;const c=o.pts[HIP];if(hyp(c.x-c.px,c.y-c.py)>3)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best)return;if(b.cid==='medic'||b.C.role==='medic'){b.medic={amb:null,o:best,state:'go',t:0,walk:0};b.broc=null;if(b.soc.partner)endChat(b);return;}A=b.cpr={o:best,t:0,walk:0,bad:0};if(b.soc.partner)endChat(b);}
-  const o=A.o;if(!cprOk(b,o)){if(b.cprLinks)cprDrop(b);if(++A.bad>25){b.cpr=null;b.aidCd=120;}return;}A.bad=0;if(cprCarry(b,o,A,I))return;
+  const o=A.o;if(!cprOk(b,o)){if(b.cprLinks)cprDrop(b);if(++A.bad>25){b.cpr=null;b.aidCd=120;}return;}if(!tend(b,o)){cprDrop(b);b.cpr=null;b.aidCd=60;return;}A.bad=0;if(cprCarry(b,o,A,I))return;
   /* It kneels at the patient's side, level with the waist and facing the head, leans over with straight arms and both hands on the chest, and pumps in a steady rhythm: the shoulders drop with each push and the body jolts. Twice it stops, sits back and feels the neck for a pulse. */
   const q=o.pts[NECK],h=o.pts[HIP],sc=b.C.scale*b.sc,cx=q.x*.6+h.x*.4,cy=q.y*.6+h.y*.4,K=17*sc;
   if(!A.dir)A.dir=Math.abs(q.x-h.x)>8*sc?Math.sign(q.x-h.x):(cx>=hip.x?1:-1);                          // which way the patient's head lies
@@ -3126,7 +3138,7 @@ function aidThink(b,I){
       return;}
     A=b.aid={o:best,w:aidWound(best),prog:0,n:0,walk:0,bad:0,said:false};if(b.soc.partner)endChat(b);}
   const o=A.o;
-  if(!aidOk(b,o,true)){if(++A.bad>25){b.aid=null;b.aidCd=120;}return;}A.bad=0;
+  if(!aidOk(b,o,true)){if(++A.bad>25){b.aid=null;b.aidCd=120;}return;}if(!tend(b,o)){b.aid=null;b.aidCd=60;return;}A.bad=0;
   if(!A.w||!A.w.att||A.w.gone)A.w=aidWound(o,hip.x);
   if(!A.w){if(A.n)aidFinish(b,o);else{b.aid=null;b.aidCd=120;}return;}
   const w=A.w,dx=w.x-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.8+16*b.sc;
@@ -5603,9 +5615,9 @@ let grab=null,tele=null,ropeA=null,wallA=null,aim=null,powerCd=0,fanA=null;
 const ambulances=[],AMBCALL=['Hello? We need an ambulance!','I am calling an ambulance!','Ambulance! Hurry!','Please send help. It is {v}.'];
 /* Phoning does not wait for CPR any more (the user: "i have amublance on and sometimes they never call them"). It only ever came after a whole round of CPR, and with several bodies about, or a badly shaken helper, the panic broke that off every time; a dropped call (two ambulances out already) or a dead paramedic was never made up for. Now anyone calm enough to hold a phone rings if a body has lain there a while with nobody at it: soon if he cannot do CPR himself (too shaken, did it himself, tried already, too far off), later otherwise. The mean, enemies, zombies and Zed still do not. o.ambWait: reported, waiting for an ambulance to be free; o.ambN: how many came for nothing */
 function ambCan(o){return o.kind==='ragdoll'&&o.dead&&!o.remove&&!o.zombie&&!(o.rise>0)&&!(o.frozen>0)&&!(o.burn>0)&&!o.held&&!o.liqType&&o.pts[HEAD].att&&!o.sticks[SP].cut&&!o.sticks[SP].gone&&!(o.rot>.3)&&!(o.medNo&&o.medNo.size)&&!((o.ambN||0)>=3)&&!crewLost(o);}
-function phoneThink(b){if((b.t+b.id*11)%30||b.callT>0||b.inv||b.hitCall||b.hired||b.hitWait>frame||b.cpr||b.aid||b.medic||b.cop||b.ff||b.C.mean||b.zombie||b.cid==='zed'||b.cid==='medic'||b.C.role==='medic'||b===possessed||b.held||b.out||b.stun>0||b.sleep>0||b.burn>0||b.frozen>0||b.shock>0||b.swim||b.liqType||b.tumble||b.grudge||b.atk||(b.fearOf&&(b.fearZ||Math.abs(b.fearOf.pts[HIP].x-b.pts[HIP].x)<200))||b.cuffT>frame||b.balance<.6||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'))return;
+function phoneThink(b){if((b.t+b.id*11)%30||b.callT>0||b.mech||b.inv||b.hitCall||b.hired||b.hitWait>frame||b.cpr||b.aid||b.medic||b.cop||b.ff||b.C.mean||b.zombie||b.cid==='zed'||b.cid==='medic'||b.C.role==='medic'||b===possessed||b.held||b.out||b.stun>0||b.sleep>0||b.burn>0||b.frozen>0||b.shock>0||b.swim||b.liqType||b.tumble||b.grudge||b.atk||(b.fearOf&&(b.fearZ||Math.abs(b.fearOf.pts[HIP].x-b.pts[HIP].x)<200))||b.cuffT>frame||b.balance<.6||!(b.mode==='stand'||isWalk(b)||b.mode==='dance'))return;
   const h=b.pts[HIP];let best=null,bd=1e9;
-  for(const o of bodies){if(o===b||(o.hitDone&&(b.cid==='detective'||b.cid==='assassin'))||!ambCan(o)||o.ambCalled||o.ambWait||rivals(b,o)||(o.cprNow&&o.cprT>=frame-60))continue;const c=o.pts[HIP],d=Math.abs(c.x-h.x);if(d>900||Math.abs(c.y-h.y)>260||d>=bd)continue;
+  for(const o of bodies){if(o===b||(o.hitDone&&(b.cid==='detective'||b.cid==='assassin'))||!ambCan(o)||o.ambCalled||o.ambWait||rivals(b,o)||(o.cprNow&&o.cprT>=frame-60)||tended(b,o))continue;const c=o.pts[HIP],d=Math.abs(c.x-h.x);if(d>900||Math.abs(c.y-h.y)>260||d>=bd)continue;
     const no=(b.trauma||0)>.6||hurtThem(b,o)||(o.cprN||0)>=2||(o.cprBy&&o.cprBy.has(b.id))||d>440;if((o.deadFor||0)<(no?300:900)||bodies.some(q=>q!==b&&!q.dead&&!q.remove&&q.callT>0&&q.callFor===o))continue;bd=d;best=o;}
   if(!best)return;b.react=null;if(b.soc.partner)endChat(b);b.facing=best.pts[HIP].x>=h.x?1:-1;b.callT=190;b.callFor=best;}
 function callThink(b,I){const o=b.callFor;b.callT--;if(b.react&&b.react.kind==='run')b.react=null;   /* (no running off in the middle of the call) */
@@ -5628,7 +5640,7 @@ function callAmbulance(o){if(o.ambCalled||!o.dead||o.remove||crewLost(o))return 
   for(const sd of [near,-near]){const tx=sd<0?XL+88:XR-88;for(let k=0;k<5&&door===null;k++){const mx=tx-sd*(78+k*85);if(ambSpotOk(mx,groundBelow(mx,FLOOR-150,true))){side=sd;door=mx;}}if(door!==null)break;}
   const tx=side<0?XL+88:XR-88;if(door===null)door=tx-side*78;
   const a={o,side,door,x:side<0?XL-150:XR+150,tx,y:FLOOR,state:'in',t:0,medic:null,done:false,gone:0};a.y=groundBelow(a.tx,FLOOR-150,true);ambulances.push(a);return a;}
-function ambNext(x){let best=null,bd=1e9;for(const o of bodies)if(o.ambWait){if(!o.dead||o.remove||o.zombie){o.ambWait=false;continue;}if(!ambCan(o))continue;const d=Math.abs(o.pts[HIP].x-x);if(d<bd){bd=d;best=o;}}return best;}   /* the nearest one still waiting */
+function ambNext(x){let best=null,bd=1e9;for(const o of bodies)if(o.ambWait){if(!o.dead||o.remove||o.zombie){o.ambWait=false;continue;}if(!ambCan(o)||tended(null,o)&&!o.tendBy.cpr)continue;const d=Math.abs(o.pts[HIP].x-x);if(d<bd){bd=d;best=o;}}return best;}   /* the nearest one still waiting */
 function ambStep(){if(aidOn&&frame%30===0&&ambulances.length<2){const o=ambNext(XL);if(o)callAmbulance(o);}
   for(let i=ambulances.length-1;i>=0;i--){const a=ambulances[i],m=a.medic;a.t++;
     if(a.state==='in'){a.x+=Math.sign(a.tx-a.x)*Math.min(5,Math.abs(a.tx-a.x));if(a.t%22===0)sfx((a.t/22)&1?'siren1':'siren2');
@@ -5693,11 +5705,11 @@ function medicLife(b,I){const own=b.cid==='medic';                       // the 
     if(own&&--b.talkCd<=0){b.talkCd=rnd(420,760);if(b.reactCd<=0&&!b.soc.partner&&!b.bubble){bubble(b,pick(HEALTHSAY),105);b.reactCd=110;}}
     let urgent=false;if(--b.brocCd>0){if(b.brocUrg>frame||(b.t+b.id*5)%30)return;urgent=true;}else b.brocCd=rnd(1800,3000);   /* between rounds it still looks out for anyone under half health: they are treated at once (someone nearly dead used to be left waiting up to 50 seconds, which looked like the medic refusing to help) */
       /* 30 to 50 seconds between broccolis (the user asked for a longer wait) */let best=null,bd=1e9;
-    for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||o.hp>=o.maxHp*(urgent?.5:.85)||o.burn>0||o.frozen>0||o.held||o.liqType||o.tumble||o.mode==='fight'||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidT>=frame-3))continue;const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>380||Math.abs(c.y-hip.y)>90)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
+    for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.dead||o.remove||o.zombie||noFood(o)||o.hp>=o.maxHp*(urgent?.5:.85)||o.burn>0||o.frozen>0||o.held||o.liqType||o.tumble||o.mode==='fight'||rivals(b,o)||hurtThem(b,o)||(o.aidBy&&o.aidT>=frame-3)||tended(b,o)||o.snackInc>frame)continue;const c=o.pts[HIP];if(Math.abs(c.x-hip.x)>380||Math.abs(c.y-hip.y)>90)continue;const d=Math.abs(c.x-hip.x);if(d<bd){bd=d;best=o;}}
     if(!best&&(urgent||!own))return;if(urgent)b.brocUrg=frame+200;
     A=b.broc={o:best,t:0,walk:0};if(b.soc.partner)endChat(b);(best?bubble:mutter)(b,best?pick(BROCGIVE).replace('{v}',best.C.name):pick(BROCSELF),105);b.reactCd=110;}
   b.brocShow=frame;
-  if(A.o){const o=A.o;if(o.dead||o.remove||o.liqType||o.held||o.burn>0||o.tumble){b.broc=null;return;}
+  if(A.o){const o=A.o;if(o.dead||o.remove||o.liqType||o.held||o.burn>0||o.tumble||!tend(b,o)){b.broc=null;return;}
     const q=o.pts[o.pts[HEAD].att?HEAD:NECK],dx=q.x-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.8+14*b.sc;b.facing=dx>=0?1:-1;
     if(d<230){o.aidBy=b;o.aidT=frame;}                                                              // the patient waits for it
     if(d>reach){I.mv=Math.sign(dx);I.speedMul=1.15;if(++A.walk>500)b.broc=null;return;}
@@ -5720,6 +5732,10 @@ function medicThink(b,I){
     if(o.remove||!o.dead){M.state='back';if(!o.remove&&!o.zombie){bubble(b,'Up already? Good.',100);b.reactCd=110;}return medicThink(b,I);}
     const q=o.pts[NECK],h=o.pts[HIP],cx=(q.x+h.x)/2,cy=(q.y+h.y)/2,dx=cx-hip.x,d=Math.abs(dx),reach=(b.dim.uarm+b.dim.farm)*.7+12*b.sc;b.facing=dx>=0?1:-1;
     if(d<240&&Math.abs(cy-hip.y)<140&&(!o.pts[HEAD].att||o.sticks[SP].cut||o.sticks[SP].gone||o.rot>.3||o.zombie)){mutter(b,pick(['There is nothing I can do.','Too late for this one.']),110);b.reactCd=120;(o.medNo||(o.medNo=new Set())).add(b.id);M.state='back';return;}
+    if(tended(b,o)){const x=o.tendBy;if(!x.cpr){mutter(b,pick(['They are in good hands.','{v} has help already. Good.']).replace('{v}',o.C.name),100);b.reactCd=110;if(a&&o.ambCalled)o.ambCalled=false;M.state='back';return;}   /* somebody better is at it, or another medic */
+      if(d<120&&!x.cpr.carry){cprDrop(x);x.cpr=null;x.aidCd=150;x.cprShow=0;if(reactOn&&!(x.bubble&&x.bubble.life>60)){bubble(x,pick(['They are all yours, doc!','Please help {v}, doc!','Over to you, doc!']).replace('{v}',o.C.name),90,true);x.reactCd=100;}}
+      else if(d<reach){I.mv=0;return;}}
+    if(!tended(b,o))tend(b,o);
     if(d>(M.w>0?reach*1.8:reach)||Math.abs(cy-hip.y)>110||o.burn>0||o.liqType||o.held){M.state='go';M.kx=undefined;I.mv=d>reach?Math.sign(dx):0;I.speedMul=1.25;I.arms='idle';if(++M.walk>2400){mutter(b,'I cannot reach them.',100);M.state='back';}return;}
     M.state='work';M.w=(M.w||0)+1;I.mv=0;I.jump=false;I.kneel=true;I.lean=13;if(M.kx===undefined)M.kx=hip.x;I.kneelX=M.kx;o.cprNow=b;o.cprT=frame;b.cprShow=frame;   /* kneels where he stopped and stays there: unanchored he slid away from the body, stood up, walked back and knelt again, over and over */
     (b.pass||(b.pass={}))[o.id]=frame+12;(o.pass||(o.pass={}))[b.id]=frame+12;
