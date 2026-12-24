@@ -402,6 +402,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
    <div class="srow" style="cursor:default"><span class="si" id="bookIcon">📖</span><span class="st"><b>Flop Works: The Book</b><small>The story the movie is made from. Turn the pages by clicking, swiping or dragging them</small></span><button class="tb bkb" id="bBook3" tabindex="-1">Read</button></div></div>
   <h4>Ragdolls</h4>
   <div class="sgroup">
+    <label class="srow"><span class="si">🚪</span><span class="st"><b>Bob walks in</b><small>When you start the game, Bob comes in through a steel door and walks to the middle. Off: no door and no walk</small></span><input type="checkbox" id="setWalkIn" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">💬</span><span class="st"><b>Socializing</b><small>They wave, chat, laugh and high-five each other</small></span><input type="checkbox" id="setSoc" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">💭</span><span class="st"><b>Thoughts</b><small>Now and then a little cloud shows what a dummy is thinking, and what it would say to itself or with nobody around. Off: it says those things out loud</small></span><input type="checkbox" id="setThink" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🩹</span><span class="st"><b>First aid</b><small>Dummies bandage wounds, try in vain to revive the dead, then call an ambulance. Never for someone they hurt themselves, but Spike does call one if his spikes kill someone</small></span><input type="checkbox" id="setAid" checked><i class="sw"></i></label>
@@ -5377,7 +5378,10 @@ function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(co
     for(const o of bodies){if(o.kind==='anchor'||o.maxy<t)continue;const n=BADB[o.kind]?46:0;if(o.maxx<a-n||o.minx>b+n)continue;if(n||(lim<1&&o.kind!=='ragdoll'&&o.kind!=='ball')){no=true;break;}sc+=o.kind==='ragdoll'?60:400;}if(no)continue;   /* (whoever and whatever stands there is moved aside, but a place without is better) */
     for(const l of [pads,gizmos,fans,portals])for(const o of l){const w=(o.w||60)/2+(l===gizmos&&o.type!=='kit'?16:0);if(o.x+w>a&&o.x-w<b&&(o.y===undefined||o.y>t)){no=true;break;}}if(no)continue;
     let wet=0;for(let i=0;i<LN;i++)if(LX[i]>a-12&&LX[i]<b+12&&LY[i]>t)wet++;if(wet>2)continue;if(sc<bs){bs=sc;best=x;}}if(best!==null&&bs<9000)return [best,h,sc0];}return null;}
-function bobEnters(){if(bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
+/* Settings, Bob walks in (the user: "make it a setting where you can disable the walk") */
+let walkInOn=true;
+function setWalkIn(v){walkInOn=v;if(!v)for(const b of bodies)if(b.midGo)b.midGo=null;$('setWalkIn').checked=v;try{localStorage.setItem('flopworksM.walkin',v?'1':'0');}catch(e){}}
+function bobEnters(){if(!walkInOn||bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
   for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}   /* whoever or whatever is in the way stands a little further along */
   let b=null;for(const o of bodies)if(o.kind==='ragdoll'&&o.C===CHARS.bob&&!o.dead&&!o.held&&o!==possessed){b=o;break;}   /* a Bob who was already there by himself is the one who comes in */
   if(b&&!b.remove)removeBody(b);const x0=clamp(x-d*66,XL+16,XR-16);b=makeRagdoll('bob',x0,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0,p:0,d,run:Math.abs(x-x0)};b.collide=false;b.balance=1;G.cueB=b;}
@@ -8331,7 +8335,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setThinkOn(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setPassOn(true);setHeroOn(true);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setWalkIn(true);setThinkOn(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setPassOn(true);setHeroOn(true);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')==='0')showVit=false; }catch(e){}
@@ -8339,6 +8343,8 @@ function buildUI(){
   $('setFig').onchange=e=>{setBodyFig(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.bodyfig')==='0')bodyFig=false;}catch(e){}
   setBodyFig(bodyFig);
+  $('setWalkIn').onchange=e=>{setWalkIn(e.target.checked);e.target.blur();};
+  try{walkInOn=localStorage.getItem('flopworksM.walkin')!=='0';}catch(e){}setWalkIn(walkInOn);
   $('setSoc').onchange=e=>{setSocial(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.social')==='0')social=false;}catch(e){}
   setSocial(social);
@@ -8976,6 +8982,7 @@ const ICO=(()=>{
     setMapCam:p('M3.8 20.4 V4.6 L19.6 20.4Z',YE)+p('M7.2 17 V12.2 L12 17Z',BK)+s('M3.8 8.6 H5.8 M3.8 12.6 H5.8 M8 20.4 V18.6 M12 20.4 V18.6',BR,1.1),
     setDefChar:man(9.6,5,'M8.4 15.2 V21.4 M10.8 15.2 V21.4')+p(star(18,7,3.6,1.5,5),YE),
     setSplat:p(star(11.6,11.6,9,5.2,8,.3),RD)+c(19,18.6,1.7,RD)+c(4.6,4.8,1.2,RD),
+    setWalkIn:p('M5 21.4 V2.6 H19 V21.4 Z',WH)+p('M7.6 21.4 V5.2 H16.4 V21.4 Z',BK)+c(12,9.4,2,'#ffd24a')+p('M10.6 12 H13.4 V16.4 L14.8 21 H13 L12 17.8 L11 21 H9.2 L10.6 16.4 Z','#ffd24a'),
     setSoc:p('M4 4.6 H20 Q21.4 4.6 21.4 6 V14.6 Q21.4 16 20 16 H11 L6.2 20.2 V16 H4 Q2.6 16 2.6 14.6 V6 Q2.6 4.6 4 4.6Z',WH)+c(8,10.4,1.3,DK)+c(12,10.4,1.3,DK)+c(16,10.4,1.3,DK),
     setThink:c(8,9.4,4.6,WH)+c(14,7.6,5,WH)+c(17.6,11.2,3.8,WH)+c(11.6,12,4.4,WH)+c(6.6,17.6,1.9,WH)+c(3.9,20.7,1.1,WH)+c(8.6,10,1.1,DK)+c(12.4,10,1.1,DK)+c(16.2,10,1.1,DK),
     setAid:g(-40,r(2.6,8.8,18.8,6.4,'#e8b98a',3.2)+r(8.8,8.8,6.4,6.4,'#f6dcc2')+c(10.8,10.8,.6,'#c98a5a')+c(13.2,10.8,.6,'#c98a5a')+c(10.8,13.2,.6,'#c98a5a')+c(13.2,13.2,.6,'#c98a5a')),
