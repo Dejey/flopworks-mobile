@@ -407,6 +407,7 @@ html.mrot .panel,html.mrot #bottom,html.mrot #settings,html.mrot #mapMenu,html.m
     <label class="srow"><span class="si">🚪</span><span class="st"><b>Bob walks in</b><small>When you start the game, Bob comes in through a steel door and walks to the middle. Off: no door and no walk</small></span><input type="checkbox" id="setWalkIn" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">💬</span><span class="st"><b>Socializing</b><small>They wave, chat, laugh and high-five each other</small></span><input type="checkbox" id="setSoc" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">💭</span><span class="st"><b>Thoughts</b><small>Now and then a little cloud shows what a dummy is thinking, and what it would say to itself or with nobody around. Off: it says those things out loud</small></span><input type="checkbox" id="setThink" checked><i class="sw"></i></label>
+    <label class="srow"><span class="si">🔊</span><span class="st"><b>Bob's voice</b><small>Bob says his usual lines out loud, in the same voice as in the movies. Other lines stay as bubbles only</small></span><input type="checkbox" id="setBobVoice" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🩹</span><span class="st"><b>First aid</b><small>Dummies bandage wounds, try in vain to revive the dead, then call an ambulance. Never for someone they hurt themselves, but Spike does call one if his spikes kill someone</small></span><input type="checkbox" id="setAid" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">🤳</span><span class="st"><b>Influencers film</b><small>Influencers film the hurt and the helpers instead of helping; their phone screens show top left</small></span><input type="checkbox" id="setFilm" checked><i class="sw"></i></label>
     <label class="srow"><span class="si">👮</span><span class="st"><b>Police arrest</b><small>Custom characters with the Police officer role taser and handcuff anyone they see starting a fight</small></span><input type="checkbox" id="setArrest" checked><i class="sw"></i></label>
@@ -3354,11 +3355,19 @@ function heard(b){const h=b.pts[HIP];for(const o of bodies){if(o===b||o.kind!=='
 function mutter(b,t,life){if(!thinkOn||b.kind!=='ragdoll'||(b.zombie&&!b.C.custom)||typeof t!=='string'||t[0]==='<'||OUTCRY.test(t)){bubble(b,t,life);return;}
   if(b.dead||!b.pts[HEAD].att)return;const m=Math.max(life||95,100+t.length*1.6)|0;b.bubble=null;b.thought={t,life:m,max:m,m:true};b.thinkLast=t;b.thinkCd=Math.max(b.thinkCd||0,420);}
 function toSelf(b,t){return thinkOn&&b.kind==='ragdoll'&&!b.dead&&!b.zombie&&b!==possessed&&!b.held&&!(b.burn>0)&&!(b.shock>0)&&!(b.hurt>0)&&!b.swim&&!b.tumble&&!b.cpr&&!b.medic&&!b.aid&&!b.film&&!(b.callT>0)&&!b.soc.partner&&!(b.react&&b.react.kind!=='look'&&t.includes('!'))&&!OUTCRY.test(t)&&!heard(b);}
+let bobVoice=true,bobAsk=0,bobNames=null;const bobBuf={};
+function setBobVoice(v){bobVoice=v;$('setBobVoice').checked=v;try{localStorage.setItem('flopworksM.bobvoice',v?'1':'0');}catch(e){}if(!v)for(const b of bodies)bobHush(b);}
+function bobHush(b){if(b.vox){try{b.vox.stop();}catch(e){}b.vox=null;}}
+function bobLoad(){if(bobAsk)return;bobAsk=1;const s=document.createElement('script');s.src='flopworks-bob.js?v=41c4aead';s.onerror=()=>{bobAsk=0;s.remove();};document.head.appendChild(s);}
+function bobKey(t){if(!bobNames)bobNames=[...new Set(Object.values(CHARS).filter(c=>!c.custom).map(c=>c.name))].sort((a,b)=>b.length-a.length);for(const n of bobNames)t=t.split(n).join(' ');return t.toLowerCase().replace(/[^a-z]/g,'');}
+function bobSay(b,t){bobHush(b);if(!bobVoice||muted||movie||b.zombie||b.dead||typeof t!=='string'||t[0]==='<'||!AC||AC.state!=='running')return;const V=window.BOBVOICE;if(!V){bobLoad();return;}
+ const k=bobKey(t),e=V.k[k],r=e&&V.v[e];if(!r)return;b.bubble.life=Math.max(b.bubble.life,Math.ceil(r[1]*60)+12);const own=b.bubble,play=B=>{if(b.bubble!==own||muted||!bobVoice||movie)return;let n=0;for(const o of bodies)if(o!==b&&o.vox)n++;if(n>1)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=B;g.gain.value=.9;s.connect(g);g.connect(AC.destination);s.onended=()=>{if(b.vox===s)b.vox=null;};b.vox=s;s.start();};
+ if(bobBuf[e]){play(bobBuf[e]);return;}const q=atob(r[0]),u=new Uint8Array(q.length);for(let i=0;i<q.length;i++)u[i]=q.charCodeAt(i);AC.decodeAudioData(u.buffer).then(B=>{bobBuf[e]=B;play(B);}).catch(()=>{});}
 function bubble(b,t,life,raw){if(typeof t==='string'&&t[0]==='<')raw=true;   /* (a drawn icon in a bubble, the hands of rock paper scissors: never reworded) */
  if(b.kind==='ragdoll'&&!b.pts[HEAD].att)return;   /* nothing to speak with */
  if(!raw&&typeof t==='string'&&toSelf(b,t)){mutter(b,t,life);return;}
  if(b.C&&b.C.mean&&!b.zombie&&!raw&&typeof t==='string')t=meanSpeak(t);   // a mean one says nothing that is not mean
- if(b.zombie&&!raw&&!(b.C&&b.C.custom))t=zombieSpeak(t);b.bubble={t,life:life||95};}   /* (and says them plainly: only the stock characters turn to groaning) */
+if(b.zombie&&!raw&&!(b.C&&b.C.custom))t=zombieSpeak(t);b.bubble={t,life:life||95};if(b.cid==='bob')bobSay(b,t);}   /* (and says them plainly: only the stock characters turn to groaning) */
 /* ---- thoughts (the user: "make it so dummys can think thoughts") ----
    Now and then a dummy thinks something: a little cloud with a trail of dots, never heard by anyone, so nobody answers and its face and its talking are left alone.
    What it thinks goes by what is happening to it, who or what is close by, where it is, and who it is; often it is not quite what it would say out loud. Speech always goes first. b.thought: {t,life,max}. */
@@ -8372,7 +8381,7 @@ function buildUI(){
   $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
-  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setWalkIn(true);setThinkOn(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setPassOn(true);setHeroOn(true);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
+  $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setWalkIn(true);setThinkOn(true);setBobVoice(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setPassOn(true);setHeroOn(true);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
   document.addEventListener('pointerdown',e=>{const s=$('settings');if(menuOpen(s)&&!s.contains(e.target)&&!$('bSet').contains(e.target))showSettings(false);});
   $('setVit').onchange=e=>{setShowVit(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.vitals')==='0')showVit=false; }catch(e){}
@@ -8433,6 +8442,7 @@ function buildUI(){
   $('setAid').onchange=e=>{setAidOn(e.target.checked);e.target.blur();};
   try{if(localStorage.getItem('flopworksM.aid')==='0')aidOn=false;}catch(e){}
   setAidOn(aidOn);
+  $('setBobVoice').onchange=e=>{audioKick();setBobVoice(e.target.checked);e.target.blur();};try{bobVoice=localStorage.getItem('flopworksM.bobvoice')!=='0';}catch(e){}setBobVoice(bobVoice);if(bobVoice)addEventListener('pointerdown',()=>setTimeout(bobLoad,400),{once:true});
   $('setThink').onchange=e=>{setThinkOn(e.target.checked);e.target.blur();};
   try{thinkOn=localStorage.getItem('flopworksM.think')!=='0';}catch(e){}setThinkOn(thinkOn);
   $('setReact').onchange=e=>{setReactOn(e.target.checked);e.target.blur();};
@@ -8455,7 +8465,7 @@ function healKey(){
 function togglePause(){paused=!paused;$('bPause').classList.toggle('on',paused);$('bPause').innerHTML=paused?ICO.svg(ICO.U.play,15,true)+' Play':ICO.svg(ICO.U.pause,15,true)+' Pause';}
 function setGrav(m){if(m!==gravMode&&frame>5)witness((XL+XR)/2,FLOOR-80,'grav'+m,null,null,'','look',5000);gravMode=m;gravity=GRAVS[m].g;$('bGrav').innerHTML=(typeof ICO!=='undefined'?ICO.svg(ICO.U.grav,16,true):'')+' '+GRAVS[m].n;$('bGrav').classList.toggle('on',m!==0);}
 function cycleGrav(){setGrav((gravMode+1)%GRAVS.length);}
-function toggleMute(){muted=!muted;$('bMute').innerHTML=ICO.svg(muted?ICO.U.mute:ICO.U.sound,18,true);$('setSound').checked=!muted;}
+function toggleMute(){muted=!muted;if(muted)for(const b of bodies)bobHush(b);$('bMute').innerHTML=ICO.svg(muted?ICO.U.mute:ICO.U.sound,18,true);$('setSound').checked=!muted;}
 /* A menu pops open, and closes the same way backwards: it fades and slides away (the class 'closing'), and only then is it hidden. On its way out it counts as closed. */
 const MENUOUT=200;
 function menuOpen(m){return m.style.display==='block'&&!m.classList.contains('closing');}
@@ -9021,6 +9031,7 @@ const ICO=(()=>{
     setSplat:p(star(11.6,11.6,9,5.2,8,.3),RD)+c(19,18.6,1.7,RD)+c(4.6,4.8,1.2,RD),
     setWalkIn:p('M5 21.4 V2.6 H19 V21.4 Z',WH)+p('M7.6 21.4 V5.2 H16.4 V21.4 Z',BK)+c(12,9.4,2,'#ffd24a')+p('M10.6 12 H13.4 V16.4 L14.8 21 H13 L12 17.8 L11 21 H9.2 L10.6 16.4 Z','#ffd24a'),
     setSoc:p('M4 4.6 H20 Q21.4 4.6 21.4 6 V14.6 Q21.4 16 20 16 H11 L6.2 20.2 V16 H4 Q2.6 16 2.6 14.6 V6 Q2.6 4.6 4 4.6Z',WH)+c(8,10.4,1.3,DK)+c(12,10.4,1.3,DK)+c(16,10.4,1.3,DK),
+    setBobVoice:c(9,12,6.4,YE)+c(6.8,10.4,1,BK)+c(10.6,10.4,1,BK)+e(9.4,14.6,2,1.6,BK)+s('M17.4 9 Q19 12 17.4 15 M20 6.8 Q22.6 12 20 17.2',WH,1.6),
     setThink:c(8,9.4,4.6,WH)+c(14,7.6,5,WH)+c(17.6,11.2,3.8,WH)+c(11.6,12,4.4,WH)+c(6.6,17.6,1.9,WH)+c(3.9,20.7,1.1,WH)+c(8.6,10,1.1,DK)+c(12.4,10,1.1,DK)+c(16.2,10,1.1,DK),
     setAid:g(-40,r(2.6,8.8,18.8,6.4,'#e8b98a',3.2)+r(8.8,8.8,6.4,6.4,'#f6dcc2')+c(10.8,10.8,.6,'#c98a5a')+c(13.2,10.8,.6,'#c98a5a')+c(10.8,13.2,.6,'#c98a5a')+c(13.2,13.2,.6,'#c98a5a')),
     setFilm:M.influencer,
