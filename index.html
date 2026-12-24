@@ -6744,7 +6744,7 @@ function moodOf(b){
   if(b.C.temper&&b.xa==='wave'&&b.mode!=='dance'&&!sore)return temperMood(b);                           // and waves with it too: a grump does not beam while waving
   if(sore)return sore;if(b.mode==='dance'||(b.aidBy&&b.aidT>=frame-3)||b.xa==='wave'||b.fanT>frame||b.jam>0||b.loveT>=frame-3||(b.cheerT>frame&&!b.C.mean))return 'happy';
   if(b.C.temper)return temperMood(b);                            /* a custom character's temperament, when nothing else is going on */
-  return b.C.face==='angry'||b.C.mean?'grumpy':b.cid==='detective'?'frown':b.C.nice?'happy':'neutral';}                    // a nice one wears a smile
+  return b.C.face==='angry'||b.C.mean?'grumpy':b.cid==='detective'?'frown':b.C.nice||b.cid==='captain'?'happy':'neutral';}                    // a nice one wears a smile
 /* the possessed face: whatever face it has, its eyes glow the possess colour, blank and pulsing, laid over the eyes of every kind of face */
 function drawFace(g,b,C,r,u,f,ex,ey){drawFace0(g,b,C,r,u,f,ex,ey);if(moodOf(b)!=='possessed')return;const face=C.face,sp=4.3*u,big=face==='big'||face==='cute';
   const E=face==='robot'?[[ex-4.25*u,-2*u],[ex+4.25*u,-2*u]]:face==='ghost'?[[ex-4.3*u,ey],[ex+4.3*u,ey]]:face==='skull'?[[ex-sp-.1*u,ey],[ex+sp+.1*u,ey]]:[[ex-sp,ey],[ex+sp,ey]];
@@ -6864,7 +6864,7 @@ function hatPath(g,b,hd){const id=b.C.headOf||b.cid;if(!HATS.has(id))return;cons
   else if(id==='medic'){cap(-2*u,1.02);R(f*r*.2,-3.4*u,f*r*1.05,2.6*u);}
   else if(id==='noodle'){cap(-2*u,1.02);g.moveTo(3.2*u,-r-3*u);g.arc(0,-r-3*u,3.2*u,0,6.3);}
   else if(id==='human'){cap(-2*u,1.02);}
-  else if(id==='captain'){cap(-3*u,1.03);g.moveTo(f*r*.42+r*.4,-r*.98);g.arc(f*r*.42,-r*.98,r*.4,0,2*PI);}
+  else if(id==='captain'){capHair(g,f,r,u);g.moveTo(f*r*.42+r*.4,-r*.98);g.arc(f*r*.42,-r*.98,r*.4,0,2*PI);}
   else if(id==='dj'){cap(-2*u,1.04);g.rect(-f*r*.92-r*.27,-r*.48,r*.54,r*.98);const w=2.6*u,A=r*1.14;g.moveTo(-A-w/2,-1*u);g.arc(0,-1*u,A+w/2,PI,2*PI);g.lineTo(A-w/2,-1*u);g.arc(0,-1*u,A-w/2,0,PI,true);g.closePath();}
   else if(id==='assassin'){g.moveTo(r*1.13,0);g.arc(0,0,r*1.13,0,2*PI);if(f>0){g.moveTo(-r*1.5,-r*.62);g.lineTo(-r*.2,-r*1.12);g.lineTo(-r*.95,r*.3);}else{g.moveTo(r*1.5,-r*.62);g.lineTo(r*.95,r*.3);g.lineTo(r*.2,-r*1.12);}g.closePath();}
   else if(id==='detective'){const y=-3*u;R(-r*1.42,-5.6*u+y,r*2.84,2.7*u);g.moveTo(-r*.95,-4.4*u+y);g.lineTo(-r*.8,-r*1.38+y);g.lineTo(r*.8,-r*1.38+y);g.lineTo(r*.95,-4.4*u+y);g.closePath();}
@@ -6888,6 +6888,9 @@ function faceTint(g,b,hd,style){g.save();g.fillStyle=style;headPath(g,b,hd);
     el(f*1.6*r/13,r*.98,r*(.62+.24*k),r*(.3+.17*k));if(b.fat>=4){el(-r*.8,r*.34,r*.3,r*.42);el(r*.8,r*.34,r*.3,r*.42);}}
   g.fill();g.restore();}   /* the head only, not the hat */
 function headPath(g,b,hd){const r=hd.r+.5;if(hd.cuts){const P=headPoly(hd,b.C.headShape==='box',r),co=Math.cos(b.hang||0),si=Math.sin(b.hang||0);g.beginPath();for(const v of P)g.lineTo(hd.rx+v[0]*co-v[1]*si,hd.ry+v[0]*si+v[1]*co);g.closePath();return;}if(b.C.headShape==='box'){g.save();g.translate(hd.rx,hd.ry);g.rotate(b.hang||0);rr(g,-r,-r,2*r,2*r,r*.34);g.restore();}else{g.beginPath();g.arc(hd.rx,hd.ry,r,0,6.3);}}   /* the outline of the head, for tints laid over it: a round tint left the corners of a square head clean */
+/* Captain Flop's hair: over the top and down the sides, leaving his forehead bare. It used to come down to his mask, and his dark brows (so most of his
+   feelings) were lost in it: the user wants his faces the same as Bob's. */
+function capHair(g,f,r,u){const R=r*1.03,ex=f*3.2*u,a=Math.max(-R,ex-8.4*u),q=Math.min(R,ex+8.4*u);g.moveTo(-R,-3*u);g.arc(0,-3*u,R,PI,2*PI);g.lineTo(q,-3*u);g.quadraticCurveTo(q,-9.7*u,ex+5*u,-9.8*u);g.lineTo(ex-5*u,-9.8*u);g.quadraticCurveTo(a,-9.7*u,a,-3*u);g.closePath();}
 function drawHead(g,b,x,y,ang){
   const C=b.C,r=b.pts[HEAD].r,pal=b.pal,f=turnOn&&b.fs!==undefined?b.fs:b.facing,u=r/13;   /* Smooth turning: everything on the head is placed by the eased facing, so the features slide across as it turns */
   g.save();g.translate(x,y);g.rotate(ang);
@@ -6920,7 +6923,7 @@ function drawHead(g,b,x,y,ang){
       const w=Math.sin(b.t*.3)*2*u;for(const [c,k] of [['#ff5a1f',1],['#ffd24a',.6]]){g.fillStyle=c;g.beginPath();g.moveTo(-r*.92*k,-r*.42);g.quadraticCurveTo(-r*.75*k,-r-8*u*k,-r*.35*k+w*.5,-r-3*u*k);g.quadraticCurveTo(w,-r-20*u*k,r*.3*k+w*.5,-r-4*u*k);g.quadraticCurveTo(r*.78*k,-r-10*u*k,r*.92*k,-r*.42);g.closePath();g.fill();}g.restore();break;}
     case 'spike':g.strokeStyle='#e9ffd0';g.lineWidth=1.1*u;g.beginPath();for(let i=0;i<12;i++){const a=i/12*6.283+.26,cx=Math.cos(a),sy=Math.sin(a);g.moveTo(cx*r*.9,sy*r*.9);g.lineTo(cx*(r+3.6*u),sy*(r+3.6*u));}g.stroke();
       g.fillStyle='#ff7ab8';for(let i=0;i<5;i++){const a=i/5*6.283+.3;g.beginPath();g.arc(-f*4*u+Math.cos(a)*3*u,-r-1.5*u+Math.sin(a)*3*u,2.5*u,0,6.3);g.fill();}g.fillStyle='#ffd24a';g.beginPath();g.arc(-f*4*u,-r-1.5*u,2*u,0,6.3);g.fill();break;
-    case 'captain':g.fillStyle='#2b1d18';g.beginPath();g.arc(0,-3*u,r*1.03,PI,2*PI);g.closePath();g.fill();g.beginPath();g.moveTo(-f*r*.2,-r*.98);g.quadraticCurveTo(f*r*.1,-r*1.5,f*r*.7,-r*1.36);g.quadraticCurveTo(f*r*1.12,-r*1.12,f*r*.84,-r*.72);g.quadraticCurveTo(f*r*.7,-r*.98,f*r*.36,-r*.82);g.closePath();g.fill();   // slicked dark hair with a big quiff, and a red mask round the eyes, as the user asked (his skin is Bob's yellow, as the user asked: a bright gold one was lost on it)
+    case 'captain':g.fillStyle='#2b1d18';g.beginPath();capHair(g,f,r,u);g.fill();g.beginPath();g.moveTo(-f*r*.2,-r*.98);g.quadraticCurveTo(f*r*.1,-r*1.5,f*r*.7,-r*1.36);g.quadraticCurveTo(f*r*1.12,-r*1.12,f*r*.84,-r*.72);g.quadraticCurveTo(f*r*.7,-r*.98,f*r*.36,-r*.82);g.closePath();g.fill();   // slicked dark hair with a big quiff, and a red mask round the eyes, as the user asked (his skin is Bob's yellow, as the user asked: a bright gold one was lost on it)
       g.save();g.beginPath();g.arc(0,0,r,0,6.3);g.clip();g.fillStyle='#c4291f';g.beginPath();g.moveTo(-r*1.1,-4.6*u);g.lineTo(ex-8*u,-5.4*u);g.quadraticCurveTo(ex,-4*u,ex+8*u,-5.4*u);g.lineTo(r*1.1,-4.6*u);g.lineTo(r*1.1,-.4*u);g.quadraticCurveTo(ex+7*u,3.6*u,ex+1.6*u,.9*u);g.lineTo(ex-1.6*u,.9*u);g.quadraticCurveTo(ex-7*u,3.6*u,-r*1.1,-.4*u);g.closePath();g.fill();g.restore();break;
     case 'human':g.fillStyle='#5a3a22';g.beginPath();g.arc(0,-2*u,r*1.02,PI,2*PI);g.closePath();g.fill();g.beginPath();g.moveTo(f*r*.15,-2.2*u);g.quadraticCurveTo(f*r*.75,-6*u,f*r*.98,-1*u);g.lineTo(f*r*1.02,-2*u);g.lineTo(f*r*.3,-r*.6);g.closePath();g.fill();break;
     case 'medic':g.fillStyle='#d8343a';g.beginPath();g.arc(0,-2*u,r*1.02,PI,2*PI);g.closePath();g.fill();g.fillRect(f*r*.2,-3.4*u,f*r*1.05,2.6*u);
