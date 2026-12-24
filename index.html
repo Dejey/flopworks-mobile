@@ -768,7 +768,7 @@ function soot(x,y,k=1){const u=upDir();part(x+rnd(-5,5),y,rnd(-.4,.4),-rnd(.7,1.
 function wisp(x,y){const u=upDir();part(x,y,rnd(-.3,.3),-rnd(.5,1)*u,rnd(25,45),rnd(3,5),'#9aa0ad',{type:2,g:-.01*u});}
 function ember(x,y){const u=upDir();part(x,y,rnd(-1.2,1.2),-rnd(1,3)*u+rnd(-.5,.5),rnd(40,90),rnd(1.2,2.2),pick(['#ffb347','#ff8a2a','#ffd27a']),{type:1,g:-.015*u,drag:.985});}
 function flamOf(b){if(b.flam===undefined)b.flam=b.kind==='ragdoll'?(b.C.res.fire<=0?0:clamp(b.C.res.fire,.35,1.6)):b.kind==='crate'?1.1:0;return b.flam;}
-function extinguish(b,restore){for(const p of b.pts){p.fire=0;p.heat=0;p.smolder=0;if(restore){p.fuel=p.fuel0||1;p.burnt=0;}}b.burn=0;}
+function extinguish(b,restore,own){if(b.capeD&&!own)b.capeD.f.fill(0);/* (own: he blew himself out; his cape he gets to a little later) */for(const p of b.pts){p.fire=0;p.heat=0;p.smolder=0;if(restore){p.fuel=p.fuel0||1;p.burnt=0;}}b.burn=0;}
 function addPatch(x,y,life){for(const f of fires)if(Math.abs(f.x-x)<18&&Math.abs(f.y-y)<12){f.life=Math.max(f.life,life);return;}if(fires.length>=40)fires.shift();fires.push({x,y,life,fire:1,r:6,rx:x,ry:y,px:x,py:y,b:null});}
 /* a burn on a surface at x,y. ang: which way the surface faces (the blotch lies flat against it); R: how big. One near an old one makes that one darker and hot again. */
 function burnAt(x,y,ang,R){for(const m of burns)if(Math.abs(m.x-x)<14&&Math.abs(m.y-y)<14){m.a=Math.min(.88,m.a+.05);m.R=Math.max(m.R,R);m.t0=frame;return;}if(burns.length>=50)burns.shift();burns.push({x,y,ang,R,a:.3,t0:frame});}
@@ -800,7 +800,7 @@ function drawGlue(g,a,q,t0,t1,w,p){const x0=lerp(a.rx,q.rx,t0),y0=lerp(a.ry,q.ry
   g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=Math.max(.8,w*.18);g.beginPath();g.moveTo(lerp(x0,x1,.25),lerp(y0,y1,.25)-w*.22);g.lineTo(lerp(x0,x1,.6),lerp(y0,y1,.6)-w*.22);g.stroke();g.restore();}   // and its shine
 function bandCol(p){const t=Math.min(1,p.bandBurn||0);if(t<=0)return '#f1e9d2';const k=t<.5?t*2:1,j=t<.5?0:(t-.5)*2;   /* clean cloth, then scorched brown, then charred black */
   const r=241+(150-241)*k+(48-150)*j,g=233+(110-233)*k+(38-110)*j,bl=210+(60-210)*k+(30-60)*j;return 'rgb('+(r|0)+','+(g|0)+','+(bl|0)+')';}
-function fireStep(){
+function fireStep(){capeStep();
   const u=upDir(),src=[];let total=0;
   for(const b of bodies){
     if(b.kind==='anchor')continue;const fl=flamOf(b),crate=b.kind==='crate',rate=crate?1/1000:1/560;let n=0,dmg=0;if(b.wet>0)b.wet--;
@@ -1063,7 +1063,7 @@ function zombify(b){if(!canRise(b)||potOn(b,'immortal'))return;   /* the immorta
     b.stun=0;b.tumble=0;b.wasAir=false;}                                                                                                                                    // whatever was holding it up lets go: it drops the little way to the floor and is on its feet within a second (a hard slam left it lying stunned for a second and a half, which spoiled the moment)
   else{b.stun=Math.max(b.stun,26);for(const p of b.pts)if(!p.pin){p.px+=rnd(-3,3);p.py+=rnd(-1,3);}}                                                                      // bitten on its feet: a convulsion as it goes over
   if(selected===b)syncModeUI();}
-function revive(b){b.hitDone=false;b.marks=null;b.markL=null;b.mkNow=null;b.deathBy=null;b.solved=false;b.lastBy=null;b.fireBy=null;b.mkSrc=null;b.holes=null;b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.brG=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.ambWait=false;b.ambN=0;b.medNo=null;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
+function revive(b){b.capeD=null;b.hitDone=false;b.marks=null;b.markL=null;b.mkNow=null;b.deathBy=null;b.solved=false;b.lastBy=null;b.fireBy=null;b.mkSrc=null;b.holes=null;b.spikeK=0;b.spikeHit=null;b.unstick=frame+1;if(b.meltK>0){b.meltK=0;meltSize(b);b.meltSaid=0;}if(b.dead&&reactOn)bubble(b,customLine(b,'ok')||"I'm ok!",110);b.downT=0;b.koSaid=false;b.dead=false;b.hp=b.maxHp;extinguish(b,true);b.shock=0;b.stun=0;b.infect=0;b.blood=100;b.bleed=0;b.pain=0;b.cold=0;b.awake=100;b.out=false;b.grudge=null;b.air=100;b.wet=0;b.sleep=0;b.rage=0;for(const q of b.pts){q.melt=0;q.acid=0;q.bruise=0;q.brG=0;q.gore=0;q.tox=0;q.honey=0;q.band=0;q.bandV=0;q.bandBurn=0;if(q.gone){q.gone=false;q.r=q.r0||q.r;}}b.rise=0;b.riseMax=0;b.zGlow=0;b.trauma=0;b.traumaPeak=0;if(b.zt){b.zt=0;repal(b);}b.deflate=0;b.charr=0;if(b.cid==='ember')repal(b);b.cprN=0;b.cprBy=null;b.headHits=0;b.snipeHits=0;if(b.pot){if(b.potGiant){scaleBody(b,1/b.potGiant);b.potGiant=0;}if(b.potTiny){scaleBody(b,1/b.potTiny);b.potTiny=0;}if(b.pot.fury>frame){b.rage=0;b.grudge=null;if(b.mode==='fight'&&b.calmMode){b.mode=b.calmMode;if(selected===b)syncModeUI();}}b.pot=null;}for(const s of b.sticks)s.skel=false;b.callT=0;b.ambCalled=false;b.ambWait=false;b.ambN=0;b.medNo=null;b.hurtBy=null;unfat(b);if(b.frozen>0)thaw(b);
   if(b.zombie&&b.cid!=='zed'){b.zombie=false;b.mode=b.prevMode&&b.prevMode!=='zombie'?b.prevMode:'stand';}else if(b.cid==='zed')b.infect=1;
   if(b.sticks.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;b.sticks.length=SOFT+1;b.pts.length=FR+1;}
   b.sinew=null;for(const p of b.pts){p.wfn=0;p.wfb=false;p.wst=null;p.wspine=0;p.wball=0;p.wsc=null;p.wsn=0;}b.pts[HEAD].cuts=null;b.pts[HEAD].cutA=0;for(const s of b.sticks){s.cut=false;s.gone=false;s.hp=undefined;s.subs=null;s.cuts=null;}refreshAttach(b);b.calm=25;repal(b);if(selected===b)syncModeUI();
@@ -1105,7 +1105,7 @@ function scaleBody(b,f){const sc=b.sc||1,nf=clamp(sc*f,.45,2.4)/sc;if(Math.abs(n
   if(b.dim)for(const k in b.dim)b.dim[k]*=f;
   b.sc=sc*f;b.ms*=f*f;b.planted=false;if(b.frozen>0)freeze(b);return true;}
 function hitK(C){return C.hitProof?0:.5+.5*C.res.impact;}   /* how much of a blow gets through: nothing at all for a character made immune to hits */
-function explode(x,y,R,force,dmg,o={}){
+function explode(x,y,R,force,dmg,o={}){if(o.fire||o.tear||dmg>=20)capeBlast(x,y,R*.8,!!o.fire,o.skip);
   for(const b of bodies){if(b===o.skip||b.kind==='anchor'||b.remove||(b.kind==='ragdoll'&&b.shield>0)||(o.skip&&o.skip.kind==='ragdoll'&&b.kind==='ragdoll'&&sameTeam(o.skip,b)))continue;if(b.kind==='ragdoll'&&infOn(b)){if(!o.quiet&&hyp(b.pts[HIP].x-x,b.pts[HIP].y-y)<R+40)infRipple(b,b.pts[NECK].x,b.pts[NECK].y);continue;}   /* Infinity: the blast stops short of it */
     if(b.kind==='ragdoll'&&uiOn(b)){let near=false;for(const p of b.pts)if(hyp(p.x-x,p.y-y)<R+p.r){near=true;break;}if(near&&!o.quiet){const d=b.pts[HIP].x>=x?1:-1;uiDodge(b,b.pts[NECK].x,b.pts[NECK].y,d,0,o.skip&&o.skip.kind==='ragdoll'?o.skip:null);uiDash(b,d);}continue;}   /* Ultra Instinct: no blast touches it (the hammer, a bomb, a mine, another dummy's slam) */
     if(dmg&&b.kind==='ragdoll'&&o.hk)mark(b,'weapon',HAND,o.hk);else if(dmg&&b.kind==='ragdoll')mark(b,o.col==='#c8ff9a'&&o.by?'thorn':o.col==='#ffb37a'&&o.by?'slam':o.col==='#bfe9ff'?'power':'blast',o.by||(o.skip&&o.skip.kind==='ragdoll'?o.skip:null));let best=0;const sc=1/Math.sqrt(Math.max(.25,b.ms));
@@ -1493,7 +1493,7 @@ function heroPass(b,o){(b.pass||(b.pass={}))[o.id]=frame+10;(o.pass||(o.pass={})
 function heroDone(b,o,thanks){b.save=null;b.saveCd=frame+70;b.poseT=frame+75;if(!reactOn)return;b.sayLater={t:26,line:pick(HERODONE),force:true};if(thanks&&o&&!o.dead&&o!==possessed)o.sayLater={t:80,line:o.C.mean?'I had it under control. …Thanks.':pick(SAVED),force:true};
   if(o&&thanks)for(const x of bodies)if(x!==o&&x!==b&&x.kind==='ragdoll'&&!x.dead&&!x.zombie&&!x.fearOf&&Math.abs(x.pts[HIP].x-b.pts[HIP].x)<420)x.cheerT=frame+200;}
 function heroLife(b,I){const P=b.pts,h=P[HIP];
-  if(b.burn>0&&b!==possessed&&!b.zombie&&!b.held){if((b.fireN=(b.fireN||0)+1)>55){b.fireN=0;extinguish(b);const m=P[HEAD];say(m.x,m.y-34,'WHOOSH!','#bfeaff',15);for(let i=0;i<12;i++)part(h.x+rnd(-12,12),h.y-rnd(-20,50),rnd(-3,3),rnd(-2,1),rnd(12,20),rnd(3,6),pick(['#e8f8ff','#ffffff','#c9ecff']),{type:2,g:0});sfx('hiss',.8);}}else b.fireN=0;   /* on fire himself: he blows himself out */
+  if(b.burn>0&&b!==possessed&&!b.zombie&&!b.held){if((b.fireN=(b.fireN||0)+1)>55){b.fireN=0;extinguish(b,false,true);const m=P[HEAD];say(m.x,m.y-34,'WHOOSH!','#bfeaff',15);for(let i=0;i<12;i++)part(h.x+rnd(-12,12),h.y-rnd(-20,50),rnd(-3,3),rnd(-2,1),rnd(12,20),rnd(3,6),pick(['#e8f8ff','#ffffff','#c9ecff']),{type:2,g:0});sfx('hiss',.8);}}else b.fireN=0;   /* on fire himself: he blows himself out */
   if(b===possessed||heroFlat(b)||b.zombie){b.save=null;return;}
   if(b.capIn===undefined)b.capIn=frame+45;if(b.capIn>0&&frame>=b.capIn){b.capIn=0;if(!b.bubble&&reactOn&&!b.save){bubble(b,pick(['Never fear! Captain Flop is here!','Did somebody call for a hero?','Captain Flop, at your service!']),120,true);b.reactCd=130;b.poseT=frame+80;}}
   if(b.mode==='fight'){b.save=null;return;}
@@ -1751,7 +1751,7 @@ function strike(b,o,q,A){
   if(A.spark)sparkHit(b,o,q,dx,dy);
   if(A.weapon&&o.kind==='ragdoll'){
     if(A.thrust&&o.kind==='ragdoll'&&!b.impale&&!o.impaledBy&&b.gun&&gunHand(b))impaleStart(b,o,q);
-    if(A.cut){o.bleed+=.012*o.C.bleedK;bleedFx(o,q.x,q.y,6,dx,dy,6);hurtPart(q,0,.35);{const px=-dy,py=dx,L=22+A.cut*40;fx.push({type:'cres',x:q.x,y:q.y,ang:Math.atan2(dy,dx),r:L*.9,life:12,max:12});fx.push({type:'slash',x1:q.x-px*L-dx*6,y1:q.y-py*L-dy*6,x2:q.x+px*L+dx*6,y2:q.y+py*L+dy*6,life:10,max:10});sparks(q.x,q.y,5,'#eaf6ff',5);}   /* (the flash of the blade going through) */if(o.C.tear!==0&&Math.random()<A.cut*(o.dead?1.6:1)){const cand=[];for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(!st.cut&&(st.q===q||st.p===q))cand.push(st);}if(q===o.pts[HEAD]&&!o.sticks[SN].cut&&Math.random()<.35)cand.push(o.sticks[SN]);   /* any limb at the part that was hit; a hit on the head may take the head */
+    if(A.cut){o.bleed+=.012*o.C.bleedK;bleedFx(o,q.x,q.y,6,dx,dy,6);hurtPart(q,0,.35);{const px=-dy,py=dx,L=22+A.cut*40;if(o.cid==='captain'&&Math.random()<.75)capeCut(q.x-px*L*1.4,q.y-py*L*1.4,q.x+px*L*1.4,q.y+py*L*1.4,o);fx.push({type:'cres',x:q.x,y:q.y,ang:Math.atan2(dy,dx),r:L*.9,life:12,max:12});fx.push({type:'slash',x1:q.x-px*L-dx*6,y1:q.y-py*L-dy*6,x2:q.x+px*L+dx*6,y2:q.y+py*L+dy*6,life:10,max:10});sparks(q.x,q.y,5,'#eaf6ff',5);}   /* (the flash of the blade going through) */if(o.C.tear!==0&&Math.random()<A.cut*(o.dead?1.6:1)){const cand=[];for(let i=UAL;i<=SHR;i++){const st=o.sticks[i];if(!st.cut&&(st.q===q||st.p===q))cand.push(st);}if(q===o.pts[HEAD]&&!o.sticks[SN].cut&&Math.random()<.35)cand.push(o.sticks[SN]);   /* any limb at the part that was hit; a hit on the head may take the head */
       if(cand.length){const st=pick(cand);if(st===o.sticks[SN])cutStick(o,st);else{const t=rnd(.3,.7),cx=lerp(st.p.x,st.q.x,t),cy=lerp(st.p.y,st.q.y,t);swipeN++;sliceLimb(o,st,cx-dx*12,cy-dy*12,cx+dx*12,cy+dy*12,dx,dy,1.2);if(!st.cut)cutStick(o,st);}}}   /* cut through where the blade went: a stump, and the rest flies off */}   // a blade opens a wound and now and then takes a limb
     if(A.daze)o.stun=Math.max(o.stun,A.daze/o.C.poise);}
   sparks(q.x,q.y,8,'#fff3b0',5);if(pow>1.2||Math.random()<.4)say(q.x,q.y-18,A.label||pick(['POW!','BAM!','WHAM!','BONK!','THWACK!']),'#ffe066',14+pow*4);
@@ -3772,7 +3772,7 @@ function bodyFigure(b){const lost=figLost(b),notes=[];let have=0;
   return '<div class="vfig"><span id="vfigc"></span><div class="vl"><b'+(have===PARTS.length?' class="ok">All '+have+' parts there':'>'+have+' of '+PARTS.length+' parts there')+'</b>'+notes.join('')+'</div></div>';}
 function bodyFigDraw(b){const host=$('vfigc');if(!host)return;if(!figCv){figCv=document.createElement('canvas');figCv.width=FIGW;figCv.height=FIGH;}host.appendChild(figCv);
   const g=figCv.getContext('2d'),f=figStub(b),P=f.pts,S=f.sticks,D=f.dim,lost=figLost(b);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FIGW,FIGH);
-  f.C=b.C;f.pal=b.pal;f.zombie=b.zombie;f.zt=b.zt;f.rot=b.rot;f.dead=b.dead;f.fat=b.fat||0;{const want=b.fat||0;f.fatN=f.fatN||0;while(f.fatN<want){fatStep(f,1);f.fatN++;}while(f.fatN>want){fatStep(f,-1);f.fatN--;}}f.hurt=b.hurt;   /* the picture gets the same wider body, limbs and hips as the dummy (it only had the belly drawn on a thin body: the user found that) */
+  f.C=b.C;f.capeD=b.capeD;f.pal=b.pal;f.zombie=b.zombie;f.zt=b.zt;f.rot=b.rot;f.dead=b.dead;f.fat=b.fat||0;{const want=b.fat||0;f.fatN=f.fatN||0;while(f.fatN<want){fatStep(f,1);f.fatN++;}while(f.fatN>want){fatStep(f,-1);f.fatN--;}}f.hurt=b.hurt;   /* the picture gets the same wider body, limbs and hips as the dummy (it only had the belly drawn on a thin body: the user found that) */
   f.charr=b.charr;f.pot=b.pot?Object.assign({},b.pot,{invis:0}):null;   /* (an invisible dummy is still shown) */
   for(let i=0;i<=SHR;i++){S[i].cut=lost[i];S[i].subs=null;S[i].skel=b.sticks[i].skel;S[i].cuts=b.sticks[i].cuts||null;}
   for(let i=0;i<P.length;i++){const q=b.pts[i],p=P[i];p.burnt=q.burnt;p.bruise=q.bruise;p.brA=q.brA;p.brG=q.brG;p.brY=q.brY;p.gore=q.gore;p.band=q.band;p.bandBurn=q.bandBurn;p.tox=q.tox;p.honey=q.honey;p.glue=q.glue;p.gone=true;}
@@ -5162,7 +5162,7 @@ function chainCut(o,x,y,R){const best=new Map(),hd=o.pts[HEAD],dHead=hyp(x-hd.x,
   if(onHead&&frame>=(hd.chCd||0)){hd.chT=hd.chF===frame-1?(hd.chT||0)+1:1;hd.chF=frame;
     if(hd.chT>=CHDWELL){hd.chT=0;hd.chCd=frame+CHGAP;const dx=x-hd.x,dy=y-hd.y,d=hyp(dx,dy)||1,ux=d>1?dx/d:1,uy=d>1?dy/d:0,D=clamp(d-R*.45,hd.r*.2,hd.r*.82),tx=-uy,ty=ux,cx=hd.x+ux*D,cy=hd.y+uy*D;swipeN++;
       const r=headSlice(o,cx-tx*hd.r*2,cy-ty*hd.r*2,cx+tx*hd.r*2,cy+ty*hd.r*2,tx,ty,1,!hd.att);if(r===2&&!o.sticks[SN].gone&&distSeg(x,y,o.sticks[SN].p.x,o.sticks[SN].p.y,o.sticks[SN].q.x,o.sticks[SN].q.y)<R*.55+o.sticks[SN].w*.5)destroyPart(o,SN);}}}   /* a slice off the side of the head the saw is on; from underneath, where nothing can be sliced off, the neck */
-function chainsawAt(x,y){const R=20;let hit=false;
+function chainsawAt(x,y){const R=20;let hit=false;capeHole(x,y,14);
   for(const o of bodies){if(o.remove||o.kind==='anchor'||o.kind==='saw'||o.maxx<x-R-24||o.minx>x+R+24||o.maxy<y-R-24||o.miny>y+R+24)continue;
     if(o.kind==='ragdoll'){if(o.shield>0)continue;let on=false;for(const st of chainPieces(o))if(distSeg(x,y,st.p.x,st.p.y,st.q.x,st.q.y)<R+st.w){on=true;break;}if(!on&&!o.pts[HEAD].gone&&hyp(x-o.pts[HEAD].x,y-o.pts[HEAD].y)<R+o.pts[HEAD].r)on=true;if(!on)continue;
       if(infOn(o)){infRipple(o,x,y);continue;}if(uiOn(o)){const d=o.pts[HIP].x>=x?1:-1;uiDodge(o,o.pts[NECK].x,o.pts[NECK].y,d,0,null);uiDash(o,d);continue;}
@@ -5414,6 +5414,7 @@ function bladePick(x,y){let best=null,bz=-1;
   return best;}
 function slash(x1,y1,x2,y2,dx,dy,tg){
   const sl=hyp(x2-x1,y2-y1)||1,pw=clamp(sl,0,34)*.09,now=performance.now();if(dx===undefined){dx=(x2-x1)/sl;dy=(y2-y1)/sl;}
+  if(!tg)capeCut(x1,y1,x2,y2);
   /* pieces already on the ground or in the air can be cut again (one cut per swipe, or again once the piece has had a moment) */
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];if(e.type!=='shard'||(e.sw===swipeN&&now-e.born<260))continue;
     if(distSeg(e.x,e.y,x1,y1,x2,y2)>e.ext+2)continue;const out=cutPiece(e,x1,y1,x2,y2,dx,dy,pw);
@@ -5650,9 +5651,9 @@ const TOOLS={
     step(){liquidCarry();if(!grab)return;if(grab.b.remove||grab.pin){grab.b.held=false;grab=null;return;}if(grab.b.held&&!grab.att&&!onBody(grab))grab.b.held=false;/* the part came off in the hand: the dummy is let go */if(capeHeld(grab.b)){capePull();return;}const p=grab,vx=clamp((mouse.x-p.x)*.45,-48,48),vy=clamp((mouse.y-p.y)*.45,-48,48);p.px=p.x-vx;p.py=p.y-vy;}},
   brute:{name:'Brute Force',short:'Brute',icon:'💪',desc:'Grab a body part and pull: it is ripped right out of the body, bone, nerves and all, and comes away in your hand. A hand takes the forearm with it, an elbow the whole arm, a foot the shin, a knee the whole leg (the bone comes out with its ball joint); the head comes off with the spine hanging from it, and the chest or hips tear the body in two. Stumps and torn-off pieces can be pulled apart again. Let go to drop what you pulled out.',
     p:null,sx:0,sy:0,done:false,
-    down(){const p=findPoint(mouse.x,mouse.y,34,b=>b.kind==='ragdoll');this.p=null;if(!p){select(null);return;}grab=p;this.p=p;this.sx=p.x;this.sy=p.y;this.done=false;select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'grabbed',null,true);witness(p.x,p.y,'seeGrab',null,p.b,p.b.C.name,'look');}},
-    up(){this.p=null;if(grab){grab.b.held=false;grab.b.tumbleDmg=0;if(onBody(grab))tossed(grab.b);grab=null;}},
-    step(){if(!grab||grab!==this.p)return;if(grab.b.remove||grab.pin||grab.gone){grab.b.held=false;grab=null;this.p=null;return;}const p=grab,vx=clamp((mouse.x-p.x)*.45,-48,48),vy=clamp((mouse.y-p.y)*.45,-48,48);p.px=p.x-vx;p.py=p.y-vy;
+    down(){this.cp=null;const CA=capeAt(mouse.x,mouse.y);if(CA){this.cp=CA;this.sx=mouse.x;this.sy=mouse.y;this.p=null;select(CA.b);return;}   /* his cape: a pull rips it */const p=findPoint(mouse.x,mouse.y,34,b=>b.kind==='ragdoll');this.p=null;if(!p){select(null);return;}grab=p;this.p=p;this.sx=p.x;this.sy=p.y;this.done=false;select(p.b);if(onBody(p)){p.b.held=true;react(p.b,'grabbed',null,true);witness(p.x,p.y,'seeGrab',null,p.b,p.b.C.name,'look');}},
+    up(){this.p=null;this.cp=null;if(grab){grab.b.held=false;grab.b.tumbleDmg=0;if(onBody(grab))tossed(grab.b);grab=null;}},
+    step(){if(this.cp){const dx=mouse.x-this.sx,dy=mouse.y-this.sy,d=hyp(dx,dy);if(d>BRUTEPULL&&!this.cp.b.remove&&!warded(this.cp.b)){capeRip(this.cp.b,Math.max(1,this.cp.r-2),dx/d*6,dy/d*6);this.cp=null;}return;}if(!grab||grab!==this.p)return;if(grab.b.remove||grab.pin||grab.gone){grab.b.held=false;grab=null;this.p=null;return;}const p=grab,vx=clamp((mouse.x-p.x)*.45,-48,48),vy=clamp((mouse.y-p.y)*.45,-48,48);p.px=p.x-vx;p.py=p.y-vy;
       if(!this.done&&hyp(mouse.x-this.sx,mouse.y-this.sy)>BRUTEPULL){this.done=true;if(bruteRip(p,mouse.x-this.sx,mouse.y-this.sy)&&!onBody(p))p.b.held=false;}}},   /* what is in the hand now is only the piece: the dummy itself is let go */
   pin:{name:'Pin',icon:'📌',desc:'Click a body part to pin it in mid-air. Click again to release.',
     down(){const p=findPoint(mouse.x,mouse.y,32);if(p){p.pin=!p.pin;p.px=p.x;p.py=p.y;sfx('click');}}},
@@ -5820,6 +5821,7 @@ const POWERS={
   quake:{name:'Quake',icon:'📳',desc:'Click to shake the ground for a few seconds. Everything touching it gets thrown about.',down(){quake=Math.max(quake,170);sfx('boom',.8);witness((XL+XR)/2,FLOOR-80,'seeQuake',null,null,'','duck',5000);}},
   skylaser:{name:'Sky Laser',short:'Laser',icon:'🛰️',desc:'Hold to fire an orbital beam straight down. It burns, slices limbs and sets things alight.',end:null,
     step(){if(!mouse.down){this.end=null;return;}const x=mouse.x,end=groundBelow(x,CEIL+10,true);if(this.end===null)witness(x,end-60,'seeLaser',null,null,'','run',340);this.end=end;
+      for(const b of capes()){const B=b.cl.box;if(x>B[0]&&x<B[2]&&end>B[1])for(let i=0;i<CPN;i++)if(!b.capeD||b.capeD.g[i]){const q=capeMid(b.cl.H,i);if(Math.abs(q[0]-x)<7&&q[1]<end)capeLight(b,i);}}
       for(const b of bodies){if(b.kind==='anchor'||b.maxx<x-10||b.minx>x+10)continue;let hit=false;
         for(const p of b.pts)if(Math.abs(p.x-x)<p.r+7&&p.y<end+4){hit=true;if(p.fire<=0)p.heat+=.22;}
         if(b.kind==='ragdoll'&&b.C.tear!==0)for(let i=UAL;i<=SHR;i++){const st=b.sticks[i];if(!st.cut&&(st.p.x-x)*(st.q.x-x)<0&&Math.random()<.035)cutStick(b,st);}
@@ -6140,18 +6142,77 @@ const CAPEU=[-1,-.5,0,.5,1];
    his neck}. "grab" is his neck, so letting go, throwing, erasing and the cursor work as for any grab; the hand itself is on the cloth: while that is slack he
    does as he likes, and once it is tight he hangs and swings from it. */
 let capeG=null;
+/* ---- the cape burns and tears (the user asked: fire, the blade, swords, knives, saws and the other tools) ----
+   b.capeD, made the first time something happens to it: the sheet in CPR rows of CPC patches. g: still there, f: how far it has burnt (0: not alight), c: how
+   scorched. A patch that is gone is a hole with ragged edges (capeQuad moves the corners a little, always the same way), and whatever no longer hangs together
+   with the top row comes off and flutters down (capeBits). Healing or regrowing him gives him a whole one again. K.H: where the sheet was last drawn. */
+const CPR=18,CPC=8,CPN=CPR*CPC;
+let capeBits=[],capeLst=[],capeLstF=-1;
+const TORNCAPE=['My cape!','Not the cape!','My mother sewed that!','That was my favourite cape!','Do you know what these cost?'],BURNCAPE=['My cape is on fire!','Hot! Hot cape!','Not the cape!'];
+function capes(){if(capeLstF!==frame||!capeLst.length&&bodies.length){capeLstF=frame;capeLst=bodies.filter(b=>b.C===CHARS.captain&&b.kind==='ragdoll');}return capeLst.filter(b=>b.cl&&b.cl.H&&!b.remove&&!warded(b));}
+function capeDmg(b){return b.capeD||(b.capeD={g:new Uint8Array(CPN).fill(1),f:new Float32Array(CPN),c:new Float32Array(CPN),t:0,dirty:false});}
+function capePt(H,r,c,id){const h=H[r],i=Math.min(3,c>>1),t=c/2-i,p=h[i],q=h[i+1];let x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t;
+  if(id!==undefined&&r>0&&r<CPR&&c>0&&c<CPC){const a=Math.sin(r*12.99+c*78.23+id*3.7)*43758.5,e=Math.sin(r*39.35+c*11.14+id*1.9)*24634.6,u=(a-Math.floor(a)-.5)*.32,v=(e-Math.floor(e)-.5)*.7,d=H[r+1][i];x+=(q.x-p.x)*u+(d.x-p.x)*v;y+=(q.y-p.y)*u+(d.y-p.y)*v;}return[x,y];}
+function capeQuad(H,i,id){const r=i/CPC|0,c=i%CPC;return[...capePt(H,r,c,id),...capePt(H,r,c+1,id),...capePt(H,r+1,c+1,id),...capePt(H,r+1,c,id)];}
+function quadPath(g,q){g.moveTo(q[0],q[1]);if((q[4]-q[0])*(q[7]-q[3])-(q[5]-q[1])*(q[6]-q[2])>0){g.lineTo(q[2],q[3]);g.lineTo(q[4],q[5]);g.lineTo(q[6],q[7]);}else{g.lineTo(q[6],q[7]);g.lineTo(q[4],q[5]);g.lineTo(q[2],q[3]);}g.closePath();}
+function capeMid(H,i){const r=i/CPC|0,c=i%CPC,a=capePt(H,r,c),q=capePt(H,r+1,c+1);return[(a[0]+q[0])/2,(a[1]+q[1])/2];}
+function capeCell(b,x,y,tol){const K=b.cl,H=K&&K.H;if(!H||!K.box)return -1;const B=K.box,m=tol||0;if(x<B[0]-m||x>B[2]+m||y<B[1]-m||y>B[3]+m)return -1;const D=b.capeD;let best=-1,bd=tol||0;
+  for(let i=CPN-1;i>=0;i--){if(D&&!D.g[i])continue;const Q=capeQuad(H,i);let c=false;for(let a=0,o=3;a<4;o=a++){const ux=Q[a*2],uy=Q[a*2+1],vx=Q[o*2],vy=Q[o*2+1];if((uy>y)!==(vy>y)&&x<(vx-ux)*(y-uy)/(vy-uy)+ux)c=!c;}if(c)return i;
+    if(tol&&i>=CPC*2){const q=capeMid(H,i),d=hyp(q[0]-x,q[1]-y);if(d<bd){bd=d;best=i;}}}return best;}
+function capeCry(b,L){if(b.dead||b.out||b.sleep>0||b.zombie||b.frozen>0||frame-(b.capeSaid||-999)<420)return;b.capeSaid=frame;bubble(b,pick(L),100,true);}
+/* patches L torn out of it; vx, vy: how whatever comes off is thrown */
+function capeTear(b,L,vx,vy,quiet){if(!L.length)return false;const D=capeDmg(b),H=b.cl.H;let n=0;for(const i of L)if(D.g[i]){D.g[i]=0;D.f[i]=0;n++;if(n<9){const q=capeMid(H,i);part(q[0],q[1],(vx||0)*.4+rnd(-1.4,1.4),(vy||0)*.4+rnd(-1.6,.6),rnd(26,48),rnd(1.1,2.1),pick(['#c93a2e','#a92c24','#d94c3d']),{g:.05,drag:.94});}}
+  if(!n)return false;capeLoose(b,vx||0,vy||0);if(!quiet){sfx('snip',.5);capeCry(b,TORNCAPE);}return true;}
+function capeLoose(b,vx,vy){const D=b.capeD,H=b.cl.H,seen=new Uint8Array(CPN);D.dirty=false;const flood=s=>{const Q=[s],out=[];seen[s]=1;while(Q.length){const i=Q.pop(),r=i/CPC|0,c=i%CPC;out.push(i);for(const j of [r>0?i-CPC:-1,r<CPR-1?i+CPC:-1,c>0?i-1:-1,c<CPC-1?i+1:-1])if(j>=0&&D.g[j]&&!seen[j]){seen[j]=1;Q.push(j);}}return out;};
+  for(let c=0;c<CPC;c++)if(D.g[c]&&!seen[c])flood(c);
+  for(let i=0;i<CPN;i++){if(!D.g[i]||seen[i])continue;const L=flood(i);let x=0,y=0,hot=0;const qs=L.map(j=>{const m=capeMid(H,j);x+=m[0];y+=m[1];if(D.f[j]>0)hot++;return[capeQuad(H,j,b.id),(j/CPC|0)===CPR-1,D.c[j]];});x/=L.length;y/=L.length;for(const j of L){D.g[j]=0;D.f[j]=0;}
+    if(L.length<3){part(x,y,vx*.4+rnd(-1,1),vy*.4,40,2.4,'#c93a2e',{g:.06,drag:.94});continue;}
+    const nd=b.cl.nd,e=nd[nd.length-1];capeBits.push({x,y,vx:clamp((e.x-e.px)*.6+vx,-16,16),vy:clamp((e.y-e.py)*.6+vy,-14,14),a:0,va:rnd(-.03,.03),t:0,s:rnd(0,6.3),n:L.length,r:Math.sqrt(L.length)*2.6*b.sc,q:qs.map(z=>[z[0].map((v,n)=>v-(n&1?y:x)),z[1],z[2]]),hot:hot>0});if(capeBits.length>40)capeBits.shift();}}
+function capeCut(x1,y1,x2,y2,only){for(const b of capes()){if(only&&b!==only)continue;const B=b.cl.box;if(Math.max(x1,x2)<B[0]||Math.min(x1,x2)>B[2]||Math.max(y1,y2)<B[1]||Math.min(y1,y2)>B[3])continue;const H=b.cl.H,D=b.capeD,L=[];
+    for(let i=0;i<CPN;i++){if(D&&!D.g[i])continue;const q=capeQuad(H,i);if(segInt(x1,y1,x2,y2,q[0],q[1],q[4],q[5])||segInt(x1,y1,x2,y2,q[2],q[3],q[6],q[7]))L.push(i);}
+    const d=hyp(x2-x1,y2-y1)||1;capeTear(b,L,(x2-x1)/d*1.5,(y2-y1)/d*1.5);}}
+function capeHole(x,y,R,quiet){for(const b of capes()){const B=b.cl.box;if(x<B[0]-R||x>B[2]+R||y<B[1]-R||y>B[3]+R)continue;const D=b.capeD,L=[];for(let i=0;i<CPN;i++){if(D&&!D.g[i])continue;const q=capeMid(b.cl.H,i);if(hyp(q[0]-x,q[1]-y)<R)L.push(i);}capeTear(b,L,0,0,quiet);}}
+function capeShot(bl,x,y){for(const b of capes()){if(b===bl.by)continue;const i=capeCell(b,x,y);if(i<0)continue;bl.cp=true;capeTear(b,[i],bl.vx/bl.sp*2,bl.vy/bl.sp*2);const D=b.capeD;for(const j of [i-CPC,i+CPC,i%CPC?i-1:-1,i%CPC<CPC-1?i+1:-1])if(j>=0&&j<CPN)D.c[j]=Math.max(D.c[j],.3);}}
+function capeBlast(x,y,R,fire,skip){for(const b of capes()){if(b===skip)continue;const B=b.cl.box;if(x<B[0]-R||x>B[2]+R||y<B[1]-R||y>B[3]+R)continue;const H=b.cl.H,D0=b.capeD,L=[],A=[],z=rnd(0,6.3);let sx=0,sy=0;
+    for(let i=0;i<CPN;i++){if(D0&&!D0.g[i])continue;const q=capeMid(H,i),d=hyp(q[0]-x,q[1]-y);if(d>R)continue;const f=1-d/R,r=i/CPC|0,c=i%CPC,w=.5+.5*Math.sin(r*.8+z)*Math.cos(c*1.1+z*2);if(f*1.25>.35+w*.75){L.push(i);sx+=q[0]-x;sy+=q[1]-y;}else if(f>.15)A.push([i,f]);}
+    if(!L.length&&!A.length)continue;const D=capeDmg(b),m=hyp(sx,sy)||1;for(const [i,f] of A){D.c[i]=Math.max(D.c[i],f*.8);if(fire&&Math.random()<f*.5)capeLight(b,i);}capeTear(b,L,sx/m*6,sy/m*6-2);}}
+function capeLight(b,i){const D=capeDmg(b);if(D.g[i]&&!D.f[i]&&!(b.wet>0)&&!(b.frozen>0)){D.f[i]=.01;capeCry(b,BURNCAPE);}}
+function capeRip(b,r,vx,vy){const L=[];let k=r;for(let c=0;c<CPC;c++){k=clamp(k+((Math.random()*3)|0)-1,Math.max(1,r-2),Math.min(CPR-1,r+2));for(let q=Math.min(k,c?L.last:k);q<=Math.max(k,c?L.last:k);q++)L.push(q*CPC+c);L.last=k;}
+  const m=b.cl.H[clamp(r,0,CPR)][2];if(capeTear(b,L,vx,vy)){say(m.x,m.y-20,'RIP!','#ff8f93',18);sfx('snip',1);mayhem+=5;}}
+/* once a frame: the pieces in the air, saws against it, and the fire eating its way through it, quickest upwards */
+function capeStep(){
+  for(const t of capeBits){t.t++;t.vy+=gravity*.16;t.vx+=Math.sin(t.t*.08+t.s)*.09;t.vx*=.95;t.vy*=.93;t.va=t.va*.97+Math.sin(t.t*.06+t.s)*.0016;t.x+=t.vx;t.y+=t.vy;t.a+=t.va;const u=upDir(),gy=u<0?CEIL:groundBelow(t.x,t.y-6);if(u>=0&&t.y>gy-4){t.y=gy-4;t.vx*=.6;t.vy=0;t.va*=.6;t.sq=Math.max(.35,(t.sq||1)-.05);}t.x=clamp(t.x,XL+6,XR-6);t.y=clamp(t.y,CEIL+6,FLOOR-3);
+    if(t.hot){t.bt=(t.bt||0)+1;for(const q of t.q)q[2]=Math.min(1,q[2]+.009);if(Math.random()<.5)addFlame(t.x+rnd(-1,1)*t.r,t.y+rnd(-.6,.6)*t.r,t.vx*.4,rise(),rnd(8,13));if(t.bt>130){t.life=1;for(let i=0;i<6;i++)soot(t.x+rnd(-1,1)*t.r,t.y,.6);}}}
+  if(capeBits.length)capeBits=capeBits.filter(t=>t.life!==1&&t.t<1500);
+  for(const b of capes()){const K=b.cl,H=K.H,B=K.box;let D=b.capeD;
+    for(const o of bodies)if(o.kind==='saw'&&!o.remove){const p=o.pts[0];if(p.x>B[0]-p.r&&p.x<B[2]+p.r&&p.y>B[1]-p.r&&p.y<B[3]+p.r)capeHole(p.x,p.y,p.r);}
+    if(frame%3===0&&!(b.wet>0)&&!(b.frozen>0)){if(!D||!D.t)for(const f of flames)if(f.x>B[0]&&f.x<B[2]&&f.y>B[1]&&f.y<B[3]&&f.size>7&&Math.random()<.05){const i=capeCell(b,f.x,f.y);if(i>=0)capeLight(b,i);}
+      const i=(Math.random()*CPN)|0;if(!D||D.g[i]){const q=capeMid(H,i);if(fluidCount(q[0],q[1],6,LAVA)>0)capeLight(b,i);else if(fluidCount(q[0],q[1],6,ACID)>0){capeDmg(b).c[i]=.5;capeTear(b,[i],0,0,true);}}}
+    D=b.capeD;if(!D)continue;if(b.wet>0||b.frozen>0){D.f.fill(0);D.t=0;continue;}let n=0,fl=0,top=false;const up=upDir();
+    for(let i=0;i<CPN;i++){if(!(D.f[i]>0))continue;if(!D.g[i]){D.f[i]=0;continue;}n++;const r=i/CPC|0,c=i%CPC;D.f[i]+=1/62;D.c[i]=Math.min(1,D.c[i]+.016);if(r<3)top=true;const q=capeMid(H,i);
+      if(fl<4&&Math.random()<.1){fl++;addFlame(q[0],q[1],rnd(-.3,.3),rise(),rnd(7,11));if(Math.random()<.12)ember(q[0],q[1]);if(Math.random()<.08)soot(q[0],q[1]-8,.7);}
+      if(D.f[i]>.2)for(const j of [r>0?i-CPC:-1,r<CPR-1?i+CPC:-1,c>0?i-1:-1,c<CPC-1?i+1:-1]){if(j<0||!D.g[j])continue;const w=capeMid(H,j),h=(q[1]-w[1])*up;D.c[j]=Math.max(D.c[j],D.f[i]*.45);if(!D.f[j]&&Math.random()<(h>2?.06:h<-2?.008:.03))D.f[j]=.01;}
+      if(D.f[i]>=1){D.g[i]=0;D.f[i]=0;D.dirty=true;}}
+    if(D.dirty&&frame%5===0)capeLoose(b,0,0);
+    if(n){D.t++;const p=b.pts[NECK];if(top&&!(b.burn>0))p.heat+=.03;   /* it reaches his shoulders: he is alight too */
+      if(D.t>210&&!b.dead&&!b.out&&!b.zombie&&!b.held&&!(b.sleep>0)&&b!==possessed&&b.mode!=='limp'&&!(b.burn>0)){D.f.fill(0);D.t=0;say(b.pts[HEAD].x,b.pts[HEAD].y-34,'WHOOSH!','#bfeaff',15);sfx('hiss',.8);for(let i=0;i<10;i++)part(p.x+rnd(-14,14),p.y+rnd(0,60),rnd(-2,2),rnd(-2,0),rnd(12,20),rnd(3,6),pick(['#e8f8ff','#ffffff','#c9ecff']),{type:2,g:0});}}   /* he blows out what is left */
+    else D.t=0;}}
+function drawCapeBits(g){for(const t of capeBits){g.save();if(t.t>1430)g.globalAlpha=(1500-t.t)/70;g.translate(t.x,t.y);g.scale(1,t.sq||1);g.rotate(t.a);g.fillStyle='#c93a2e';g.beginPath();for(const q of t.q)quadPath(g,q[0]);g.fill();
+    g.fillStyle='#f0b93a';g.beginPath();for(const q of t.q)if(q[1])quadPath(g,q[0]);g.fill();g.fillStyle='rgba(28,18,15,.7)';g.beginPath();for(const q of t.q)if(q[2]>.4)quadPath(g,q[0]);g.fill();g.restore();}}
 const NOCAPE=['Hey! Not the cape!','Mind the cape, please!','Careful! That is my good cape.','Unhand my cape, citizen!','I only have six of these!'];
 function capeHeld(b){return!!capeG&&capeG.b===b&&grab===capeG.p&&cur===TOOLS.grab;}
 function capeAt(x,y){for(let n=bodies.length-1;n>=0;n--){const b=bodies[n];if(b.kind!=='ragdoll'||b.remove)continue;
     for(const s of b.sticks){const p=s.p,q=s.q;if(s.cut||p.gone||q.gone||!s.w)continue;const dx=q.x-p.x,dy=q.y-p.y,t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);if(hyp(x-p.x-dx*t,y-p.y-dy*t)<s.w*.5+1)return null;}
     const h=b.pts[HEAD];if(!h.gone&&hyp(x-h.x,y-h.y)<h.r+2)return null;   /* somebody's body is in front there */
-    const Z=b.C===CHARS.captain&&b.cl&&b.cl.sh;if(!Z)continue;
-    for(let j=1;j<Z.length;j++)for(let i=0;i<4;i++){const Q=[Z[j-1][i],Z[j-1][i+1],Z[j][i+1],Z[j][i]];let c=false;for(let a=0,o=3;a<4;o=a++){const u=Q[a],v=Q[o];if((u.y>y)!==(v.y>y)&&x<(v.x-u.x)*(y-u.y)/(v.y-u.y)+u.x)c=!c;}if(c)return{b,j};}
-    for(let j=2;j<Z.length;j++)for(let i=0;i<5;i+=j===Z.length-1?1:4)if(hyp(x-Z[j][i].x,y-Z[j][i].y)<10*b.sc)return{b,j};}   /* just past the edge still counts: little of it shows when he stands, and a finger is wide */
+    if(b.C!==CHARS.captain)continue;const i=capeCell(b,x,y,11*b.sc);if(i>=0)return{b,i,r:i/CPC|0,j:clamp(Math.round(((i/CPC|0)+.5)/CPR*b.cl.k),1,b.cl.k)};}   /* just past the edge still counts: little of it shows when he stands, and a finger is wide */
   return null;}
 function capeGrab(){const H=capeAt(mouse.x,mouse.y);if(!H)return false;const b=H.b,nd=b.cl.nd,J=clamp(H.j,3,nd.length-1),l=hyp(nd[1].x-nd[0].x,nd[1].y-nd[0].y)||8;
-  grab=b.pts[NECK];capeG={b,p:grab,J,R:J*Math.min(l,9*b.sc),tight:false};select(b);if(!b.dead&&!(b.sleep>0)&&!b.ko)bubble(b,pick(NOCAPE),100,true);sfx('whoosh',.4);return true;}
-function capePull(){const G=capeG,p=G.p,b=G.b,dx=p.x-mouse.x,dy=p.y-mouse.y,d=hyp(dx,dy)||1;
+  grab=b.pts[NECK];capeG={b,i:H.i,r:H.r,st:0,p:grab,J,R:J*Math.min(l,9*b.sc),tight:false};select(b);if(!b.dead&&!(b.sleep>0)&&!b.ko)bubble(b,pick(NOCAPE),100,true);sfx('whoosh',.4);return true;}
+function capeDrop(){const G=capeG;G.b.held=false;if(G.tight)G.b.tumbleDmg=0;grab=null;capeG=null;}
+function capePull(){const G=capeG,D=G.b.capeD;if(D&&!D.g[G.i]){let n=-1;for(const j of [G.i-1,G.i+1,G.i-CPC,G.i+CPC,G.i-2,G.i+2])if(j>=0&&j<CPN&&D.g[j]){n=j;break;}if(n<0){capeDrop();return;}G.i=n;G.r=n/CPC|0;}   /* the cloth in the hand has burnt or been cut away: he falls */
+  {const d=hyp(G.p.x-mouse.x,G.p.y-mouse.y)-G.R;let thin=9,at=G.r;if(D)for(let r=0;r<=G.r;r++){let n=0;for(let c=0;c<CPC;c++)n+=D.g[r*CPC+c];if(n<thin){thin=n;at=r;}}
+    G.st=G.tight&&(d>200||thin<=2)?G.st+(d>200?6:1):Math.max(0,G.st-1);if(G.st>36){const m=hyp(mouse.x-G.p.x,mouse.y-G.p.y)||1,b=G.b;capeRip(b,thin<=2?at:Math.max(3,G.r-3),(mouse.x-G.p.x)/m*7,(mouse.y-G.p.y)/m*7);if(capeG===G)capeDrop();return;}}   /* yanked away much too hard, or hanging by a thread: it rips */
+  const p=G.p,b=G.b,dx=p.x-mouse.x,dy=p.y-mouse.y,d=hyp(dx,dy)||1;
   if(d>G.R){if(!G.tight){G.tight=true;b.held=true;react(b,'lifted',null,true);}const nx=dx/d,ny=dy/d;if(b.tumble)b.tumble=0;for(const q of b.pts){if(q===p||q.pin||q.gone||!q.att)continue;q.px+=(q.x-q.px)*.035;q.py+=(q.y-q.py)*.035;}let vx=(p.x-p.px)*.93,vy=(p.y-p.py)*.93;/* swings a few times and settles */const o=vx*nx+vy*ny;if(o>0){vx-=nx*o;vy-=ny*o;}const k=Math.min(48,(d-G.R)*.6);p.px=p.x-clamp(vx-nx*k,-48,48);p.py=p.y-clamp(vy-ny*k,-48,48);}
   else if(G.tight&&d<G.R*.8){G.tight=false;b.held=false;b.tumbleDmg=0;}}   /* set down again, still by the cape: he is on his own feet */
 function capeSheet(g,b,K,w,len,k){const CH=capeHeld(b),nd=K.nd,n=CAPEU.length,P=b.pts,T=[];let lx=0,ly=0;
@@ -6168,15 +6229,18 @@ function capeSheet(g,b,K,w,len,k){const CH=capeHeld(b),nd=K.nd,n=CAPEU.length,P=
       const r=Math.sin((frame-go+st)*.21-j*.75+u*1.9+b.id)*am*t;q.vx=(q.vx+(m[0]+m[2]*r-q.x)*kk)*dm;q.vy=(q.vy+(m[1]+m[3]*r-q.y)*kk)*dm;q.x+=q.vx;q.y+=q.vy;
       const dx=q.x-m[0],dy=q.y-m[1],d=hyp(dx,dy),mx=w*.3*t+1;if(d>mx){q.x=m[0]+dx/d*mx;q.y=m[1]+dy/d*mx;}   /* (never torn away from the sheet) */
       if(q.y>FLOOR-1){q.y=FLOOR-1;q.vy=0;}}}}
-  const m2=k*2,H=[],col=CAPEU.map((u,i)=>Z.map(r=>r[i]));for(let j=0;j<=m2;j++)H.push(col.map(c=>clothCurve(c,j/2)));   /* the same sheet, twice as fine and smooth */
+  const m2=CPR,H=[],col=CAPEU.map((u,i)=>Z.map(r=>r[i]));for(let j=0;j<=m2;j++)H.push(col.map(c=>clothCurve(c,j/m2*k)));K.H=H;K.k=k;const D=b.capeD;
+  {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of H)for(const q of r){if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;}K.box=[x0,y0,x1,y1];}   /* the same sheet, twice as fine and smooth */
   const at=(j,v)=>{const x=(v+1)*2,i=Math.min(n-2,Math.floor(x)),f=x-i,p=H[j][i],q=H[j][i+1];return[lerp(p.x,q.x,f),lerp(p.y,q.y,f)];};
   const run=(A,go)=>{if(go)g.lineTo(A[0][0],A[0][1]);else g.moveTo(A[0][0],A[0][1]);for(let i=1;i<A.length-1;i++)g.quadraticCurveTo(A[i][0],A[i][1],(A[i][0]+A[i+1][0])/2,(A[i][1]+A[i+1][1])/2);const e=A[A.length-1];g.lineTo(e[0],e[1]);};
   const side=v=>{const A=[];for(let j=0;j<=m2;j++)A.push(at(j,v(j/m2)));return A;},hem=[];for(let i=0;i<n;i++)hem.push([Z[k][i].x,Z[k][i].y]);
-  const body=()=>{g.beginPath();for(let j=0;j<m2;j++)for(let i=0;i<n-1;i++){const p=H[j][i],q=H[j][i+1],r=H[j+1][i+1],o=H[j+1][i];g.moveTo(p.x,p.y);if((r.x-p.x)*(o.y-q.y)-(r.y-p.y)*(o.x-q.x)>0){g.lineTo(q.x,q.y);g.lineTo(r.x,r.y);g.lineTo(o.x,o.y);}else{g.lineTo(o.x,o.y);g.lineTo(r.x,r.y);g.lineTo(q.x,q.y);}g.closePath();}};   /* every patch wound the same way round: where the cloth lies over itself there is no hole */
+  const body=()=>{g.beginPath();if(D){for(let i=0;i<CPN;i++)if(D.g[i])quadPath(g,capeQuad(H,i,b.id));return;}for(let j=0;j<m2;j++)for(let i=0;i<n-1;i++){const p=H[j][i],q=H[j][i+1],r=H[j+1][i+1],o=H[j+1][i];g.moveTo(p.x,p.y);if((r.x-p.x)*(o.y-q.y)-(r.y-p.y)*(o.x-q.x)>0){g.lineTo(q.x,q.y);g.lineTo(r.x,r.y);g.lineTo(o.x,o.y);}else{g.lineTo(o.x,o.y);g.lineTo(r.x,r.y);g.lineTo(q.x,q.y);}g.closePath();}};   /* every patch wound the same way round: where the cloth lies over itself there is no hole */
   g.save();body();g.fillStyle='#c93a2e';g.fill();g.clip();
   g.fillStyle='#a92c24';for(const v of [-.52,.36]){g.beginPath();run(side(t=>v-.05-.11*t),false);run(side(t=>v+.05+.11*t).reverse(),true);g.closePath();g.fill();}
   g.fillStyle='#d94c3d';g.beginPath();run(side(t=>-.12-.04*t),false);run(side(t=>-.06+.07*t).reverse(),true);g.closePath();g.fill();   /* where a fold catches the light */
   g.strokeStyle='#f0b93a';g.lineWidth=w*.14;g.lineJoin='round';g.lineCap='butt';g.beginPath();run(hem,false);g.stroke();
+  if(D){for(const [lo,al] of [[.12,.32],[.4,.6],[.75,.86]]){g.fillStyle='rgba(28,18,15,'+al+')';g.beginPath();let any=false;const hi=lo===.12?.4:lo===.4?.75:9;for(let i=0;i<CPN;i++)if(D.g[i]&&D.c[i]>=lo&&D.c[i]<hi){quadPath(g,capeQuad(H,i,b.id));any=true;}if(any)g.fill();}   /* scorched */
+    g.fillStyle='#ff8a2a';g.beginPath();let hot=false;for(let i=0;i<CPN;i++)if(D.g[i]&&D.f[i]>.3){const q=capeQuad(H,i,b.id),cx=(q[0]+q[2]+q[4]+q[6])/4,cy=(q[1]+q[3]+q[5]+q[7])/4,m=.35+.3*Math.sin(frame*.4+i);quadPath(g,q.map((v,n)=>n&1?cy+(v-cy)*m:cx+(v-cx)*m));hot=true;}if(hot)g.fill();}   /* glowing where it burns */
   const M=paintMarks(b,P[NECK],P[HIP],false);if(M.length){const e=Z[k][2];for(const m of M){if(typeof m[1]!=='object')g.fillStyle='rgba('+m[0]+','+m[1]+')';else{const gr=g.createLinearGradient(ax,ay,e.x+.01,e.y+.01);for(let i=1;i<m.length;i++)gr.addColorStop(m[i][0],'rgba('+(m[i][2]||m[0])+','+m[i][1]+')');g.fillStyle=gr;}body();g.fill();}}   /* blood, burns and the rest, as on any painted cloth */
   g.restore();}
 function drawCloth(g,b){const C=b.C;if(C.clothOf!==C.paintC){C.clothOf=C.paintC;try{C.clothBox=clothBox(C.paintC);}catch(e){C.clothBox=null;}}const B=C.clothBox;if(!B)return;const a=clothAnchor(b);if(!a)return;
@@ -6240,7 +6304,7 @@ function meleeStep(id){meleeHold(id);const G=MELEE[id],W=MW,L=G.reach*MWSC,ox=W.
   const want=moving?W.dir-Math.sign(Math.cos(W.dir)||1)*1.1:-1.1;let da=want-W.ang;while(da>PI)da-=2*PI;while(da<-PI)da+=2*PI;W.ang+=da*(W.swing?.45:.15);   // it trails the swing, and rests pointing up
   const tm=hyp(W.x+Math.cos(W.ang)*L-(ox+Math.cos(oa)*L),W.y+Math.sin(W.ang)*L-(oy+Math.sin(oa)*L)),v=Math.max(sp,tm);W.sp=v>0?Math.max(v,W.sp*.6):W.sp*.82;   // the swing speed: the hand or the tip, whichever moved faster
   {const T=W.trail||(W.trail=[]);T.push([W.x+Math.cos(W.ang)*L,W.y+Math.sin(W.ang)*L,W.x,W.y,W.swing&&W.sp>4?1:0]);if(T.length>9)T.shift();}   // where the tip has been, for the trail
-  if(!W.swing||W.sp<3||v<.5&&W.sp<6)return;
+  if(!W.swing||W.sp<3||v<.5&&W.sp<6)return;if(G.cut>0&&W.sp>6)capeCut(W.x,W.y,W.x+Math.cos(W.ang)*L,W.y+Math.sin(W.ang)*L);
   const ux=Math.cos(W.dir||0),uy=Math.sin(W.dir||0),n=Math.min(24,Math.max(1,Math.ceil(v/5)));let da2=W.ang-oa;while(da2>PI)da2-=2*PI;while(da2<-PI)da2+=2*PI;
   for(const b of bodies){if(b.kind!=='ragdoll'||b.remove||b.held||(W.hit.get(b)||0)>frame)continue;let best=null,bd=1e9,hx=W.x,hy=W.y,htx=0,hty=0;
     for(let i=1;i<=n;i++){const t=i/n,x=ox+(W.x-ox)*t,y=oy+(W.y-oy)*t,an=oa+da2*t,tx=x+Math.cos(an)*L,ty=y+Math.sin(an)*L;   // every place the weapon passed through on the way here
@@ -6267,7 +6331,7 @@ for(const k in MELEE)TOOLS[k]=meleeTool(k);
    are pulled apart, the sword comes out and the victim is pushed off it. */
 const PIERCEP=.34,IMPALET=40,STABT=15;   // (STABT: how long a knife stays in)
 function impaleStart(b,o,q){const P=o.pts,pi=P.indexOf(q),part=pi===HEAD||pi===NECK||pi===EL||pi===ER||pi===HL||pi===HR?P[NECK]:P[HIP];
-  const kn=!GUNS[b.gun.id].pierce;b.impale={o,q:part,t:0,pin:!!part.pin,kn,n:kn?STABT:IMPALET};o.impaledBy=b;o.bleed+=.03*o.C.bleedK;hurtPart(part,0,.8);shake=Math.max(shake,3);sfx('snip',1);if(!kn)say(part.x,part.y-30,'PIERCED!','#ff8a8a',15);}
+  const kn=!GUNS[b.gun.id].pierce;b.impale={o,q:part,t:0,pin:!!part.pin,kn,n:kn?STABT:IMPALET};o.impaledBy=b;o.bleed+=.03*o.C.bleedK;if(o.cid==='captain')capeHole(part.x+b.facing*10,part.y+6,7);hurtPart(part,0,.8);shake=Math.max(shake,3);sfx('snip',1);if(!kn)say(part.x,part.y-30,'PIERCED!','#ff8a8a',15);}
 function impaleEnd(b,dir){const K=b.impale;b.impale=null;if(!K)return;const o=K.o;if(o.impaledBy===b)o.impaledBy=null;if(!K.pin)K.q.pin=false;K.q.imp=false;if(o.remove)return;
   const dx=dir?dir[0]:b.facing,dy=dir?dir[1]:0;for(const p of o.pts)if(!p.pin){p.px-=dx*3.6;p.py-=dy*3.6-1;}bleedFx(o,K.q.x,K.q.y,14,dx,dy,6);bleedFx(o,K.q.x,K.q.y,8,-dx,-dy,4);o.balance=0;o.stun=Math.max(o.stun,22);b.atkCd=Math.max(b.atkCd,36);sfx('snip',.7);}
 function impaleStep(b,I){const K=b.impale,o=K.o,P=b.pts,h=canPierce(b)?gunHand(b):null;
@@ -6363,7 +6427,7 @@ function bulletHit(bl,b,p){
 function bulletsStep(){
   if(!bullets.length)return;
   for(const bl of bullets){if(stillDomes.length&&stillBullet(bl))continue;if(infList.length||shList.length)infBullet(bl);const n=Math.max(1,Math.ceil(bl.sp/7)),sx=bl.vx/n,sy=bl.vy/n;bl.lx=bl.x;bl.ly=bl.y;
-    for(let k=0;k<n&&!bl.dead;k++){bl.x+=sx;bl.y+=sy;const x=bl.x,y=bl.y;
+    for(let k=0;k<n&&!bl.dead;k++){bl.x+=sx;bl.y+=sy;const x=bl.x,y=bl.y;if(!bl.cp&&capeLst.length)capeShot(bl,x,y);
       if(x<XL||x>XR||y<CEIL||y>FLOOR){bl.dead=true;sparks(clamp(x,XL,XR),clamp(y,CEIL,FLOOR),3,'#ffe9a8',3);break;}
       let stop=false;for(const w of walls){if(x<w.minx-w.hw-2||x>w.maxx+w.hw+2||y<w.miny-w.hw-2||y>w.maxy+w.hw+2)continue;if(distSeg(x,y,w.x1,w.y1,w.x2,w.y2)<w.hw+1){stop=true;break;}}
       if(!stop&&LSTATIC&&fluidCount(x,y,5,ROCK)+fluidCount(x,y,5,ICE)+fluidCount(x,y,5,SAND)>0)stop=true;          // rock, ice and sand stop a bullet
@@ -6456,7 +6520,7 @@ function syringeDown(k){const b=ragAt(44);if(!b){setInfo('Click a dummy to injec
 function limbsMissing(b){const S=b.sticks,P=b.pts;if(S.length>SOFT+1)return true;for(let i=0;i<=SHR;i++){const t=S[i];if(t.cut||t.gone||t.subs||t.cuts)return true;}for(let i=0;i<=FR;i++)if(P[i].gone)return true;return !!P[HEAD].cuts;}
 /* Regeneration: whatever came off (cut, torn, smashed) is put back. The old piece melts away, and the new part grows out from the joint over a second or so (its sticks start short and lengthen) */
 const RGPAR=[NECK,HIP,NECK,NECK,EL,NECK,ER,HIP,KL,HIP,KR];   // each point's parent: where a missing one grows from
-function regrowLimbs(b){const P=b.pts,S=b.sticks,was=S.slice(0,SOFT+1).map(t=>t.cut||t.gone||!!t.subs||!!t.cuts),placed=new Set();for(let i=0;i<=FR;i++)if(P[i].att&&!P[i].gone)placed.add(i);
+function regrowLimbs(b){b.capeD=null;const P=b.pts,S=b.sticks,was=S.slice(0,SOFT+1).map(t=>t.cut||t.gone||!!t.subs||!!t.cuts),placed=new Set();for(let i=0;i<=FR;i++)if(P[i].att&&!P[i].gone)placed.add(i);
   for(let i=0;i<=FR;i++)if(!placed.has(i)&&!P[i].gone)for(let j=0;j<5;j++)part(P[i].x+rnd(-6,6),P[i].y+rnd(-6,6),rnd(-1,1),-rnd(.4,1.5),rnd(22,40),rnd(2,4),'#ff8fb0',{type:2,g:-.02});
   for(let n=0;n<12&&placed.size<=FR;n++)for(let i=0;i<=FR;i++){if(placed.has(i)||!placed.has(RGPAR[i]))continue;const q=P[RGPAR[i]],p=P[i];p.x=p.px=q.x+rnd(-1.5,1.5);p.y=p.py=q.y+1.5;p.rx=p.x;p.ry=p.y;placed.add(i);}
   if(S.length>SOFT+1){for(const l of links)if((l.p.stub&&l.p.b===b)||(l.q.stub&&l.q.b===b))l.cut=true;if(grab&&grab.stub&&grab.b===b)grab=null;S.length=SOFT+1;P.length=FR+1;}
@@ -6665,6 +6729,7 @@ let pausePourSaid=false,pausePourShown=false;
 function pausedStep(){
   pauseT++;if(mouse.down&&mouse.inside&&cur&&/\bpour\(/.test(String(cur.step||''))){if(!pausePourSaid){pausePourSaid=true;pausePourShown=true;setInfo('<b>The game is paused</b>, so nothing pours. Press <b>Play</b> and it flows.');say(mouse.x,mouse.y-22,'Paused','#ffd24a',14);sfx('click',.6);}}else if(!mouse.down)pausePourSaid=false;   /* a liquid poured while paused: say why nothing comes out (the user saw the water not come out) */if(powerCd>0)powerCd--;if(fx.some(e=>e.type==='slash'||e.type==='cres'))fx=fx.filter(e=>(e.type!=='slash'&&e.type!=='cres')||--e.life>0);   /* the blade's flashes fade with time stopped too (they only aged in the running game, so a paused swipe left its white lines on screen) */
   if(cur===TOOLS.brute&&grab&&grab===cur.p&&!cur.done&&hyp(mouse.x-cur.sx,mouse.y-cur.sy)>BRUTEPULL){cur.done=true;if(bruteRip(grab,mouse.x-cur.sx,mouse.y-cur.sy)&&!onBody(grab))grab.b.held=false;}   /* Brute Force works with time stopped too: its pull was only looked at in the running game, so paused it just dragged the dummy about */
+  if(cur===TOOLS.brute&&cur.cp)cur.step();
   const drag=grab?grab.b:tele?tele.b:null;
   if(drag&&drag.remove){if(grab){grab.b.held=false;grab=null;}if(tele){tele.b.held=false;tele=null;}}
   else if(drag){
@@ -6734,7 +6799,7 @@ function moodOf(b){
   const r=b.react,fo=b.fearOf;
   if(fo&&b.fearZ&&!fo.remove&&!fo.dead&&!b.held)return 'afraid';   /* afraid of a zombie: the afraid face the whole time, also while it runs far off or shouts (the user asked; it often showed a happy or talking face) */
   if((r&&r.kind!=='look')||b.held||(b===possessed&&reactOn)||(!b.sup&&b.fallV>9&&b.balance>.02)||(fo&&!fo.remove&&Math.abs(fo.pts[HIP].x-b.pts[HIP].x)<300))return 'scared';
-  if(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge)return 'afraid';   /* near Zed: afraid, not startled (scared reads as surprise: the user asked for a real afraid face) */
+  if(b.capeD&&b.capeD.t>0)return 'scared';   /* his cape is on fire */if(b.zedNear&&!b.dead&&b.mode!=='fight'&&!b.grudge)return 'afraid';   /* near Zed: afraid, not startled (scared reads as surprise: the user asked for a real afraid face) */
   if(b.sadT>0||b.hp<b.maxHp*.25)return 'sad';if(b.pts[HEAD].tox>.35||b.cold>50||potOn(b,'poison'))return 'sick';if(b.zombie)return 'zombie';
   if(b.mode==='fight'||b.grudge||b.rage>0||b.atk)return 'angry';if(b.smellT>frame&&!b.cpr&&!(b.medic&&b.medic.state==='work'))return 'disgust';
   const sore=b.hurtShow>140&&b.pain>40?'pain':(b.hurtShow>80||(b.trauma||0)>.45)?'sad':eyeSore(b);   /* (eyeSore: a black eye keeps it sad, or pained while badly swollen, until the bruise fades; the user asked) */   /* the hurt face is short: pained for about a second after a hard hit, a frown until about two seconds after any hit, then the usual face again (it used to stay while bruised, bleeding or below 60% health: the user asked for it not to linger) */   /* hurt, bruised, bleeding or shaken: no smiling or laughing (the user asked); a face in pain while it really hurts, a frown after */
@@ -7455,6 +7520,7 @@ function render(a){
   for(const b of bodies)if(b.kind!=='ragdoll')drawProp(g,b);
   if(tele&&!tele.b.remove){g.strokeStyle='rgba(227,166,255,.5)';g.lineWidth=14;g.lineCap='round';for(const s of tele.b.sticks){if(s.cut||s.kind!=='bone')continue;g.beginPath();g.moveTo(s.p.rx,s.p.ry);g.lineTo(s.q.rx,s.q.ry);g.stroke();}}
   drawGizmos(g);drawAmbulances(g);
+  if(capeBits.length)drawCapeBits(g);
   for(const b of bodies)if(b.kind==='ragdoll'&&!(b.cprShow>=frame-2||b.topT>=frame-2))drawRag(g,b);
   for(const b of bodies)if(b.kind==='ragdoll'&&(b.cprShow>=frame-2||b.topT>=frame-2))drawRag(g,b);                        // someone kneeling over a body to give CPR is beside it, nearer to us: drawn on top of it
   if(MAPS[curMap].front){g.save();MAPS[curMap].front(lightBg?lightCtx(g):g,f=>XL+f*(XR-XL),hh=>FLOOR-hh*Math.min(1,(FLOOR-CEIL)/560));g.restore();}   /* what stands in front of everyone (the DJ's decks) */
@@ -7925,7 +7991,7 @@ function syncMapUI(){$('mapBtn').innerHTML=MAPS[curMap].name+' ▾';document.que
   const hn=$('mhint');if(hn)hn.textContent=defMap?'★ '+(MAPS[defMap].label||MAPS[defMap].name)+' is your default map: the game starts there.':'Tap a ☆ to choose the map the game starts on. With no star it starts where you left off.';}
 function setDefMap(id){defMap=id&&MAPS[id]?id:null;try{if(defMap)localStorage.setItem('flopworksM.defmap',defMap);else localStorage.removeItem('flopworksM.defmap');}catch(e){}syncMapUI();setInfo(defMap?'<b>'+MAPS[defMap].name+'</b> is now your default map':'Default map cleared — the game starts where you left off');}
 function showSettings(v){menuShow($('settings'),v);$('bSet').classList.toggle('on',v);}
-function clearAll(){partyQ=[];stormT=0;BONDN=0;RELN=RELC;if(honeyRain){honeyRain=false;const o=document.querySelector('.ib[data-id="honeyrain"]');if(o)o.classList.remove('tog');}dropped=[];liqGrabN=0;bullets=[];flasks=[];gun=null;gizmos=[];fireworks=[];fwStars=[];fwGlow=[];geysers=[];wind=null;meteorRain=0;if(acidRain){acidRain=false;const o=document.querySelector('.ib[data-id="acidrain"]');if(o)o.classList.remove('tog');}ambulances.length=0;bodies=[];links=[];walls=[];rockets=[];fx=[];parts=[];texts=[];flames=[];fires=[];scorch=[];burns=[];fireSrc=[];stains=[];splats=[];splatBakeClear();fluidClear();pads=[];fans=[];portals=[];quake=0;grab=null;tele=null;ropeA=null;possessed=null;select(null);}
+function clearAll(){capeBits=[];partyQ=[];stormT=0;BONDN=0;RELN=RELC;if(honeyRain){honeyRain=false;const o=document.querySelector('.ib[data-id="honeyrain"]');if(o)o.classList.remove('tog');}dropped=[];liqGrabN=0;bullets=[];flasks=[];gun=null;gizmos=[];fireworks=[];fwStars=[];fwGlow=[];geysers=[];wind=null;meteorRain=0;if(acidRain){acidRain=false;const o=document.querySelector('.ib[data-id="acidrain"]');if(o)o.classList.remove('tog');}ambulances.length=0;bodies=[];links=[];walls=[];rockets=[];fx=[];parts=[];texts=[];flames=[];fires=[];scorch=[];burns=[];fireSrc=[];stains=[];splats=[];splatBakeClear();fluidClear();pads=[];fans=[];portals=[];quake=0;grab=null;tele=null;ropeA=null;possessed=null;select(null);}
 let curMap='lab';
 let defMap=null;                                      /* the map the player starred as the one to start on */
 let customSize=[3000,1200];try{const s=(localStorage.getItem('flopworksM.custom')||'').split(',').map(Number);if(s.length===2&&s[0]>0&&s[1]>0)customSize=[clamp(s[0],500,6000),clamp(s[1],400,3000)];}catch(e){}
