@@ -86,9 +86,9 @@ select.tb option{background:#18213a;color:#dfe7ff}
 .sec h2{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;margin:0;color:#7f92c0;font-weight:700}
 .sec h2 span{color:#ffd24a;text-transform:none;letter-spacing:0;font-weight:600;cursor:pointer}
 #chars{display:flex;gap:4px}
-.cc{width:38px;height:78px;background:#151d33;border:1px solid #27335a;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:0;color:#dfe7ff;font:inherit;overflow:hidden}
+.cc{width:min-content;min-width:40px;flex:none;height:78px;background:#151d33;border:1px solid #27335a;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:0 3px;color:#dfe7ff;font:inherit;overflow:hidden}
 .cc canvas{width:36px;height:38px;display:block;margin-top:7px}
-.cc span{font-size:9.5px;font-weight:700;margin-top:3px}.cc span.lg{font-size:8px;letter-spacing:-.2px}.cc span.xl{font-size:6.8px;letter-spacing:-.3px}
+.cc span{font-size:10.5px;line-height:1.12;font-weight:700;margin-top:3px}
 .cc:hover{background:#1f2a4b}
 .cc{transition:border-color .25s,box-shadow .25s}.cc.on{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a inset}
 #modes{display:grid;grid-template-columns:repeat(5,84px);gap:4px}
@@ -292,8 +292,9 @@ canvas#c{touch-action:none}
 #bottom.mmodes .sec:first-child{display:none}
 #bottom.mmodes{height:auto;max-height:calc(var(--mh,100vh) - 60px);flex-wrap:wrap;align-content:flex-start;overflow-y:auto;touch-action:pan-x pan-y;gap:10px 18px}
 #bottom.mmodes #modes{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));width:min(470px,calc(var(--mw,100vw) - 24px))}
-.cc{width:50px;height:92px;flex:none}
-.cc canvas{width:44px;height:46px;margin-top:20px}
+.cc{min-width:52px;height:94px;flex:none}
+.cc span{font-size:11.5px;line-height:1.08;margin-top:1px}
+.cc canvas{width:44px;height:46px;margin-top:17px}
 .cc.new{justify-content:center}
 .cc .cct{display:flex;top:1px;gap:3px}
 .cct i{width:23px;height:24px;font-size:12px;line-height:22px}
@@ -7561,7 +7562,7 @@ addEventListener('pointerup',ev=>{const D=ccDrag;ccDrag=null;if(!D||!D.on)return
 addEventListener('pointercancel',()=>{if(ccDrag&&ccDrag.gh)ccDrag.gh.remove();ccDrag=null;});
 function charCard(id){const C=CHARS[id],e=document.createElement('button');e.className='cc';e.dataset.id=id;e.tabIndex=-1;
   const c=document.createElement('canvas');c.width=112;c.height=116;portraits.push([c,id]);drawPortrait(c,id);e.appendChild(c);const s=document.createElement('span');e.appendChild(s);
-  e._label=()=>{s.textContent=C.name;{const L=Math.max(...String(C.name).split(/\s+/).map(w=>w.length));s.className=L>=10?'xl':L>=8?'lg':'';}   /* a long word (Mechanic, or a custom name) gets smaller, tighter letters so it stays on its card */e.title=C.name+' the '+C.tag+' — '+C.desc+' Special: '+C.spName+'.'+(C.custom?' Hover for the edit button and the bin.':'');};e._label();
+  e._label=()=>{s.textContent=C.name;/* (a long word such as Assassin makes its card wider: its letters used to be shrunk to fit, and the user could not read them) */e.title=C.name+' the '+C.tag+' — '+C.desc+' Special: '+C.spName+'.'+(C.custom?' Hover for the edit button and the bin.':'');};e._label();
   e.addEventListener('pointerdown',ev=>ccDragStart(ev,id,e,c));e.ondragstart=ev=>ev.preventDefault();
   e.onclick=()=>{if(e._drag)return;audioKick();curChar=id;ccMark(id,curId==='spawn');spawnChar(id);setInfo('<b>'+C.name+'</b> the '+C.tag+' — '+C.desc+' Special: <b>'+C.spName+'</b>.'+(C.custom?' Hover its card for the edit button and the bin.':''));e.blur();};
   if(C.custom){e.oncontextmenu=ev=>{ev.preventDefault();makerOpen(id);};                       // your own characters: hovering shows an edit button and a bin
