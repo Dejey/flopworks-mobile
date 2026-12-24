@@ -1995,6 +1995,7 @@ function collideWorld(p){
   if(p.y<CEIL+r){p.y=CEIL+r;p.hit=1;p.nx=0;p.ny=1;}
   if(p.x<XL+r){p.x=XL+r;p.hit=1;p.nx=1;p.ny=0;}
   if(p.x>XR-r){p.x=XR-r;p.hit=1;p.nx=-1;p.ny=0;}
+  if(p.b.cue)return;   /* Bob coming in: nothing behind the door trips him, and no ledge over it scrapes his head */
   if(LSTATIC)fluidSolid(p);
   for(const w of walls){const R=r+w.hw;
     const ex=w.x2-w.x1,ey=w.y2-w.y1,l2=ex*ex+ey*ey||1e-6;
@@ -5358,7 +5359,7 @@ function doorStep(G){doorWalls(G,G.k>=1);if(G.dim>0&&!G.cueB)G.dim=Math.max(0,G.
   if(last){doorWalls(G,true);shake=Math.max(shake,8);sfx('doorslam');for(const x of [x0+6,x1-6])sparks(x,G.y-3,8,'#ffe9a8',5);smoke(x0,G.y-4,3);smoke(x1,G.y-4,3);}}
 function drawDoorBack(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h;g.fillStyle='#0a0e1c';g.fillRect(x-w/2,t,w,h);const q=g.createLinearGradient(0,t,0,G.y);q.addColorStop(0,'rgba(60,80,150,0)');q.addColorStop(1,'rgba(90,110,180,.16)');g.fillStyle=q;g.fillRect(x-w/2,t,w,h);}
 /* a door that stands open is behind whoever walks past: they used to slide through its side posts (the user: "it looks like bob phases through the door"). Once the slab comes down, it and the frame are nearer to us than whoever stands in the doorway */
-function doorBehind(G){return G.k===0&&!G.shut&&!(G.cueB&&G.cueB.cue&&G.cueB.cue.p<.6);}
+function doorBehind(G){return G.k===0&&!G.shut&&!(G.cueB&&G.cueB.cue&&!G.cueB.cue.out);}
 function drawDoorFront(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h,x0=x-w/2;
   if(G.dim>0){g.fillStyle='rgba(10,14,28,'+Math.min(1,G.dim)+')';g.fillRect(x0,t,w,h);}
   if(G.k>0){const H1=h*G.k;g.save();g.beginPath();g.rect(x0,t,w,H1);g.clip();g.translate(0,H1-h);g.fillStyle='#7d89a6';g.fillRect(x0,t,w,h);const n=4,ph=(h-22)/n;for(let i=0;i<n;i++){const y=t+7+i*ph;g.fillStyle='#66718f';g.fillRect(x0+13,y,w-26,ph-7);g.fillStyle='#99a5c2';g.fillRect(x0+13,y,w-26,3);g.fillStyle='#4d5876';for(const rx of [x0+18,x0+w-18]){g.beginPath();g.arc(rx,y+ph/2-3,2,0,6.3);g.fill();}}
@@ -5370,7 +5371,7 @@ function drawDoorFront(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h,x0=x-w/2;
 let bobCame=false;
 const BOBIN=['Hi, I am Bob. First day at the job.','Hi, I am Bob. I am horribly qualified for this.','That is a very heavy door.','Um, hi! Where is the work room?','Oh. It locks from that side.'];
 /* where Bob's door goes: [x, height, scenery]. As near to an edge of the map as it can be (in the outer quarters if at all possible, so there is a way to go to the middle), on dry ground, with room to walk out and nothing dangerous about. A low ledge above makes the door lower; where even that does not fit, the door is only scenery, behind the ledges, and blocks nobody */
-function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(const lim of [.24,1])for(const [h,sc0] of [[DOORH,0],[138,0],[DOORH,1]]){let best=null,bs=1e9;for(let k=0;k<((XR-XL)-2*m)*lim;k+=12)for(const x of [XL+m+k,XR-m-k]){const y=sc0?FLOOR:groundBelow(x,FLOOR-30);if(y<FLOOR-2)continue;const d=x<(XL+XR)/2?1:-1,a=Math.min(x-d*m,x+d*(DOORW/2+54)),b=Math.max(x-d*m,x+d*(DOORW/2+54)),t=y-h-10;if(a<XL-2||b>XR+2)continue;let sc=k*.5,no=false;
+function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(const lim of [.24,1])for(const [h,sc0] of [[DOORH,0],[138,0],[DOORH,1]]){let best=null,bs=1e9;for(let k=0;k<((XR-XL)-2*m)*lim;k+=12)for(const x of [XL+m+k,XR-m-k]){const y=sc0?FLOOR:groundBelow(x,FLOOR-30);if(y<FLOOR-2)continue;const d=x<(XL+XR)/2?1:-1,a=Math.min(x-d*m,x+d*(DOORW/2+54)),b=Math.max(x-d*m,x+d*(DOORW/2+54)),t=y-h-10;if(a<XL-2||b>XR+2)continue;let sc=k*.5+(Math.min(x-XL,XR-x)<92?30:0),no=false;   /* (a bit of room behind it, for him to walk up in the dark) */
     for(const w of walls)if(!w.door&&w.maxy-w.miny>50&&w.maxy-w.miny>(w.maxx-w.minx)*2&&w.maxy>y-30&&(w.minx-x)*d>0&&(w.minx-(XL+XR)/2)*d<0){no=lim<1;sc+=300;break;}if(no)continue;   /* (shut in: a wall between here and the middle) */
     for(const w of walls)if(w.maxx+w.hw>a&&w.minx-w.hw<b&&w.maxy+w.hw>(sc0?y-125:t)&&w.miny-w.hw<y+4){if(sc0&&!(w.maxy-w.miny>(w.maxx-w.minx)*2&&w.maxy>y-60)/* (not through the bars of a cell) */&&(w.miny-w.hw>y-14||(d>0?w.minx-w.hw>x+26:w.maxx+w.hw<x-26))){sc+=300;continue;}no=true;break;}if(no)continue;
     for(const o of bodies){if(o.kind==='anchor'||o.maxy<t)continue;const n=BADB[o.kind]?46:0;if(o.maxx<a-n||o.minx>b+n)continue;if(n||(lim<1&&o.kind!=='ragdoll'&&o.kind!=='ball')){no=true;break;}sc+=o.kind==='ragdoll'?60:400;}if(no)continue;   /* (whoever and whatever stands there is moved aside, but a place without is better) */
@@ -5379,16 +5380,16 @@ function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(co
 function bobEnters(){if(bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
   for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}   /* whoever or whatever is in the way stands a little further along */
   let b=null;for(const o of bodies)if(o.kind==='ragdoll'&&o.C===CHARS.bob&&!o.dead&&!o.held&&o!==possessed){b=o;break;}   /* a Bob who was already there by himself is the one who comes in */
-  if(b&&!b.remove)removeBody(b);b=makeRagdoll('bob',x-d*16,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0,p:0,d};b.balance=1;G.cueB=b;}
-function cueEnd(b){const G=b.cue.G;if(b.cue.p>=1&&b.hp>b.maxHp-8)b.hp=b.maxHp;/* (a scratch from a low ledge over the door does not count) */b.cue=null;if(!b.dead&&!b.held)b.midGo={w:114,t:0,st:0,j:0};if(!G)return;G.cueB=null;if(gizmos.includes(G)&&!G.shut&&!b.held&&Math.abs(b.pts[HIP].x-G.x)>G.w/2+12){/* (not on top of him, if something stopped him in the doorway) */doorFlip(G);b.cueT=frame+34;b.cueD=Math.sign(G.x-b.pts[HIP].x)||1;}}
-/* he comes from inside: far away, small and dark at first, and nearer with every step (C.p, 0 to 1), so that he is in front of the frame by the time he passes it */
-function cueDraw(g,b){const C=b.cue,G=C.G,k=.74+.26*C.p;if(k>=1){drawRag(g,b);return;}g.save();g.translate(G.x,G.y-(1-C.p)*7);g.scale(k,k);g.translate(-G.x,-G.y);drawRag(g,b);g.restore();}
+  if(b&&!b.remove)removeBody(b);const x0=clamp(x-d*66,XL+16,XR-16);b=makeRagdoll('bob',x0,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0,p:0,d,run:Math.abs(x-x0)};b.collide=false;b.balance=1;G.cueB=b;}
+function cueEnd(b){const G=b.cue.G,cd=b.cue.d;if(b.cue.p>=1&&b.hp>b.maxHp-8)b.hp=b.maxHp;/* (a scratch from a low ledge over the door does not count) */b.cue=null;b.collide=true;if(!b.dead&&!b.held)b.midGo={w:114,t:0,st:0,j:0};if(!G)return;G.cueB=null;if(gizmos.includes(G)&&!G.shut&&!b.held&&(b.pts[HIP].x-G.x)*cd>G.w/2+12){/* (not on top of him, if something stopped him in the doorway) */doorFlip(G);b.cueT=frame+34;b.cueD=Math.sign(G.x-b.pts[HIP].x)||1;}}
+/* he walks up behind the doorway in the dark, always his own size (the user did not like him growing: "it looks like hes rising from the door"): only seen through the opening until he is in the middle of it (C.out), and in front of the frame from there */
+function cueDraw(g,b){const C=b.cue,G=C.G;if(C.out){drawRag(g,b);return;}g.save();g.beginPath();g.rect(G.x-G.w/2+9,G.y-G.h+4,G.w-18,G.h+8);g.clip();drawRag(g,b);g.restore();}
 /* and then to the middle of the map (the user: "make bob walk to the center ingame"). b.midGo: {w: how long he still waits, t, st: how long he has been stuck, j: hops}. He stops for good at anything dangerous, at something he cannot hop over, or when anything happens to him */
 function midThink(b,I){const M=b.midGo,h=b.pts[HIP];if(b.dead||b.held||b===possessed||b.mode!=='stand'||b.grudge||b.fearOf||b.aid||b.cpr||b.swim||b.zombie||b.burn>0||b.liqType||b.sleep>0||b.out||b.cuffT>frame||++M.t>1600){b.midGo=null;return;}
   if(M.w>0){M.w--;return;}if(b.balance<.6||b.stun>0||b.tumble)return;const dx=(XL+XR)/2-h.x,d=dx>0?1:-1;if(Math.abs(dx)<14||trapAhead(b,d)){b.midGo=null;return;}
   I.mv=d*Math.min(.6,.3+Math.abs(dx)/90);b.facing=d;if(Math.abs(h.x-h.px)<.12&&b.sup){if(++M.st>40){M.st=0;if(++M.j>4){b.midGo=null;return;}I.jump=true;}}else M.st=0;}
 function cueStep(b){const C=b.cue,h=b.pts[HIP];if(b.dead||b.held||b.stun>0||b.tumble||b.burn>0||b===possessed||b.mode!=='stand'||++C.t>300||!gizmos.includes(C.G)){cueEnd(b);return false;}
-  const dx=C.x-h.x;if(Math.abs(dx)<8){cueEnd(b);return false;}C.p=Math.max(C.p,clamp(((h.x-C.G.x)*C.d+16)/30,0,1));C.G.dim=.94*clamp(1-C.p/.55,0,1);const I={mv:Math.sign(dx)*(C.p<1?.34:Math.min(1,.4+Math.abs(dx)/60)),jump:false,crouch:false,arms:'idle',speedMul:.75,lean:0};b.flop=false;b.facing=Math.sign(dx);b.balance=clamp(b.balance+.05,0,1);b.xa='idle';if(b.balance>.02)applyPose(b,I);return true;}
+  const dx=C.x-h.x;if(Math.abs(dx)<8){cueEnd(b);return false;}const go=(h.x-C.G.x)*C.d;C.p=Math.max(C.p,clamp((go+C.run)/(C.run+14),0,1));if(go>=0){C.out=true;b.collide=true;}C.G.dim=.94*clamp((-go-6)/Math.max(14,C.run-24),0,1);const I={mv:Math.sign(dx)*Math.min(.8,.4+Math.abs(dx)/60),jump:false,crouch:false,arms:'idle',speedMul:.75,lean:0};b.flop=false;b.facing=Math.sign(dx);b.balance=clamp(b.balance+.05,0,1);b.xa='idle';if(b.balance>.02)applyPose(b,I);return true;}
 function gizmoDestroy(G){
   if(G.type==='door'){doorStep(G);return;}
   if(G.type==='trap'){
