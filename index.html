@@ -1458,7 +1458,7 @@ function detSpot(o,at,t){const P=o.pts;let p=null;   /* where he holds the glass
   const q=P[NECK],h=P[HIP],k=P[KL].gone?h:P[KL],u=(Math.sin(t*.035)+1)*.5;if(p)return[p.x+Math.sin(t*.06)*4,p.y];
   return u<.5?[lerp(q.x,h.x,u*2),lerp(q.y,h.y,u*2)]:[lerp(h.x,k.x,u*2-1),lerp(h.y,k.y,u*2-1)];}
 /* ---- Captain Flop ----
-   heroCape: his cape, painted once and hung from his neck by the same code as a cloth made in the creator.
+   heroCape: his cape, painted once (for its size); capeSheet draws the real one, hung from his neck like a cloth made in the creator.
    heroLife: he looks out for anyone in trouble (heroFind) and flies there. b.save {k,o,t}: 'catch' somebody falling, carried down to the ground (ph 'carry'); 'fire' somebody burning, blown out with super breath;
    'zom' a zombie after somebody; 'bully' whoever started on somebody who was not fighting: one punch, and the fight is over. Settings can switch the rescues off. Never possessed, never in Fight mode, not in a team match.
    heroFans: everybody who catches sight of him knows him from television. They shout, hop, gather round him (o.fanGo) and calm down again; each has something of their own to say the first time. */
@@ -6130,6 +6130,36 @@ function clothAnchor(b){const P=b.pts,f=b.facing<0?-1:1,s=b.sc*b.C.scale;switch(
     case 'handL':return P[HL].gone?null:[P[HL].rx,P[HL].ry];
     case 'handR':return P[HR].gone?null:[P[HR].rx,P[HR].ry];
     default:return[P[NECK].rx-f*3*s,P[NECK].ry-1*s];}}
+function clothCurve(nd,u){const k=nd.length-1,i=Math.min(k-1,Math.floor(u)),t=u-i,a=nd[Math.max(0,i-1)],p=nd[i],q=nd[i+1],c=nd[Math.min(k,i+2)],h=(A,P,Q,D)=>P+.5*t*(Q-A+t*(2*A-5*P+4*Q-D+t*(3*(P-Q)+D-A)));return{x:h(a.x,p.x,q.x,c.x),y:h(a.y,p.y,q.y,c.y)};}
+/* Captain Flop's cape (the user: it looked cut up, not like physics): one whole sheet. The chain down its middle is the one above; CAPEU strands hang beside it,
+   from shoulder to shoulder, each point on a spring to its place in the sheet: stiff at the shoulders, loose at the hem, so the cloth lags, spreads and ripples.
+   Drawn as one smooth outline with its folds and a gold hem, never as strips. */
+const CAPEU=[-1,-.5,0,.5,1];
+function capeSheet(g,b,K,w,len,k){const nd=K.nd,n=CAPEU.length,P=b.pts,T=[];let lx=0,ly=0;
+  for(let j=0;j<=k;j++){const p=nd[Math.max(0,j-1)],q=nd[Math.min(k,j+1)];let tx=q.x-p.x,ty=q.y-p.y,L=hyp(tx,ty)||1;tx/=L;ty/=L;
+    if(j===0&&!P[HIP].gone){let sx=P[HIP].rx-P[NECK].rx,sy=P[HIP].ry-P[NECK].ry;const M=hyp(sx,sy)||1;sx/=M;sy/=M;if(sx*tx+sy*ty>.1){tx=sx;ty=sy;}}   /* along the shoulders at the top */
+    if(j>0){tx=tx*.75+lx*.25;ty=ty*.75+ly*.25;L=hyp(tx,ty)||1;tx/=L;ty/=L;}lx=tx;ly=ty;
+    const t=j/k,hw=w*(.22+.3*Math.pow(t,.85)),row=[];for(let i=0;i<n;i++){const u=CAPEU[i],dn=(1-u*u)*len*.05*t;row.push([nd[j].x-ty*u*hw+tx*dn,nd[j].y+tx*u*hw+ty*dn,-ty,tx]);}T.push(row);}
+  let Z=K.sh;if(!Z||Z.length!==k+1)Z=K.sh=T.map(r=>r.map(q=>({x:q[0],y:q[1],vx:0,vy:0})));
+  const ax=nd[0].x,ay=nd[0].y,ox=K.ax===undefined?0:ax-K.ax,oy=K.ay===undefined?0:ay-K.ay,go=K.sf===undefined?0:Math.min(3,frame-K.sf);
+  if(go<=0||ox*ox+oy*oy>8100)for(const r of Z)for(const q of r){q.x+=ox;q.y+=oy;}   /* paused, or moved in one go: carried along as it is */
+  K.ax=ax;K.ay=ay;K.sf=frame;
+  for(let st=0;st<go;st++){const sp=Math.min(12,hyp(nd[k].x-nd[k].px,nd[k].y-nd[k].py)),am=(.25+sp*.2)*w/50;
+    for(let j=0;j<=k;j++){const t=j/k,kk=.5-.34*t,dm=.62+.12*t;for(let i=0;i<n;i++){const q=Z[j][i],m=T[j][i],u=CAPEU[i];if(j===0){q.x=m[0];q.y=m[1];q.vx=q.vy=0;continue;}
+      const r=Math.sin((frame-go+st)*.21-j*.75+u*1.9+b.id)*am*t;q.vx=(q.vx+(m[0]+m[2]*r-q.x)*kk)*dm;q.vy=(q.vy+(m[1]+m[3]*r-q.y)*kk)*dm;q.x+=q.vx;q.y+=q.vy;
+      const dx=q.x-m[0],dy=q.y-m[1],d=hyp(dx,dy),mx=w*.3*t+1;if(d>mx){q.x=m[0]+dx/d*mx;q.y=m[1]+dy/d*mx;}   /* (never torn away from the sheet) */
+      if(q.y>FLOOR-1){q.y=FLOOR-1;q.vy=0;}}}}
+  const m2=k*2,H=[],col=CAPEU.map((u,i)=>Z.map(r=>r[i]));for(let j=0;j<=m2;j++)H.push(col.map(c=>clothCurve(c,j/2)));   /* the same sheet, twice as fine and smooth */
+  const at=(j,v)=>{const x=(v+1)*2,i=Math.min(n-2,Math.floor(x)),f=x-i,p=H[j][i],q=H[j][i+1];return[lerp(p.x,q.x,f),lerp(p.y,q.y,f)];};
+  const run=(A,go)=>{if(go)g.lineTo(A[0][0],A[0][1]);else g.moveTo(A[0][0],A[0][1]);for(let i=1;i<A.length-1;i++)g.quadraticCurveTo(A[i][0],A[i][1],(A[i][0]+A[i+1][0])/2,(A[i][1]+A[i+1][1])/2);const e=A[A.length-1];g.lineTo(e[0],e[1]);};
+  const side=v=>{const A=[];for(let j=0;j<=m2;j++)A.push(at(j,v(j/m2)));return A;},hem=[];for(let i=0;i<n;i++)hem.push([Z[k][i].x,Z[k][i].y]);
+  const body=()=>{g.beginPath();for(let j=0;j<m2;j++)for(let i=0;i<n-1;i++){const p=H[j][i],q=H[j][i+1],r=H[j+1][i+1],o=H[j+1][i];g.moveTo(p.x,p.y);if((r.x-p.x)*(o.y-q.y)-(r.y-p.y)*(o.x-q.x)>0){g.lineTo(q.x,q.y);g.lineTo(r.x,r.y);g.lineTo(o.x,o.y);}else{g.lineTo(o.x,o.y);g.lineTo(r.x,r.y);g.lineTo(q.x,q.y);}g.closePath();}};   /* every patch wound the same way round: where the cloth lies over itself there is no hole */
+  g.save();body();g.fillStyle='#c93a2e';g.fill();g.clip();
+  g.fillStyle='#a92c24';for(const v of [-.52,.36]){g.beginPath();run(side(t=>v-.05-.11*t),false);run(side(t=>v+.05+.11*t).reverse(),true);g.closePath();g.fill();}
+  g.fillStyle='#d94c3d';g.beginPath();run(side(t=>-.12-.04*t),false);run(side(t=>-.06+.07*t).reverse(),true);g.closePath();g.fill();   /* where a fold catches the light */
+  g.strokeStyle='#f0b93a';g.lineWidth=w*.14;g.lineJoin='round';g.lineCap='butt';g.beginPath();run(hem,false);g.stroke();
+  const M=paintMarks(b,P[NECK],P[HIP],false);if(M.length){const e=Z[k][2];for(const m of M){if(typeof m[1]!=='object')g.fillStyle='rgba('+m[0]+','+m[1]+')';else{const gr=g.createLinearGradient(ax,ay,e.x+.01,e.y+.01);for(let i=1;i<m.length;i++)gr.addColorStop(m[i][0],'rgba('+(m[i][2]||m[0])+','+m[i][1]+')');g.fillStyle=gr;}body();g.fill();}}   /* blood, burns and the rest, as on any painted cloth */
+  g.restore();}
 function drawCloth(g,b){const C=b.C;if(C.clothOf!==C.paintC){C.clothOf=C.paintC;try{C.clothBox=clothBox(C.paintC);}catch(e){C.clothBox=null;}}const B=C.clothBox;if(!B)return;const a=clothAnchor(b);if(!a)return;
   const s=b.sc*C.scale*.5,len=B[3]*s,w=B[2]*s,k=clamp(Math.round(len/8),2,9),l=len/k,f=b.facing<0?-1:1;let K=b.cl;
   if(!K||K.nd.length!==k+1){const nd=[];for(let i=0;i<=k;i++)nd.push({x:a[0],y:a[1]+l*i,px:a[0],py:a[1]+l*i});K=b.cl={nd,f:frame};}
@@ -6137,9 +6167,13 @@ function drawCloth(g,b){const C=b.C;if(C.clothOf!==C.paintC){C.clothOf=C.paintC;
   else{const steps=Math.min(3,Math.max(1,cT-K.f)),nd=K.nd,jx=a[0]-nd[0].x,jy=a[1]-nd[0].y;K.f=cT;if(jx*jx+jy*jy>8100)for(const q of nd){q.x+=jx;q.y+=jy;q.px+=jx;q.py+=jy;}   /* moved in one go (a portal, a blink): the cloth goes with it */
     for(let st=0;st<steps;st++){nd[0].x=a[0];nd[0].y=a[1];for(let i=1;i<=k;i++){const q=nd[i],vx=(q.x-q.px)*.9,vy=(q.y-q.py)*.9;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+gravity*.6;}
       for(let it=0;it<6;it++)for(let i=1;i<=k;i++){const p=nd[i-1],q=nd[i],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,e=(d-l)/d;if(i===1){q.x-=dx*e;q.y-=dy*e;}else{p.x+=dx*e*.5;p.y+=dy*e*.5;q.x-=dx*e*.5;q.y-=dy*e*.5;}}   /* each link back to its length, shared between its two ends (the pinned end does not move) */
+      for(let i=1;i<k;i++){const p=nd[i-1],q=nd[i+1],dx=q.x-p.x,dy=q.y-p.y,d=Math.sqrt(dx*dx+dy*dy)||1e-6,m=l*1.8;if(d<m){const e=(m-d)/d*.35;q.x+=dx*e;q.y+=dy*e;if(i>1){p.x-=dx*e*.5;p.y-=dy*e*.5;}}}   /* cloth curves, it does not fold like a hinge */
       for(let i=1;i<=k;i++){const q=nd[i];if(q.y>FLOOR-1){q.y=FLOOR-1;q.px=q.x-(q.x-q.px)*.5;}}}}
+  if(C===CHARS.captain){capeSheet(g,b,K,w,len,k);return;}
   const CM=paintMarks(b,b.pts[NECK],b.pts[HIP],false).length>0,CS=CM?paintFx(C.paintC,B[0],B[1],B[2],B[3],paintMarks(b,b.pts[NECK],b.pts[HIP],false)):null;   /* the cloth takes the marks of the body it hangs from, top to bottom */
-  const nd=K.nd,sh=B[3]/k;for(let i=0;i<k;i++){const p=nd[i],q=nd[i+1],d=hyp(q.x-p.x,q.y-p.y);g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(q.y-p.y,q.x-p.x)-1.5708);if(f<0)g.scale(-1,1);if(CM)g.drawImage(CS,0,i*sh,B[2],sh,-w/2,-.4,w,d+.8);else g.drawImage(C.paintC,B[0],B[1]+i*sh,B[2],sh,-w/2,-.4,w,d+.8);g.restore();}}
+  /* thin strips along a smooth curve through the chain (thick ones, one a link, showed steps along the edge: it looked cut up) */
+  const N=clamp(Math.ceil(len/2.5),k,40),nd=[];for(let i=0;i<=N;i++)nd.push(clothCurve(K.nd,i/N*k));
+  const sh=B[3]/N;let la=null;for(let i=0;i<N;i++){const p=nd[i],q=nd[i+1],an=Math.atan2(q.y-p.y,q.x-p.x),tw=la===null?0:Math.abs(Math.atan2(Math.sin(an-la),Math.cos(an-la)));la=an;const d=hyp(q.x-p.x,q.y-p.y)+Math.min(4,tw*w*.5);g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(q.y-p.y,q.x-p.x)-1.5708);if(f<0)g.scale(-1,1);if(CM)g.drawImage(CS,0,i*sh,B[2],sh,-w/2,-.4,w,d+.8);else g.drawImage(C.paintC,B[0],B[1]+i*sh,B[2],sh,-w/2,-.4,w,d+.8);g.restore();}}
 const TRAILN=9;
 function bladeTrail(g,b,A,G,h,ang,s){const T=A.trail||(A.trail=[]);if(G._tip===undefined){let m=0;for(const r of G.rects){if(r.p){for(let i=0;i<r.p.length;i+=2)m=Math.max(m,r.p[i]);}else m=Math.max(m,r[0]+r[2]);}G._tip=m;}
   if(b.atk&&b.atk.weapon&&(A.sw||0)>.12&&A.trailF!==frame){A.trailF=frame;const L=G._tip*s,c=Math.cos(ang),q=Math.sin(ang);T.push([h.rx+c*L,h.ry+q*L,h.rx+c*L*.3,h.ry+q*L*.3,frame]);if(T.length>TRAILN)T.shift();}
