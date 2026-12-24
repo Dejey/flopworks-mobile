@@ -2534,7 +2534,7 @@ function partyStep(){if(!partyQ.length||frame<partyQ[0].t)return;const q=partyQ.
 function partyWalk(b,I){if(!isWalk(b)||b.grudge||b.dead){b.partyTo=undefined;return;}const dx=b.partyTo-b.pts[HIP].x;
   if(Math.abs(dx)<26){b.partyTo=undefined;setMode(b,'dance');if(selected===b)syncModeUI();return;}I.mv=dx>0?1:-1;b.facing=I.mv;I.speedMul=Math.max(I.speedMul,1.1);}
 function trapAhead(b,dir,far){
-  const t=trapCore(b,dir,far);if(t)return t;
+  const t=trapCore(b,dir,far);if(t)return t;if(b.midGo)return null;
   const hip=b.pts[HIP],s=b.sc*b.C.scale;                                  /* and no shoving: if the one just ahead is already stopped at the edge of something, stop behind them */
   for(const o of bodies){if(o===b||o.kind!=='ragdoll'||o.remove||o.dead)continue;const q=o.pts[HIP],dx=(q.x-hip.x)*dir;if(dx>4&&dx<52*s&&Math.abs(q.y-hip.y)<70&&trapCore(o,dir,false))return 'crowd';}
   return null;
@@ -2543,7 +2543,7 @@ function trapCore(b,dir,far){
   const hip=b.pts[HIP],x=hip.x,y=hip.y,s=b.sc*b.C.scale,fF=immuneTo(b,'fire'),fS=immuneTo(b,'shock'),fH=immuneTo(b,'hit');
   for(const f of fans){if(Math.abs(f.dx)<.4)continue;let now=false,next=false;for(const up of [0,45*s,78*s]){if(inStream(f,x,y-up,0))now=true;for(const st of far?[48,100,150]:[48])if(inStream(f,x+dir*st,y-up,14))next=true;}
     if(next&&!now&&streamDeadly(f))return 'fan';}                         /* about to step into a wind that ends in a trap */
-  for(const P of pads){const dx=(P.x-x)*dir;if(dx>-(P.w/2+6)&&dx<P.w/2+(far?120:34)&&P.y>y&&P.y<y+110*s)return 'pad';}
+  if(!b.midGo)for(const P of pads){const dx=(P.x-x)*dir;if(dx>-(P.w/2+6)&&dx<P.w/2+(far?120:34)&&P.y>y&&P.y<y+110*s)return 'pad';}
   for(const G of gizmos){if(G.type==='tesla'){if(fS)continue;const dx=(G.x-x)*dir;if(dx>-30&&dx<200+(far?90:24)&&Math.abs(G.y-y)<190)return 'tesla';continue;}if(G.type!=='spikes')continue;const dx=(G.x-x)*dir;if(dx>-(G.w/2+6)&&dx<G.w/2+(far?120:34)&&G.y>y&&G.y<y+110*s)return 'spikes';}   /* and they would rather not be flung into the air by a bouncer */
   for(const o of bodies){if(o.remove||o===b)continue;const k=o.kind;if(k!=='saw'&&k!=='mine'&&k!=='bomb'&&!(o.burn>0))continue;if(k==='saw'?false:k==='mine'||k==='bomb'?fH:fF)continue;
     const p=k==='ragdoll'?o.pts[HIP]:o.pts[o.pts.length-1],dx=(p.x-x)*dir,reach=(k==='saw'?p.r+72*s:k==='bomb'?150:k==='mine'?66*s:80*s)+(far?90:0);
@@ -3117,7 +3117,7 @@ function mechNear(b,o){return isRobot(o)&&bodies.some(m=>m!==b&&m!==o&&m.cid==='
 function tend(b,o){if(tended(b,o))return false;o.tendBy=b;o.tendT=frame;return true;}
 function aidDone(o){return o.dead||o.remove||!aidWound(o);}
 function openCase(b){return b.cid==='detective'&&bodies.some(o=>caseOk(b,o)&&!(b.invNo&&b.invNo.has(o.id))&&Math.abs(o.pts[HIP].x-b.pts[HIP].x)<950&&Math.abs(o.pts[HIP].y-b.pts[HIP].y)<200);}   /* the Detective looks for clues first, and helps people after that */
-function canAid(b){return !b.dead&&!b.blind&&!b.inv&&!b.look&&!b.hitCall&&!(b.hitWait>frame)&&!b.leaveT&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk&&!openCase(b);}
+function canAid(b){return !b.cue&&!b.midGo&&!b.dead&&!b.blind&&!b.inv&&!b.look&&!b.hitCall&&!(b.hitWait>frame)&&!b.leaveT&&!b.C.mean&&!b.medic&&!b.cop&&!b.ff&&!(b.callT>0)&&b!==possessed&&(b.mode==='stand'||isWalk(b)||b.mode==='dance')&&b.balance>.8&&!b.react&&!b.fearOf&&!b.grudge&&!(b.burn>0)&&!b.held&&!b.swim&&!b.liqType&&!(b.sleep>0)&&!b.zombie&&!b.tumble&&!b.atk&&!openCase(b);}
 // someone b could walk over to and bandage: hurt, not in a fight, not on fire or in a pool, staying put, and not an enemy
 function aidOk(b,o,busy){if(b.save||b.cid==='captain'&&heroOn||!busy&&(tended(b,o)||o.snackInc>frame||mechNear(b,o)))return false;   /* Captain Flop needs no bandages: he heals with his hands (heroHeal) */if(b.cid==='spike'&&o.cid!=='spike')return false;   /* Spike leaves the bandaging to the others: he only pierced whoever he helped, and everyone he brushed past on the way, all over again */
  
@@ -3448,7 +3448,7 @@ function drawThought(g,b,hd,top){const B=b.thought;g.font='600 11px system-ui';
   const y0=y+h+3.2,y1=top-2,nd=2+Math.round(up/9),cx=clamp(hd.rx,x+4,x+w-4);g.beginPath();for(let i=0;i<nd;i++){const k=(i+.75)/nd;puff(cx+(hd.rx-cx)*k+(i%2?1.5:-1.5),y0+(y1-y0)*k,3.3-1.7*k);}g.fill();
   g.fillStyle='#141a2c';g.textAlign='left';for(let i=0;i<n;i++)g.fillText(B.L[i],x+(w-(n>1?g.measureText(B.L[i]).width:B.w))/2,y+12.5+i*13);g.globalAlpha=1;}
 function besideWall(b){const P=b.pts;for(const i of [HIP,KL,KR,FL,FR]){const p=P[i];if(p.x<XL+34||p.x>XR-34)return true;for(const w of walls){if(p.x<w.minx-40||p.x>w.maxx+40||p.y<w.miny-40||p.y>w.maxy+40)continue;if(distSeg(p.x,p.y,w.x1,w.y1,w.x2,w.y2)<w.hw+26)return true;}}return false;}
-function canSocial(o){return !(traumaOn&&o.trauma>.6)&&!o.inv&&!o.look&&!o.hitCall&&!(o.hitWait>frame)&&!o.leaveT&&!o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
+function canSocial(o){return !o.cue&&!o.midGo&&!(traumaOn&&o.trauma>.6)&&!o.inv&&!o.look&&!o.hitCall&&!(o.hitWait>frame)&&!o.leaveT&&!o.dead&&!o.remove&&!o.held&&(o.mode==='stand'||o.mode==='walk'||o.mode==='zombie')   /* not runners: they do not stop to chat, and nobody stops them for one (the user asked) */&&o.frozen<=0&&o.burn<=0&&o.shock<=0&&!o.grudge&&!(o.sleep>0)&&!(o.jam===Infinity)&&!(o.confT>frame)&&!o.swim&&o.balance>.6;}
 /* Replies. A line that wants an answer leaves cv.pend = {r: the answers that fit it (or a function of the one answering), fun: whether a laugh or a high five can follow}. */
 const STMT=['Ha! True.','Tell me about it.','I know what you mean.','You are not wrong.','Fair enough.','Right?','Hm. Good to know.','Ha! Classic.','I hear you.'],
  QGEN=['Hmm… good question.','Not sure, honestly.','Maybe?','I try not to think about it.','I was wondering the same.'],
@@ -4203,12 +4203,12 @@ function ragThink(b){
   if(b.held&&P[HIP].rs>9)tumbleStart(b);                                                          // swung around fast by the hand
   if(b.tumble){const slow=P[HIP].rs<1.5&&(b.held||P.some(p=>p.gr||p.hit||p.bump));b.tumbleT=slow?b.tumbleT+1:0;
     toppleStep(b);if(b.tumbleT>14||b.swim||++b.tumble>(gravity?900:240)){b.tumble=0;b.tumbleT=0;}else b.balance=0;}else toppleStep(b);
-  if(b.cue&&cueStep(b))return;if(b.cueT&&frame>=b.cueT){b.cueT=0;if(!b.dead&&b.balance>.5&&!b.held){b.facing=b.cueD;react(b,'hit');b.react=null;bubble(b,pick(BOBIN),130,true);}}   /* Bob, just in: the door slams, he turns round and says something */
+  if(b.cue&&cueStep(b))return;if(b.cueT&&frame>=b.cueT){b.cueT=0;if(!b.dead&&b.balance>.5&&!b.held){b.facing=b.cueD;react(b,'hit');b.react=null;bubble(b,pick(BOBIN),130,true);}}   /* Bob, just in: the door slams, he turns round and says something, and then goes to the middle (midThink) */
   if(movie&&b.act){movie.act(b);return;}   /* an actor in the movie: does what the script says and nothing else */
   const I={mv:0,jump:false,crouch:false,arms:'idle',speedMul:1,lean:0};
   b.flop=false;const M=MODES[b.mode];b.cvc=b.mode==='fight'&&b.C.role==='police'&&b!==possessed&&copVsCop(b);if(b!==possessed&&!b.dead&&((b.mech&&b.mech.urgent&&b.cid==='mechanic')||b.mechHold>frame)){}   /* the Mechanic on an urgent repair, and the robot he is fixing, skip their mode (a fight) for now */
   else if(b.hit&&b!==possessed&&b.mode!=='limp')hitThink(b,I);else if(b.hitWait>frame&&b!==possessed&&b.mode!=='limp'){b.react=null;if(b.hitDet&&!b.atk)b.facing=b.hitDet.pts[HIP].x>=P[HIP].x?1:-1;}   /* the Assassin: on a job, or hearing what it is */   /* (an officer told to fight used to patrol and arrest instead; now he fights like anyone, and arrests only when calm: the user asked) */
-  else if(M.think&&b.mode!=='limp')M.think(b,I);if(RELN&&b!==possessed&&b.mode!=='limp')relThink(b,I);if(b.partyTo!==undefined)partyWalk(b,I);if(b.C.nice&&b!==possessed)niceThink(b);if(b.C.mean&&b!==possessed)meanThink(b,I);traumaThink(b,I);if(b.tk)tkStep(b,I);
+  else if(M.think&&b.mode!=='limp')M.think(b,I);if(RELN&&b!==possessed&&b.mode!=='limp')relThink(b,I);if(b.partyTo!==undefined)partyWalk(b,I);if(b.midGo)midThink(b,I);if(b.C.nice&&b!==possessed)niceThink(b);if(b.C.mean&&b!==possessed)meanThink(b,I);traumaThink(b,I);if(b.tk)tkStep(b,I);
   if(b.C.role&&b!==possessed&&b.mode!=='limp'&&!b.cvc&&!b.blind)roleThink(b,I);if(b.cuffT)cuffThink(b,I);if(b.zombie&&!P[HEAD].att)zHeadThink(b,I);else if(b.headCarry)b.headCarry=false;if(hasSp(b.C,'ui'))uiThink(b,I);if(b.anime)animeStep(b,I);if(b.atk&&b.atk.spark&&frame%2===0){const h=P[b.atk.side?HR:HL],a=rnd(0,6.2832),d=rnd(14,26);part(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,-Math.cos(a)*2.4,-Math.sin(a)*2.4,9,rnd(1.5,2.8),pick(['#ff2a3a','#ff7a8a','#b0001c']),{type:1,g:0});}if(b.impale)impaleStep(b,I);if(b.impaledBy&&(b.impaledBy.remove||!b.impaledBy.impale||b.impaledBy.impale.o!==b))b.impaledBy=null;if(b.auraT>frame&&!b.dead&&frame%3===0)part(P[HIP].x+rnd(-14,14),P[HIP].y+rnd(-34,20),rnd(-.3,.3),-rnd(1.5,3.2),rnd(12,20),rnd(1.5,3),pick(['#ffe066','#fff3b0','#ffb62e']),{type:1,g:-.04});
   if(b.drinkT>frame){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HEAD].x+b.facing*7*s;I.fy=P[HEAD].y+6*s;I.fmv=8;}                                    // bottle to its lips
   else if(b.flowerT>frame&&I.arms==='idle'&&!b.lvA){const s=b.C.scale*b.sc;I.arms='five';I.fx=P[HIP].x+b.facing*11*s;I.fy=P[NECK].y+15*s;I.fmv=5;}   // carrying the flower it was given, up at its chest   // a job to do; and anyone in handcuffs stays put
@@ -5343,7 +5343,7 @@ const DESTROYG={trap:1,press:1,burner:1,turret:1,door:1},TURGUN={n:1,spread:.035
 const DOORW=88,DOORH=168;
 function doorAt(x,y){for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(G.type==='door'&&Math.abs(x-G.x)<G.w/2+12&&y>G.y-G.h-12&&y<G.y+8)return G;}return null;}
 function doorFlip(G){if(G.cueB)return;G.shut=!G.shut;G.v=0;if(!G.shut)sfx('dooropen');}
-function doorWalls(G,on){if(G.scenery)return;const a=G.x-G.w/2+7,b=G.x+G.w/2-7,t=G.y-G.h;if(!G.top){G.top=mkWall(a,t,b,t);G.top.door=G;}if(!walls.includes(G.top))walls.push(G.top);
+function doorWalls(G,on){if(G.scenery||G.cueB)return;   /* (nothing to bump his head on while Bob comes in) */const a=G.x-G.w/2+7,b=G.x+G.w/2-7,t=G.y-G.h;if(!G.top){G.top=mkWall(a,t,b,t);G.top.door=G;}if(!walls.includes(G.top))walls.push(G.top);
   if(on&&!G.sides)G.sides=[a,b].map(x=>{const w=mkWall(x,t,x,G.y-6);w.door=G;return w;});if(!on&&G.sides){walls=walls.filter(w=>!G.sides.includes(w));G.sides=null;}if(G.sides)for(const w of G.sides)if(!walls.includes(w))walls.push(w);}
 function doorSweep(){let any=false;for(const w of walls)if(w.door&&!gizmos.includes(w.door)){any=true;break;}if(any)walls=walls.filter(w=>!w.door||gizmos.includes(w.door));}
 function doorStep(G){doorWalls(G,G.k>=1);if(G.dim>0&&!G.cueB)G.dim=Math.max(0,G.dim-.05);
@@ -5357,7 +5357,8 @@ function doorStep(G){doorWalls(G,G.k>=1);if(G.dim>0&&!G.cueB)G.dim=Math.max(0,G.
     else if(b.kind==='ragdoll'&&!warded(b)&&!uiOn(b)){b.planted=false;if(!b.dead){mark(b,'steeldoor',null);damage(b,14+n*5);b.stun=Math.max(b.stun,60);tumbleStart(b);react(b,'hit');}hurtPart(fp,.4,.4);if(pasteOn)partHit(b,fp,14);bleedFx(b,fp.x,fp.y,5+n,dir,-1,5);say(b.pts[HEAD].x,b.pts[HEAD].y-34,'SLAM!','#ffe066',16);}}
   if(last){doorWalls(G,true);shake=Math.max(shake,8);sfx('doorslam');for(const x of [x0+6,x1-6])sparks(x,G.y-3,8,'#ffe9a8',5);smoke(x0,G.y-4,3);smoke(x1,G.y-4,3);}}
 function drawDoorBack(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h;g.fillStyle='#0a0e1c';g.fillRect(x-w/2,t,w,h);const q=g.createLinearGradient(0,t,0,G.y);q.addColorStop(0,'rgba(60,80,150,0)');q.addColorStop(1,'rgba(90,110,180,.16)');g.fillStyle=q;g.fillRect(x-w/2,t,w,h);}
-/* the slab and the frame are nearer to us than whoever stands in the doorway */
+/* a door that stands open is behind whoever walks past: they used to slide through its side posts (the user: "it looks like bob phases through the door"). Once the slab comes down, it and the frame are nearer to us than whoever stands in the doorway */
+function doorBehind(G){return G.k===0&&!G.shut&&!(G.cueB&&G.cueB.cue&&G.cueB.cue.p<.6);}
 function drawDoorFront(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h,x0=x-w/2;
   if(G.dim>0){g.fillStyle='rgba(10,14,28,'+Math.min(1,G.dim)+')';g.fillRect(x0,t,w,h);}
   if(G.k>0){const H1=h*G.k;g.save();g.beginPath();g.rect(x0,t,w,H1);g.clip();g.translate(0,H1-h);g.fillStyle='#7d89a6';g.fillRect(x0,t,w,h);const n=4,ph=(h-22)/n;for(let i=0;i<n;i++){const y=t+7+i*ph;g.fillStyle='#66718f';g.fillRect(x0+13,y,w-26,ph-7);g.fillStyle='#99a5c2';g.fillRect(x0+13,y,w-26,3);g.fillStyle='#4d5876';for(const rx of [x0+18,x0+w-18]){g.beginPath();g.arc(rx,y+ph/2-3,2,0,6.3);g.fill();}}
@@ -5368,19 +5369,26 @@ function drawDoorFront(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h,x0=x-w/2;
    b.cue: somebody walking to a spot by order ({x,G,t}); it ends when he is there, or as soon as anything happens to him. */
 let bobCame=false;
 const BOBIN=['Hi, I am Bob. First day at the job.','Hi, I am Bob. I am horribly qualified for this.','That is a very heavy door.','Um, hi! Where is the work room?','Oh. It locks from that side.'];
-/* where Bob's door goes: [x, height, scenery]. As near to an edge of the map as it can be, on dry ground, with room to walk out and nothing dangerous about. A low ledge above makes the door lower; where even that does not fit, the door is only scenery, behind the ledges, and blocks nobody */
-function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(const [h,sc0] of [[DOORH,0],[138,0],[DOORH,1]]){let best=null,bs=1e9;for(let k=0;k<(XR-XL)-2*m;k+=12)for(const x of [XL+m+k,XR-m-k]){const y=sc0?FLOOR:groundBelow(x,FLOOR-30);if(y<FLOOR-2)continue;const d=x<(XL+XR)/2?1:-1,a=Math.min(x-d*m,x+d*(DOORW/2+54)),b=Math.max(x-d*m,x+d*(DOORW/2+54)),t=y-h-10;if(a<XL-2||b>XR+2)continue;let sc=k*.5,no=false;
-    for(const w of walls)if(w.maxx+w.hw>a&&w.minx-w.hw<b&&w.maxy+w.hw>(sc0?y-125:t)&&w.miny-w.hw<y+4){if(sc0&&(w.miny-w.hw>y-14||(d>0?w.minx-w.hw>x+26:w.maxx+w.hw<x-26))){sc+=300;continue;}no=true;break;}if(no)continue;
-    for(const o of bodies){if(o.kind==='anchor'||o.maxy<t)continue;const n=BADB[o.kind]?46:0;if(o.maxx<a-n||o.minx>b+n)continue;if(n){no=true;break;}sc+=o.kind==='ragdoll'?60:400;}if(no)continue;   /* (whoever and whatever stands there is moved aside, but a place without is better) */
+/* where Bob's door goes: [x, height, scenery]. As near to an edge of the map as it can be (in the outer quarters if at all possible, so there is a way to go to the middle), on dry ground, with room to walk out and nothing dangerous about. A low ledge above makes the door lower; where even that does not fit, the door is only scenery, behind the ledges, and blocks nobody */
+function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(const lim of [.24,1])for(const [h,sc0] of [[DOORH,0],[138,0],[DOORH,1]]){let best=null,bs=1e9;for(let k=0;k<((XR-XL)-2*m)*lim;k+=12)for(const x of [XL+m+k,XR-m-k]){const y=sc0?FLOOR:groundBelow(x,FLOOR-30);if(y<FLOOR-2)continue;const d=x<(XL+XR)/2?1:-1,a=Math.min(x-d*m,x+d*(DOORW/2+54)),b=Math.max(x-d*m,x+d*(DOORW/2+54)),t=y-h-10;if(a<XL-2||b>XR+2)continue;let sc=k*.5,no=false;
+    for(const w of walls)if(!w.door&&w.maxy-w.miny>50&&w.maxy-w.miny>(w.maxx-w.minx)*2&&w.maxy>y-30&&(w.minx-x)*d>0&&(w.minx-(XL+XR)/2)*d<0){no=lim<1;sc+=300;break;}if(no)continue;   /* (shut in: a wall between here and the middle) */
+    for(const w of walls)if(w.maxx+w.hw>a&&w.minx-w.hw<b&&w.maxy+w.hw>(sc0?y-125:t)&&w.miny-w.hw<y+4){if(sc0&&!(w.maxy-w.miny>(w.maxx-w.minx)*2&&w.maxy>y-60)/* (not through the bars of a cell) */&&(w.miny-w.hw>y-14||(d>0?w.minx-w.hw>x+26:w.maxx+w.hw<x-26))){sc+=300;continue;}no=true;break;}if(no)continue;
+    for(const o of bodies){if(o.kind==='anchor'||o.maxy<t)continue;const n=BADB[o.kind]?46:0;if(o.maxx<a-n||o.minx>b+n)continue;if(n||(lim<1&&o.kind!=='ragdoll'&&o.kind!=='ball')){no=true;break;}sc+=o.kind==='ragdoll'?60:400;}if(no)continue;   /* (whoever and whatever stands there is moved aside, but a place without is better) */
     for(const l of [pads,gizmos,fans,portals])for(const o of l){const w=(o.w||60)/2+(l===gizmos&&o.type!=='kit'?16:0);if(o.x+w>a&&o.x-w<b&&(o.y===undefined||o.y>t)){no=true;break;}}if(no)continue;
     let wet=0;for(let i=0;i<LN;i++)if(LX[i]>a-12&&LX[i]<b+12&&LY[i]>t)wet++;if(wet>2)continue;if(sc<bs){bs=sc;best=x;}}if(best!==null&&bs<9000)return [best,h,sc0];}return null;}
 function bobEnters(){if(bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
   for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}   /* whoever or whatever is in the way stands a little further along */
   let b=null;for(const o of bodies)if(o.kind==='ragdoll'&&o.C===CHARS.bob&&!o.dead&&!o.held&&o!==possessed){b=o;break;}   /* a Bob who was already there by himself is the one who comes in */
-  if(b&&!b.remove)removeBody(b);b=makeRagdoll('bob',x-d*10,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0};b.balance=1;G.cueB=b;}
-function cueEnd(b){const G=b.cue.G;b.cue=null;if(!G)return;G.cueB=null;if(gizmos.includes(G)&&!G.shut&&!b.held){doorFlip(G);b.cueT=frame+34;b.cueD=Math.sign(G.x-b.pts[HIP].x)||1;}}
-function cueStep(b){const C=b.cue,h=b.pts[HIP];if(b.dead||b.held||b.stun>0||b.tumble||b.burn>0||b===possessed||b.mode!=='stand'||++C.t>190||!gizmos.includes(C.G)){cueEnd(b);return false;}
-  const dx=C.x-h.x;if(Math.abs(dx)<8){cueEnd(b);return false;}C.G.dim=clamp(.92*(1-(Math.abs(h.x-C.G.x)-4)/34),0,.92);const I={mv:Math.sign(dx)*Math.min(1,.4+Math.abs(dx)/60),jump:false,crouch:false,arms:'idle',speedMul:.75,lean:0};b.flop=false;b.facing=Math.sign(dx);b.balance=clamp(b.balance+.05,0,1);b.xa='idle';if(b.balance>.02)applyPose(b,I);return true;}
+  if(b&&!b.remove)removeBody(b);b=makeRagdoll('bob',x-d*16,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0,p:0,d};b.balance=1;G.cueB=b;}
+function cueEnd(b){const G=b.cue.G;if(b.cue.p>=1&&b.hp>b.maxHp-8)b.hp=b.maxHp;/* (a scratch from a low ledge over the door does not count) */b.cue=null;if(!b.dead&&!b.held)b.midGo={w:114,t:0,st:0,j:0};if(!G)return;G.cueB=null;if(gizmos.includes(G)&&!G.shut&&!b.held&&Math.abs(b.pts[HIP].x-G.x)>G.w/2+12){/* (not on top of him, if something stopped him in the doorway) */doorFlip(G);b.cueT=frame+34;b.cueD=Math.sign(G.x-b.pts[HIP].x)||1;}}
+/* he comes from inside: far away, small and dark at first, and nearer with every step (C.p, 0 to 1), so that he is in front of the frame by the time he passes it */
+function cueDraw(g,b){const C=b.cue,G=C.G,k=.74+.26*C.p;if(k>=1){drawRag(g,b);return;}g.save();g.translate(G.x,G.y-(1-C.p)*7);g.scale(k,k);g.translate(-G.x,-G.y);drawRag(g,b);g.restore();}
+/* and then to the middle of the map (the user: "make bob walk to the center ingame"). b.midGo: {w: how long he still waits, t, st: how long he has been stuck, j: hops}. He stops for good at anything dangerous, at something he cannot hop over, or when anything happens to him */
+function midThink(b,I){const M=b.midGo,h=b.pts[HIP];if(b.dead||b.held||b===possessed||b.mode!=='stand'||b.grudge||b.fearOf||b.aid||b.cpr||b.swim||b.zombie||b.burn>0||b.liqType||b.sleep>0||b.out||b.cuffT>frame||++M.t>1600){b.midGo=null;return;}
+  if(M.w>0){M.w--;return;}if(b.balance<.6||b.stun>0||b.tumble)return;const dx=(XL+XR)/2-h.x,d=dx>0?1:-1;if(Math.abs(dx)<14||trapAhead(b,d)){b.midGo=null;return;}
+  I.mv=d*Math.min(.6,.3+Math.abs(dx)/90);b.facing=d;if(Math.abs(h.x-h.px)<.12&&b.sup){if(++M.st>40){M.st=0;if(++M.j>4){b.midGo=null;return;}I.jump=true;}}else M.st=0;}
+function cueStep(b){const C=b.cue,h=b.pts[HIP];if(b.dead||b.held||b.stun>0||b.tumble||b.burn>0||b===possessed||b.mode!=='stand'||++C.t>300||!gizmos.includes(C.G)){cueEnd(b);return false;}
+  const dx=C.x-h.x;if(Math.abs(dx)<8){cueEnd(b);return false;}C.p=Math.max(C.p,clamp(((h.x-C.G.x)*C.d+16)/30,0,1));C.G.dim=.94*clamp(1-C.p/.55,0,1);const I={mv:Math.sign(dx)*(C.p<1?.34:Math.min(1,.4+Math.abs(dx)/60)),jump:false,crouch:false,arms:'idle',speedMul:.75,lean:0};b.flop=false;b.facing=Math.sign(dx);b.balance=clamp(b.balance+.05,0,1);b.xa='idle';if(b.balance>.02)applyPose(b,I);return true;}
 function gizmoDestroy(G){
   if(G.type==='door'){doorStep(G);return;}
   if(G.type==='trap'){
@@ -5538,8 +5546,8 @@ function drawGizmos(g){
 function gadgetStep(){
   for(const S of bodies)if(S.kind==='saw'&&!S.remove)sawChew(S);
   for(const b of bodies){if(b.padCd>0)b.padCd--;if(b.portCd>0)b.portCd--;}
-  for(const pd of pads){if(pd.t>0)pd.t--;const x0=pd.x-pd.w/2,x1=pd.x+pd.w/2;
-    for(const b of bodies){if(b.kind==='anchor'||b.padCd>0||b.maxx<x0||b.minx>x1||b.maxy<pd.y-26||b.miny>pd.y+16)continue;
+  for(const pd of pads){if(pd.t>0)pd.t--;const x0=pd.x-pd.w/2,x1=pd.x+pd.w/2;   /* (b.midGo: Bob on his way to the middle steps across it with care, and it does not go off) */
+    for(const b of bodies){if(b.midGo)continue;if(b.kind==='anchor'||b.padCd>0||b.maxx<x0||b.minx>x1||b.maxy<pd.y-26||b.miny>pd.y+16)continue;
       let hit=false;for(const p of b.pts)if(p.x>x0&&p.x<x1&&p.y+p.r>pd.y-12&&p.y<pd.y+6){hit=true;break;}
       if(!hit)continue;for(const p of b.pts)if(!p.pin)p.py=p.y+17;
       b.padCd=14;pd.t=10;if(b.kind==='ragdoll'){b.airT=14;b.planted=false;}sfx('jump',.8);}}
@@ -7935,9 +7943,10 @@ function render(a){
   if(tele&&!tele.b.remove){g.strokeStyle='rgba(227,166,255,.5)';g.lineWidth=14;g.lineCap='round';for(const s of tele.b.sticks){if(s.cut||s.kind!=='bone')continue;g.beginPath();g.moveTo(s.p.rx,s.p.ry);g.lineTo(s.q.rx,s.q.ry);g.stroke();}}
   drawGizmos(g);drawAmbulances(g);
   if(capeBits.length)drawCapeBits(g);
-  for(const b of bodies)if(b.kind==='ragdoll'&&!(b.cprShow>=frame-2||b.topT>=frame-2))drawRag(g,b);
+  for(const G of gizmos)if(G.type==='door'&&doorBehind(G))drawDoorFront(g,G);
+  for(const b of bodies)if(b.kind==='ragdoll'&&!(b.cprShow>=frame-2||b.topT>=frame-2)){if(b.cue&&b.cue.G)cueDraw(g,b);else drawRag(g,b);}
   for(const b of bodies)if(b.kind==='ragdoll'&&(b.cprShow>=frame-2||b.topT>=frame-2))drawRag(g,b);                        // someone kneeling over a body to give CPR is beside it, nearer to us: drawn on top of it
-  for(const G of gizmos)if(G.type==='door')drawDoorFront(g,G);
+  for(const G of gizmos)if(G.type==='door'&&!doorBehind(G))drawDoorFront(g,G);
   if(MAPS[curMap].front){g.save();MAPS[curMap].front(lightBg?lightCtx(g):g,f=>XL+f*(XR-XL),hh=>FLOOR-hh*Math.min(1,(FLOOR-CEIL)/560));g.restore();}   /* what stands in front of everyone (the DJ's decks) */
   drawFluid(g);
   for(const b of bodies)if(b.kind==='ragdoll')drawRagOverlay(g,b);
