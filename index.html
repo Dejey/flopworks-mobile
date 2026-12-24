@@ -631,7 +631,7 @@ const CHARS={
   col:{skin:'#ffb347',shirt:'#ff6a2a',pants:'#d9411e',shoe:'#7a1f10'},face:'normal'},
  spike:{name:'Spike',tag:'Cactus',desc:'Covered in thorns: anyone who touches him gets pierced, and the thorns stay stuck in until they are pulled out. Balls and balloons pop on him. In a fight he grows a long spike out of his fist and drives it into whoever he is fighting: it breaks off and stays in. Water heals him and he never needs air.',scale:1,thick:1.2,mass:1.1,speed:2,jump:9.5,str:1.1,rate:.95,pose:1,poise:1.3,grav:1,bounce:.12,hp:120,tear:3,gib:.4,res:{impact:.8,fire:1.4,shock:1},special:'needles',specials:['stab','needles'],spName:'Spike Stab and Needle Burst',spCd:260,
   col:{skin:'#4fae5a',shirt:'#3f9a4c',pants:'#3f9a4c',shoe:'#c96f3b'},face:'normal'},
- boo:{name:'Boo',tag:'Ghost',desc:'Floaty and see-through. Hovers off the ground, can\'t be cut, barely feels a hit, and scares everyone away. Friends with zombies.',hover:13,scale:.95,thick:1.3,head:1.15,mass:.35,speed:2.2,jump:7,str:.6,rate:1,pose:.9,poise:.6,grav:.22,bounce:.2,hp:60,tear:0,gib:0,alpha:.6,res:{impact:.15,fire:.5,shock:1.5},special:'spook',spName:'Spook',spCd:280,
+ boo:{name:'Boo',tag:'Ghost',desc:'Floaty and see-through. Hovers off the ground, blades can\'t cut him (Brute Force can still pull him apart), barely feels a hit, and scares everyone away. Friends with zombies.',hover:13,scale:.95,thick:1.3,head:1.15,mass:.35,speed:2.2,jump:7,str:.6,rate:1,pose:.9,poise:.6,grav:.22,bounce:.2,hp:60,tear:0,gib:0,alpha:.6,res:{impact:.15,fire:.5,shock:1.5},special:'spook',spName:'Spook',spCd:280,
   col:{skin:'#eef1ff',shirt:'#e3e8ff',pants:'#d7defc',shoe:'#c5cef5'},face:'ghost'},
  medic:{name:'Medic',tag:'Paramedic',role:'medic',desc:'Never stops talking about health. Shocks the dead back to life, hands broccoli to the hurt, and eats it himself when nobody needs it. Also the one who turns up by ambulance.',scale:1,mass:1,speed:2.6,jump:10.5,str:.9,rate:1,pose:1,poise:1.1,grav:1,bounce:.15,hp:110,tear:2.8,gib:.5,res:{impact:.7,fire:1,shock:1},special:'broccoli',spName:'Broccoli',spCd:600,
   col:{skin:'#e9b98a',shirt:'#f4f6fb',pants:'#2f5d8a',shoe:'#1c1c22'},face:'normal'},
@@ -5590,7 +5590,8 @@ function headSlice(b,x1,y1,x2,y2,dx,dy,pw,free){   /* free: the head is off its 
    comes away with a short stump left behind. A stub or a piece that is grabbed tears at whatever bone it is on. Both torn ends are marked to show bone
    and nerves every time (wfb, wfn), and b.sinew holds the nerves that still join them for a moment. */
 const BRUTEPULL=20,SINEWMAX=78,BRUTEIN=[SN,SP,SP,UAL,FAL,UAR,FAR,THL,SHL,THR,SHR];   /* by point: HEAD,NECK,HIP,EL,HL,ER,HR,KL,FL,KR,FR */
-function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b)||b.C.tear===0)return false;
+function ghostly(b){return b.cid==='boo'||b.C.base==='boo';}   /* a ghost: blades go through him, but the hand can still pull him apart (the user: "rip Boo too") */
+function bruteRip(p,dx,dy){const b=p.b;if(b.kind!=='ragdoll'||warded(b)||(b.C.tear===0&&!ghostly(b)))return false;
   const d=hyp(dx,dy)||1;dx/=d;dy/=d;const want=BRUTEIN[b.pts.indexOf(p)];let s=null,sr=-1;
   for(let k=0;k<b.sticks.length;k++){const t=b.sticks[k];if(t.cut||t.kind!=='bone'||t.nocut||(t.p!==p&&t.q!==p))continue;const root=t.src===undefined?k:t.src;if(root>SHR)continue;if(root===want){s=t;sr=root;break;}if(!s){s=t;sr=root;}}
   if(!s)return false;mark(b,'hand',HAND);
