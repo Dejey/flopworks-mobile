@@ -544,7 +544,7 @@ function mapToCamera(quiet){
     if(b.kind==='ragdoll'){b.planted=false;b.react=null;b.hitGuard=40;}}
   for(const wl of walls){wl.x1+=dx;wl.x2+=dx;wl.minx+=dx;wl.maxx+=dx;wl.y1+=dy;wl.y2+=dy;wl.miny+=dy;wl.maxy+=dy;}
   for(let i=0;i<LN;i++){LX[i]+=dx;LPX[i]+=dx;LY[i]+=dy;LPY[i]+=dy;if(LX[i]<XL+FRAD||LX[i]>X1-FRAD||LY[i]>Y1-FRAD||LY[i]<CEIL+FRAD)LDEAD[i]=1;}
-  for(const list of [pads,fans,portals,gizmos,fires,scorch,stains]){for(const o of list){o.x+=dx;if(o.y!==undefined)o.y+=dy;if(o.rx!==undefined){o.rx+=dx;o.px+=dx;o.ry+=dy;o.py+=dy;}}
+  for(const list of [pads,fans,portals,gizmos,fires,scorch,stains]){for(const o of list){o.x+=dx;if(o.y!==undefined)o.y+=dy;if(o.rx!==undefined){o.rx+=dx;o.px+=dx;o.ry+=dy;o.py+=dy;}}if(list===gizmos)doorKeep(X1,Y1);
     for(let i=list.length-1;i>=0;i--){const o=list[i];if(o.x<XL||o.x>X1||(o.y!==undefined&&(o.y<CEIL||o.y>Y1+6)))list.splice(i,1);else if(o.y!==undefined&&(list===pads||list===gizmos)&&o.y>Y1)o.y=Y1;}}
   for(let i=walls.length-1;i>=0;i--){const wl=walls[i];if(wl.maxx<XL||wl.minx>X1||wl.maxy<CEIL||wl.miny>Y1)walls.splice(i,1);}
   fx=[];parts=[];texts=[];flames=[];fireworks=[];fwStars=[];fwGlow=[];geysers=[];ambulances.length=0;for(const b of bodies)if(b.medic)b.medic=null;
@@ -3432,7 +3432,7 @@ const THINK={
  nearHurt:['{v} does not look so good.','Ouch. Poor {v}.','Should I help {v}?'],
  who:{captain:['That is REALLY him. Stay cool. Stay cool.','He looks taller on television.','Do I ask for an autograph? I will ask.','I have his lunchbox at home.'],assassin:['Do not make eye contact.','Is {v} here for me?!'],detective:['Do I look guilty? I feel guilty.','{v} is writing something down. About me?'],spike:['Do not hug {v}. Do not hug {v}.','So many thorns. Two steps back.'],zed:['He is friendly. He is friendly. He is friendly.','He smells like old socks.'],medic:['Please, no more broccoli.','Stand up straight. {v} is looking.'],chef:['Something smells delicious.','Is it lunchtime yet, {v}?'],cop:['Act natural.','I did nothing wrong. Did I?'],dj:['I cannot stop tapping my foot.'],boo:['I can see right through {v}.'],puff:['Do not poke {v}. Do not poke {v}.'],ember:['Nice and warm over here.','My eyebrows. My poor eyebrows.'],frost:['Brrr. It is chilly next to {v}.'],bob:['{v} is so nice. Suspiciously nice.'],bolt:['Where is the off switch?','Does {v} dream?'],bones:['Somebody give {v} a sandwich.'],jelly:['I want to poke {v}.'],noodle:['How long are those ARMS?'],shade:['Was {v} there a second ago?'],astro:['Can {v} hear me in there?']},
  thing:{mine:['Is that a mine? That is a mine.','Do not step there.'],bomb:['Why is it ticking?','That is a bomb. Okay. That is a bomb.'],saw:['That is a very fast circle.','Keep all fingers close.'],crate:['I wonder what is in that crate.','I could fit in there.'],ball:['Kick it? Do not kick it. Kick it.'],balloon:['I want the balloon.','Would it carry me?'],turret:['Is that thing looking at me?'],pizza:['Pizza. Pizza. Pizza.','Nobody is watching the pizza…'],burger:['That food has my name on it.'],spikes:['Pointy floor. Bad floor.'],tesla:['My hair is standing up.'],trap:['That is cheese. No. It is a trap.'],peel:['Somebody will slip on that. Not me.'],press:['I will not stand under that.'],belt:['The floor is moving. Is it me?']},
- map:{party:['This song again?','I should have worn better shoes.'],prison:['How many days is it now?','I could dig. With what?','I am innocent. Mostly.'],hospital:['It smells of soap in here.','I only came for a plaster.'],play:['I am not too old for the slide.','First on the swings!'],city:['Rent must be terrible here.','Where did I park?'],volcano:['Why would anyone live here?','Is the ground… humming?'],water:['Did I wait an hour after lunch?','No running by the pool.'],towers:['Do not look down.','That is a long way to fall.'],moon:['I feel light.','Is the moon really cheese?'],gauntlet:['Who designed this place?!','One step at a time.'],empty:['It is very quiet in here.','Echo? …Echo?'],lab:['Are those scientists taking notes?','What are they testing?']}};
+ map:{party:['This song again?','I should have worn better shoes.'],prison:['How many days is it now?','I could dig. With what?','I am innocent. Mostly.'],hospital:['It smells of soap in here.','I only came for a plaster.'],play:['I am not too old for the slide.','First on the swings!'],city:['Rent must be terrible here.','Where did I park?'],volcano:['Why would anyone live here?','Is the ground… humming?'],water:['Did I wait an hour after lunch?','No running by the pool.'],towers:['Do not look down.','That is a long way to fall.'],moon:['I feel light.','Is the moon really cheese?'],gauntlet:['Who designed this place?!','One step at a time.'],empty:['It is very quiet in here.','Echo? …Echo?'],lab:['Are those scientists taking notes?','What are they testing?'],interview:['Do I look nervous?','I should have brought a pen.','Now hiring. Always. That is not a good sign.'],breakroom:['Is it Friday yet?','Who finished the coffee?','I could stay in here all day.']}};
 /* what goes through its head right now: something urgent if there is something urgent, or else a pick between who it is, who is near, what is near and where it is */
 function thoughtFor(b){const T=THINK,L=[],h=b.pts[HIP],own=b.C.lines&&b.C.lines.think,V=(a,o)=>a.map(s=>s.split('{v}').join(o?o.C.name:'them')),mean=!!b.C.mean,stock=b.zombie&&b.cid!=='zed'&&!b.C.custom;
   if(b.sleep>0)return pick(T.sleep);if(b.frozen>0)return pick(T.frozen);if(b===possessed)return pick(T.possessed);if(stock)return pick(T.zombie);if(b.cuffT>frame)return pick(T.cuffed);if(b.held)return pick(T.held);
@@ -5368,11 +5368,11 @@ const DESTROYG={trap:1,press:1,burner:1,turret:1,door:1},TURGUN={n:1,spread:.035
 const DOORW=88,DOORH=168;
 function doorAt(x,y){for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(G.type==='door'&&Math.abs(x-G.x)<G.w/2+12&&y>G.y-G.h-12&&y<G.y+8)return G;}return null;}
 /* G.locked: the door Bob came in by. Once it is shut nobody opens it (the user: "the player cant open the door with his mouse") */
-function doorFlip(G){if(G.cueB)return;if(G.locked&&G.shut){if(G.k>=1&&frame>(G.lockT||0)){G.lockT=frame+30;sfx('click');say(G.x,G.y-G.h-16,'LOCKED','#ff9a9a',16);}return;}G.shut=!G.shut;G.v=0;if(!G.shut)sfx('dooropen');}
+function doorFlip(G){if(G.cueB)return;if(G.to){roomGo(G.to);return;}if(G.locked&&G.shut){if(G.k>=1)roomGo('interview');return;}G.shut=!G.shut;G.v=0;if(!G.shut)sfx('dooropen');}
 function doorWalls(G,on){if(G.scenery||G.cueB)return;   /* (nothing to bump his head on while Bob comes in) */const a=G.x-G.w/2+7,b=G.x+G.w/2-7,t=G.y-G.h;if(!G.top){G.top=mkWall(a,t,b,t);G.top.door=G;}if(!walls.includes(G.top))walls.push(G.top);
   if(on&&!G.sides)G.sides=[a,b].map(x=>{const w=mkWall(x,t,x,G.y-6);w.door=G;return w;});if(!on&&G.sides){walls=walls.filter(w=>!G.sides.includes(w));G.sides=null;}if(G.sides)for(const w of G.sides)if(!walls.includes(w))walls.push(w);}
 function doorSweep(){let any=false;for(const w of walls)if(w.door&&!gizmos.includes(w.door)){any=true;break;}if(any)walls=walls.filter(w=>!w.door||gizmos.includes(w.door));}
-function doorStep(G){if(G.cueB){const b=G.cueB;if(b.remove||!bodies.includes(b)||!b.cue){G.cueB=null;G.late=1;G.lateB=null;}else if(b.held||b.dead)cueEnd(b);}if(G.late)doorLate(G);doorWalls(G,G.k>=1);if(G.dim>0&&!G.cueB)G.dim=Math.max(0,G.dim-.05);
+function doorStep(G){roomTouch(G);if(G.cueB){const b=G.cueB;if(b.remove||!bodies.includes(b)||!b.cue){G.cueB=null;G.late=1;G.lateB=null;}else if(b.held||b.dead)cueEnd(b);}if(G.late)doorLate(G);doorWalls(G,G.k>=1);if(G.dim>0&&!G.cueB)G.dim=Math.max(0,G.dim-.05);
   if(!G.shut){if(G.k>0){G.k=Math.max(0,G.k-.035);if(G.k===0)sfx('click');}return;}
   if(G.k>=1)return;G.v=(G.v||0)+.024;const y0=G.y-G.h+G.h*G.k;G.k=Math.min(1,G.k+G.v);const yb=G.y-G.h+G.h*G.k,x0=G.x-G.w/2,x1=G.x+G.w/2,last=G.k>=1;
   for(const b of bodies){if(b.kind==='anchor'||b.remove||b.maxx<x0||b.minx>x1||b.maxy<G.y-G.h||b.miny>G.y+8)continue;
@@ -5390,7 +5390,8 @@ function drawDoorFront(g,G){const x=G.x,w=G.w,h=G.h,t=G.y-h,x0=x-w/2;
   if(G.k>0){const H1=h*G.k;g.save();g.beginPath();g.rect(x0,t,w,H1);g.clip();g.translate(0,H1-h);g.fillStyle='#7d89a6';g.fillRect(x0,t,w,h);const n=4,ph=(h-22)/n;for(let i=0;i<n;i++){const y=t+7+i*ph;g.fillStyle='#66718f';g.fillRect(x0+13,y,w-26,ph-7);g.fillStyle='#99a5c2';g.fillRect(x0+13,y,w-26,3);g.fillStyle='#4d5876';for(const rx of [x0+18,x0+w-18]){g.beginPath();g.arc(rx,y+ph/2-3,2,0,6.3);g.fill();}}
     g.fillStyle='#1a1a22';g.fillRect(x0,G.y-11,w,11);g.fillStyle='#ffd24a';for(let sx=x0-12;sx<x0+w;sx+=20){g.beginPath();g.moveTo(sx,G.y);g.lineTo(sx+10,G.y-11);g.lineTo(sx+20,G.y-11);g.lineTo(sx+10,G.y);g.fill();}g.restore();}
   g.fillStyle='#46527c';g.fillRect(x0-2,t-8,12,h+8);g.fillRect(x0+w-10,t-8,12,h+8);g.fillRect(x0-2,t-10,w+4,16);g.fillStyle='#64719f';g.fillRect(x0-2,t-10,w+4,3);g.fillRect(x0-2,t-7,3,h+7);g.fillRect(x0+w-10,t+6,3,h-6);
-  g.fillStyle='#1b2038';g.beginPath();g.arc(x,t-2,5,0,6.3);g.fill();g.fillStyle=G.k>=1?'#e5484d':G.shut?(frame%8<4?'#ff8a5a':'#7a2a2a'):'#53d18a';g.beginPath();g.arc(x,t-2,3.4,0,6.3);g.fill();}
+  g.fillStyle='#1b2038';g.beginPath();g.arc(x,t-2,5,0,6.3);g.fill();g.fillStyle=G.k>=1?'#e5484d':G.shut?(frame%8<4?'#ff8a5a':'#7a2a2a'):'#53d18a';g.beginPath();g.arc(x,t-2,3.4,0,6.3);g.fill();
+  const L=G.label||(G.locked&&G.k>=1&&h>=DOORH?'INTERVIEWS':'');if(L){const lx=clamp(x,XL+w/2+8,XR-w/2-8);g.fillStyle='#1b2547';g.strokeStyle='#ffd24a';g.lineWidth=2;rr(g,lx-w/2-6,t-38,w+12,22,5);g.fill();g.stroke();g.fillStyle='#ffd24a';g.font='800 12.5px system-ui,sans-serif';g.textAlign='center';g.fillText(L,lx,t-22.5);g.textAlign='left';}}
 /* ---- Bob comes to work: the first time Start is pressed after the game is opened, Bob walks in through a steel door at the edge of the map, and it slams behind him (the user: "make it so when you first join flopworks, bob walks through the door then it shuts") ----
    b.cue: somebody walking to a spot by order ({x,G,t}); it ends when he is there, or as soon as anything happens to him. */
 let bobCame=false;
@@ -5405,8 +5406,9 @@ function doorSpot(){const m=DOORW/2+4,BADB={mine:1,bomb:1,saw:1,meteor:1};for(co
 /* Settings, Bob walks in (the user: "make it a setting where you can disable the walk") */
 let walkInOn=true;
 function setWalkIn(v){walkInOn=v;if(!v)for(const b of bodies)if(b.midGo)b.midGo=null;$('setWalkIn').checked=v;try{localStorage.setItem('flopworksM.walkin',v?'1':'0');}catch(e){}}
-function bobEnters(){if(!walkInOn||bobCame||movie)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],locked:true,k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
-  for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}   /* whoever or whatever is in the way stands a little further along */
+function doorClear(x,y,d){for(const o of bodies){if(o.kind==='anchor'||o.remove||o.maxy<y-DOORH-10)continue;const a=x-d*(DOORW/2+4),e=x+d*(DOORW/2+56);if(o.maxx<Math.min(a,e)||o.minx>Math.max(a,e))continue;const mv=d>0?e+14-o.minx:e-14-o.maxx;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx=p.x;p.rx=p.x;p.sx=undefined;}o.planted=false;}}
+function bobEnters(){if(!walkInOn||bobCame||movie||MAPS[curMap].room)return;bobCame=true;const at=doorSpot();if(!at)return;const x=at[0],y=FLOOR,d=x<(XL+XR)/2?1:-1,G={type:'door',x,y,w:DOORW,h:at[1],scenery:at[2],locked:true,k:0,shut:false,cd:0,dim:.92};gizmos.push(G);sceneFresh=false;
+  doorClear(x,y,d);
   let b=null;for(const o of bodies)if(o.kind==='ragdoll'&&o.C===CHARS.bob&&!o.dead&&!o.held&&o!==possessed){b=o;break;}   /* a Bob who was already there by himself is the one who comes in */
   if(b&&!b.remove)removeBody(b);const x0=clamp(x-d*66,XL+16,XR-16);b=makeRagdoll('bob',x0,y-85*CHARS.bob.scale,'stand');b.facing=d;b.cue={x:x+d*(DOORW/2+36),G,t:0,p:0,d,run:Math.abs(x-x0)};b.collide=false;b.balance=1;G.cueB=b;}
 function cueEnd(b){const G=b.cue.G,cd=b.cue.d;if(b.cue.p>=1&&b.hp>b.maxHp-8)b.hp=b.maxHp;/* (a scratch from a low ledge over the door does not count) */b.cue=null;b.collide=true;if(!b.dead&&!b.held)b.midGo={w:114,t:0,st:0,j:0};if(!G)return;G.cueB=null;if(gizmos.includes(G)&&!G.shut&&!b.held&&(b.pts[HIP].x-G.x)*cd>G.w/2+12){/* (not on top of him, if something stopped him in the doorway) */doorFlip(G);b.cueT=frame+34;b.cueD=Math.sign(G.x-b.pts[HIP].x)||1;}else if(!G.shut){G.late=1;G.lateB=b;}}
@@ -5422,6 +5424,36 @@ function midThink(b,I){const M=b.midGo,h=b.pts[HIP];if(b.dead||b.held||b===posse
   I.mv=d*Math.min(.6,.3+Math.abs(dx)/90);b.facing=d;if(Math.abs(h.x-h.px)<.12&&b.sup){if(++M.st>40){M.st=0;if(++M.j>4){b.midGo=null;return;}I.jump=true;}}else M.st=0;}
 function cueStep(b){const C=b.cue,h=b.pts[HIP];if(b.dead||b.held||b.stun>0||b.tumble||b.burn>0||b===possessed||b.mode!=='stand'||++C.t>300||!gizmos.includes(C.G)){cueEnd(b);return false;}
   const dx=C.x-h.x;if(Math.abs(dx)<8){cueEnd(b);return false;}const go=(h.x-C.G.x)*C.d;C.p=Math.max(C.p,clamp((go+C.run)/(C.run+14),0,1));if(go>=0){C.out=true;b.collide=true;}C.G.dim=.94*clamp((-go-6)/Math.max(14,C.run-24),0,1);const I={mv:Math.sign(dx)*Math.min(.8,.4+Math.abs(dx)/60),jump:false,crouch:false,arms:'idle',speedMul:.75,lean:0};b.flop=false;b.facing=Math.sign(dx);b.balance=clamp(b.balance+.05,0,1);b.xa='idle';if(b.balance>.02)applyPose(b,I);return true;}
+function doorKeep(X1,Y1){for(const G of gizmos)if(G.type==='door'&&(G.to||G.locked)){G.x=G.to?(G.to==='home'?X1-G.w/2-14:XL+G.w/2+14):clamp(G.x,XL+G.w/2+4,X1-G.w/2-4);G.y=Y1;G.top=G.sides=null;walls=walls.filter(w=>w.door!==G);
+    if(G.locked&&!G.scenery&&!G.cueB){const d=G.x<(XL+X1)/2?1:-1,l=G.x-G.w/2-4,r=G.x+G.w/2+4;for(const o of bodies){if(o.kind==='anchor'||o.remove)continue;let x0=1e9,x1=-1e9,y1=-1e9;for(const p of o.pts){x0=Math.min(x0,p.x-p.r);x1=Math.max(x1,p.x+p.r);y1=Math.max(y1,p.y+p.r);}if(x1<l||x0>r||y1<Y1-G.h)continue;const mv=d>0?r+6-x0:l-6-x1;for(const p of o.pts){p.x+=mv;p.px+=mv;p.lx+=mv;p.rx+=mv;p.sx=undefined;}o.planted=false;}}}}
+function bobDoor(){if(MAPS[curMap].room||gizmos.some(G=>G.locked))return;const at=doorSpot();if(!at)return;const x=at[0],d=x<(XL+XR)/2?1:-1;doorClear(x,FLOOR,d);gizmos.push({type:'door',x,y:FLOOR,w:DOORW,h:at[1],scenery:at[2],locked:true,k:1,shut:true,cd:0,dim:0});}
+const ROOMLIQ=()=>[LX,LY,LPX,LPY,LVX,LVY,LTYPE,LTM,LCD,LRHO,LBL,LBC,LATK,LATT,LATD,LATL];
+let roomSave={},roomHome='lab',roomT=null,roomMoving=false,roomTalk=null;
+function roomTouch(G){const b=possessed;if(roomT||movie||!b||b.dead||b.remove||b.held||!(G.to||(G.locked&&G.k>=1))||!(b.steerT>frame-20))return;const h=b.pts[HIP],dx=h.x-G.x;if(h.y<G.y-G.h||h.y>G.y+8)return;
+  if(G.to?Math.abs(dx)<16:Math.abs(dx)<G.w/2+22&&b.facing*dx<0&&(keys.KeyA||keys.KeyD||keys.ArrowLeft||keys.ArrowRight))roomGo(G.to||'interview');}
+function roomGo(to){if(roomT||movie)return;const id=to==='home'?(MAPS[roomHome]&&!MAPS[roomHome].room?roomHome:'lab'):to;if(!MAPS[id]||id===curMap)return;roomT={id,k:0,out:false};sfx('dooropen');}
+function roomForget(a,b){const own=v=>v&&typeof v==='object'&&(v===b||v.o===b);if(a.soc&&a.soc.partner===b)endChat(a);if(a.grip&&a.grip.o===b)releaseGrip(a);if(a.impale&&a.impale.o===b)impaleEnd(a);for(const k in a)if(own(a[k]))a[k]=null;}
+function roomTake(){const b=possessed;if(!b||b.dead||b.remove)return null;if(b.grip)releaseGrip(b);if(b.impale)impaleEnd(b);cprDrop(b);for(const o of bodies)if(o!==b&&o.kind==='ragdoll'){if(o.cpr&&o.cpr.o===b)cprDrop(o);roomForget(o,b);roomForget(b,o);}
+  for(const l of links)if((l.p&&l.p.b===b)!==(l.q&&l.q.b===b))l.cut=true;const mine=links.filter(l=>!l.cut&&l.p&&l.p.b===b);links=links.filter(l=>!l.cut&&!mine.includes(l));bodies=bodies.filter(o=>o!==b);for(let i=0;i<LN;i++){const o=LATO[i];if(o&&(o.b===b||(o.p&&o.p.b===b)))LATO[i]=null;}return {b,links:mine};}
+function roomPack(){const n=LN;return {bodies,links,walls,fires,scorch,burns,fireSrc,stains,splats,splatBake,splatBakeN,splatBakeA,pads,fans,portals,gizmos,dropped,capeBits,partyQ,flasks,bond:BONDN,amb:ambulances.slice(),lava:lavaSrc.slice(),liq:ROOMLIQ().map(a=>a.slice(0,n)),lat:LATO.slice(0,n),n,worldSize,gravMode,mayhem,kos,zoom,camX,camY};}
+function roomUnpack(id,R){clearAll();curMap=id;worldSize=R.worldSize;fitWorld();({bodies,links,walls,fires,scorch,burns,fireSrc,stains,splats,splatBake,splatBakeN,splatBakeA,pads,fans,portals,gizmos,dropped,capeBits,partyQ,flasks,mayhem,kos,zoom,camX,camY}=R);BONDN=R.bond;RELN=RELC+BONDN;ambulances.push(...R.amb);lavaSrc.push(...R.lava);
+  while(FMAX<R.n)fluidGrow();ROOMLIQ().forEach((a,i)=>a.set(R.liq[i]));for(let i=0;i<R.n;i++){LATO[i]=R.lat[i];LGR[i]=0;LDEAD[i]=0;}LN=R.n;setGrav(R.gravMode);bgKey='';syncModeUI();syncMapUI();}
+function roomPlace(T,from){const b=T.b,P=b.pts;const D=gizmos.find(G=>G.type==='door'&&(G.to===from||(G.to==='home'&&!MAPS[from].room)||(G.locked&&MAPS[from].room))),d=D?(D.x<(XL+XR)/2?1:-1):1,x=clamp(D?D.x+d*(D.w/2+34):(XL+XR)/2,XL+40,XR-40);
+  let low=-1e9;for(const p of P)if(!p.gone&&p.att!==false)low=Math.max(low,p.y+p.r);const dx=x-P[HIP].x,dy=FLOOR-1-low;for(const p of P){p.x+=dx;p.y+=dy;p.px=p.lx=p.rx=p.x;p.py=p.ly=p.ry=p.y;p.sx=p.sy=undefined;}
+  b.planted=false;b.react=null;b.held=false;b.hitGuard=60;b.steerT=-1e9;b.facing=d;bodies.push(b);links.push(...T.links);possessed=b;select(b);camX=x;}
+function roomSwap(id){const from=curMap;if(mouse.down){mouse.down=false;if(cur.up)cur.up();}if(grab){grab.b.held=false;grab=null;}if(tele){tele.b.held=false;tele=null;}const T=roomTake();roomSave[from]=roomPack();const R=roomSave[id];delete roomSave[id];roomTalk=null;
+  if(R)roomUnpack(id,R);else{roomMoving=true;try{loadMap(id);}finally{roomMoving=false;}bobDoor();}
+  if(T)roomPlace(T,from);try{localStorage.setItem('flopworksM.map',roomHome);}catch(e){}sceneFresh=false;clampCam();mouseWorld();setInfo(MAPS[id].room?'<b>'+MAPS[id].name+'</b> — '+(MAPS[id].desc):'<b>'+MAPS[id].name+'</b> — Back to work. Everything is where you left it.');dispatchEvent(new Event('resize'));}
+function roomFade(dt){if(!roomT)return;if(!roomT.out){roomT.k=Math.min(1,roomT.k+dt*4.5);if(roomT.k>=1){roomT.out=true;try{roomSwap(roomT.id);}catch(e){loopErr(e,'room');loadMap('lab');}}}else{roomT.k-=dt*3.2;if(roomT.k<=0){roomT=null;return;}}
+  const c=cv.getContext('2d');c.save();c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=clamp(roomT.k,0,1);c.fillStyle='#05070e';c.fillRect(0,0,W,H);c.restore();}
+function roomDoor(x,to,label){gizmos.push({type:'door',x,y:FLOOR,w:DOORW,h:152,scenery:1,k:0,shut:false,cd:0,dim:0,to,label});}
+function roomFit(b){return b&&!b.remove&&!b.dead&&!b.held&&!b.zombie&&!b.out&&!(b.sleep>0)&&!(b.frozen>0)&&!(b.burn>0)&&!b.tumble&&!b.grudge&&!b.fearOf&&!b.liqType&&b.balance>.6&&b.mode!=='fight';}
+function roomInterview(){if(!reactOn)return;if(!roomTalk){if(frame%40)return;const a=bodies.find(b=>b.interviewer);if(!roomFit(a)||a===possessed)return;const ax=a.pts[HIP].x;if(Math.abs(ax-XL-(XR-XL)*.66)>70)return;
+    for(const o of bodies){if(o===a||o.kind!=='ragdoll'||o.interviewed||!roomFit(o))continue;const d=ax-o.pts[HIP].x;if(d<50||d>210)continue;for(const v of [a,o])if(v.soc&&v.soc.partner)endChat(v);roomTalk={a,o,t:0};break;}return;}
+  const {a,o}=roomTalk,t=roomTalk.t++;if(!roomFit(a)||!roomFit(o)||Math.abs(a.pts[HIP].x-o.pts[HIP].x)>280){roomTalk=null;return;}
+  if(t===0||t===200||t===400){for(const v of [a,o])if(v.soc)v.soc.cd=Math.max(v.soc.cd||0,320);if(a!==possessed)a.facing=-1;if(o!==possessed)o.facing=1;}for(const v of [a,o])v.reactCd=Math.max(v.reactCd||0,60);
+  if(t===10)bubble(a,'Next! What is your name?',100,true);if(t===120)bubble(o,'Hi! I am '+o.C.name+'!',95,true);if(t===225)bubble(a,'Are you good at anything?',100,true);if(t===335)bubble(o,'No. Not really.',95,true);if(t===440){bubble(a,'Perfect! You are hired!',120,true);sfx('pop',.6);}if(t===570)bubble(o,'What happened to the last guy?',105,true);if(t===690)bubble(a,'What last guy?',110,true);
+  if(t>810){o.interviewed=true;roomTalk=null;}}
 function gizmoDestroy(G){
   if(G.type==='door'){doorStep(G);return;}
   if(G.type==='trap'){
@@ -6088,7 +6120,7 @@ const TOOLS={
     up(){if(wallA&&hyp(mouse.x-wallA.x,mouse.y-wallA.y)>24){walls.push(mkWall(wallA.x,wallA.y,mouse.x,mouse.y));sfx('click');}wallA=null;}},
   eraser:{name:'Eraser',icon:'🧽',desc:'Click or drag over ragdolls, props, ropes and walls to delete them.',
     down(){this.erase(true);},move(){if(mouse.down)this.erase(false);},
-    erase(click){fluidErase(mouse.x,mouse.y,26);for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(Math.abs(mouse.x-G.x)<G.w/2+8&&Math.abs(mouse.y-G.y)<26||G.type==='door'&&doorAt(mouse.x,mouse.y)===G){gizmos.splice(i,1);doorSweep();return;}}const p=findPoint(mouse.x,mouse.y,20,()=>true);if(p){removeBody(p.b,true);return;}
+    erase(click){fluidErase(mouse.x,mouse.y,26);for(let i=gizmos.length-1;i>=0;i--){const G=gizmos[i];if(Math.abs(mouse.x-G.x)<G.w/2+8&&Math.abs(mouse.y-G.y)<26||G.type==='door'&&doorAt(mouse.x,mouse.y)===G){if(G.to)continue;gizmos.splice(i,1);doorSweep();return;}}const p=findPoint(mouse.x,mouse.y,20,()=>true);if(p){removeBody(p.b,true);return;}
       for(let i=walls.length-1;i>=0;i--){const w=walls[i];if(w.door)continue;if(w.conc){if(mouse.x>w.minx-3&&mouse.x<w.maxx+3&&Math.abs(mouse.y-w.y1)<CB/2+3){concreteRemove(clamp(mouse.x,w.minx+1,w.maxx-1),w.y1);return;}continue;}if(distSeg(mouse.x,mouse.y,w.x1,w.y1,w.x2,w.y2)<w.hw+6){walls.splice(i,1);return;}}
       for(const l of links)if(distSeg(mouse.x,mouse.y,l.p.x,l.p.y,l.q.x,l.q.y)<8){l.cut=true;return;}
       if(!click)return;
@@ -8088,6 +8120,7 @@ function loop(now){
   try{if(cine)cineStep(dt);else if(!paused){acc+=dt*timeScale;let n=0;const st0=performance.now();while(acc>=STEP&&n<4){step();acc-=STEP;n++;if(acc>=STEP&&performance.now()-st0>STEPBUDGET){acc=0;break;}}if(n===4)acc=0;   /* STEPBUDGET: once this much of the frame has gone on stepping, the steps still owed are dropped */}else pausedStep();}catch(e){acc=0;loopErr(e,'step');}
   try{camStep();vitFade();}catch(e){loopErr(e,'camera');}
   try{render(paused?1:acc/STEP);}catch(e){loopErr(e,'render');try{const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;}catch(_){}}
+  try{roomFade(dt);}catch(e){roomT=null;loopErr(e,'room');}
   if(now-statT>250){statT=now;let r=0,alive=0;for(const b of bodies)if(b.kind==='ragdoll'){r++;if(!b.dead)alive++;}$('stats').innerHTML='Ragdolls <b>'+alive+'</b>/'+r+' · K.O. <b>'+kos+'</b> · Mayhem <b>'+Math.round(mayhem)+'</b>';}
   try{if(showVit&&now-vitT>120){vitT=now;updateVitals();}}catch(e){loopErr(e,'vitals');}
 }
@@ -8378,7 +8411,7 @@ function buildUI(){
       $('czw').oninput=$('czh').oninput=set;$('czw').onchange=$('czh').onchange=()=>{set();if(curMap==='custom')loadMap('custom');};}}
   $('mapBtn').onclick=()=>showMapMenu(!menuOpen($('mapMenu')));
   document.addEventListener('pointerdown',e=>{const m=$('mapMenu');if(menuOpen(m)&&!m.contains(e.target)&&!$('mapBtn').contains(e.target))showMapMenu(false);});
-  $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>clearAll();$('bReset').onclick=()=>resetScene();
+  $('bPause').onclick=togglePause;$('bGrav').onclick=cycleGrav;$('bClear').onclick=()=>{const D=gizmos.filter(G=>G.to);clearAll();gizmos.push(...D);};$('bReset').onclick=()=>resetScene();
   $('bSet').onclick=()=>{showMapMenu(false);showSettings(!menuOpen($('settings')));};$('setClose').onclick=()=>showSettings(false);
   $('setSound').onchange=e=>{if(e.target.checked===muted)toggleMute();e.target.blur();};
   $('bAll').onclick=()=>{audioKick();spawnAll();};$('setReset').onclick=()=>{setLightBg(false);setCursorKind('cross');setShowVit(true);setBodyFig(true);setGore(true);setGreen(true);setBrutal(true);setWatch(true);setCineOn(true);setSocial(true);setWalkIn(true);setThinkOn(true);setBobVoice(true);setReactOn(true);setAidOn(true);setRotOn(true);setTraumaOn(true);setFilmOn(true);setArrestOn(true);setRiseOn(false);setTurnOn(false);setPassOn(true);setHeroOn(true);setSmoothOn(false);setFastLiq(typeof MOBV!=='undefined');setLow(false);setSplatLife(0);setRealFall(true);setPaste(false);setEdgePan(false);setFullView(false);mapCamDefault();setDefChar('bob',true);if(muted)toggleMute();$('setReset').blur();};
@@ -8486,6 +8519,7 @@ let customSize=[3000,1200];try{const s=(localStorage.getItem('flopworksM.custom'
 function dh(i){return((Math.sin(i*12.9898)*43758.5453)%1+1)%1;}
 function dcCloud(c,x,y,k,a){c.fillStyle='rgba(205,220,250,'+a+')';c.beginPath();c.arc(x-26*k,y,14*k,0,6.3);c.arc(x-6*k,y-9*k,19*k,0,6.3);c.arc(x+18*k,y-2*k,15*k,0,6.3);c.rect(x-28*k,y,48*k,13*k);c.fill();}
 function dcClouds(c,n,y0,y1,a,sp){const w=XR-XL+160;for(let i=0;i<n;i++){const x=XL-80+((dh(i+3)*w+frame*sp*(.5+dh(i+9)))%w);dcCloud(c,x,y0+(y1-y0)*dh(i+21),.6+dh(i+5)*.7,a);}}
+function dcLamp(c,x,y,f){c.strokeStyle='rgba(11,16,34,1)';c.lineWidth=2.5;c.beginPath();c.moveTo(x,CEIL);c.lineTo(x,y-12);c.stroke();c.fillStyle='rgba(43,53,87,1)';c.beginPath();c.moveTo(x-19,y);c.lineTo(x-9,y-13);c.lineTo(x+9,y-13);c.lineTo(x+19,y);c.closePath();c.fill();c.fillStyle='#ffe9a8';c.beginPath();c.arc(x,y+1,6,0,Math.PI);c.fill();c.fillStyle='rgba(255,233,168,.07)';c.beginPath();c.moveTo(x-17,y);c.lineTo(x-125,f);c.lineTo(x+125,f);c.lineTo(x+17,y);c.closePath();c.fill();}
 function dcStars(c,n,y1){if(lightBg)return;c.fillStyle='#fff';for(let i=0;i<n;i++){c.globalAlpha=.2+.45*dh(i+7)*(.7+.3*Math.sin(frame*.04+i));const r=1+dh(i+2)*1.4;c.fillRect(XL+dh(i+50)*(XR-XL),CEIL+dh(i+90)*(y1-CEIL),r,r);}c.globalAlpha=1;}
 function dcHill(c,h,amp,seed,col){c.fillStyle=col;c.beginPath();c.moveTo(XL,FLOOR);const w=XR-XL;for(let i=0;i<=16;i++){const u=i/16;c.lineTo(XL+w*u,FLOOR-h-amp*Math.sin(u*7+seed)-amp*.5*Math.sin(u*15+seed*2));}c.lineTo(XR,FLOOR);c.closePath();c.fill();}
 function dcTree(c,x,h,col){const sw=Math.sin(frame*.015+x)*2.5;c.fillStyle='rgba(98,70,52,.8)';c.fillRect(x-4,FLOOR-h*.5,8,h*.5);c.fillStyle=col;c.beginPath();c.arc(x-h*.16+sw,FLOOR-h*.55,h*.21,0,6.3);c.arc(x+h*.17+sw,FLOOR-h*.57,h*.2,0,6.3);c.arc(x+sw*1.4,FLOOR-h*.78,h*.25,0,6.3);c.fill();}
@@ -8509,6 +8543,37 @@ const MAPS={
       c.fillStyle='rgba(120,145,210,.13)';c.font='900 '+Math.round(Math.min(120,(XR-XL)*.12))+'px system-ui';c.textAlign='center';c.fillText('OG',wx,Y(135));c.textAlign='left';},
     build(m){const {X}=m;makeRagdoll('bob',X(.2),FLOOR-70,'stand');makeRagdoll('noodle',X(.4),FLOOR-80,'dance');makeRagdoll('brick',X(.62),FLOOR-80,'walk');makeRagdoll('puff',X(.8),FLOOR-70,'walk');
       makeCrate(X(.7),FLOOR-30);makeCrate(X(.7)+4,FLOOR-80);makeBall(X(.3),FLOOR-120);}},
+  interview:{name:'💼 Interviews',desc:'Where everybody starts at Flop Works. Billy asks the questions at the desk. The door on the right goes to the work room, the one on the left to the break room: touch a door, or walk through it.',open:true,room:true,
+    theme:{top:'#2b3a66',bot:'#1d2849',grid:'150,175,240',floor:'#3a4469',edge:'#7f8fc4',stripe:'255,210,74'},
+    tick(){roomInterview();},
+    front(c,X){const x=X(.66),y=FLOOR;c.fillStyle='rgba(107,74,52,1)';rr(c,x-94,y-74,188,74,6);c.fill();c.fillStyle='rgba(138,98,70,1)';rr(c,x-106,y-85,212,15,6);c.fill();c.fillStyle='#fdf3d8';c.strokeStyle='#141a30';c.lineWidth=2;rr(c,x-74,y-59,148,34,4);c.fill();c.stroke();c.fillStyle='#141a30';c.textAlign='center';c.font='900 16px system-ui,sans-serif';c.fillText('JOB INTERVIEWS',x,y-36,134);c.textAlign='left';
+      c.fillStyle='#fff';c.fillRect(x+44,y-90,34,5);c.fillStyle='rgba(205,214,235,1)';c.fillRect(x+47,y-94,34,4);},
+    decor(c,X,Y){const w=XR-XL,k=Math.min(1,w/900),n=Math.max(6,Math.round(w/100)),pw=w/n;for(let i=0;i<n;i++){c.fillStyle=i&1?'rgba(45,60,106,1)':'rgba(41,55,98,1)';c.fillRect(XL+i*pw,CEIL,pw+1,FLOOR-CEIL);c.fillStyle='rgba(10,14,30,.2)';c.fillRect(XL+i*pw,CEIL,2,FLOOR-CEIL);}
+      c.fillStyle='rgba(26,36,68,1)';c.fillRect(XL,FLOOR-118,w,118);c.fillStyle='rgba(79,95,149,1)';c.fillRect(XL,FLOOR-124,w,6);
+      for(const f of [.2,.5,.8])dcLamp(c,X(f),CEIL+(f===.5?34:54),FLOOR);
+      c.textAlign='center';c.save();c.translate(X(.45),Y(330));c.scale(k,k);c.fillStyle='rgba(20,28,56,1)';c.strokeStyle='#ffd24a';c.lineWidth=4.5;rr(c,-170,-46,340,90,14);c.fill();c.stroke();c.fillStyle='#ffd24a';c.font='900 48px system-ui,sans-serif';c.fillText('FLOP WORKS',0,9);c.fillStyle='#b9c6ea';c.font='700 15px system-ui,sans-serif';c.fillText('Now hiring. Always.',0,31);c.restore();
+      c.save();c.translate(X(.2),Y(235));c.scale(k,k);c.fillStyle='#f3f0e4';rr(c,-62,-40,124,88,5);c.fill();c.fillStyle='#c2323a';c.fillRect(-62,-40,124,22);c.fillStyle='#fff';c.font='800 13px system-ui,sans-serif';c.fillText('SAFETY FIRST',0,-24);c.fillStyle='#1b2547';c.font='900 34px system-ui,sans-serif';c.fillText('0',0,17);c.font='700 10px system-ui,sans-serif';c.fillText('days since the last flop',0,36);c.restore();
+      {const x=X(.29),y=FLOOR;for(let i=0;i<3;i++){const q=x+(i-1)*54*k;c.fillStyle='rgba(58,91,208,.9)';rr(c,q-19,y-42,38,8,3);c.fill();rr(c,q-17,y-84,34,34,5);c.fill();c.fillStyle='rgba(20,26,48,.9)';c.fillRect(q-16,y-34,4,34);c.fillRect(q+12,y-34,4,34);}}
+      if(w>800){const x=X(.83),y=FLOOR;c.fillStyle='#8a5a3a';c.beginPath();c.moveTo(x-18,y-32);c.lineTo(x+18,y-32);c.lineTo(x+13,y);c.lineTo(x-13,y);c.closePath();c.fill();c.fillStyle='#3fa35a';for(const [a,b,r] of [[0,-64,20],[-15,-50,15],[16,-50,15],[0,-42,16]]){c.beginPath();c.arc(x+a,y+b,r,0,6.3);c.fill();}}
+      c.textAlign='left';},
+    build(m){const {X}=m,first=startChar(),boss=first==='redbob'?'bob':'redbob',iv=makeRagdoll(boss,X(.66),FLOOR-72,'stand');iv.facing=-1;iv.interviewer=true;
+      roomDoor(XL+DOORW/2+14,'breakroom','BREAK ROOM');roomDoor(XR-DOORW/2-14,'home','WORK ROOM');
+      const who=roomMoving?'human':first;makeRagdoll(who,X(.66)-Math.min(150,(XR-XL)*.17),FLOOR-72,'stand').facing=1;for(const [id,f] of [['puff',.33],['noodle',.24]])if(id!==who)makeRagdoll(id,X(f),FLOOR-80,'stand').facing=1;}},
+  breakroom:{name:'☕ Break Room',desc:'The break room from the movie: Flop Cola, coffee, something to eat and a very happy poster. The door on the left goes back to the interviews: touch it, or walk through it.',open:true,room:true,
+    theme:{top:'#5a4636',bot:'#3f3026',grid:'230,190,140',floor:'#6b5138',edge:'#a98558',stripe:'255,210,74'},
+    decor(c,X,Y){const w=XR-XL,k=Math.min(1,w/900),t=frame,n=Math.max(8,Math.round(w/70)),pw=w/n;for(let i=0;i<n;i++){c.fillStyle=i&1?'rgba(94,73,56,1)':'rgba(88,68,52,1)';c.fillRect(XL+i*pw,CEIL,pw+1,FLOOR-CEIL);}
+      c.fillStyle='rgba(70,53,42,1)';c.fillRect(XL,FLOOR-92,w,92);c.fillStyle='rgba(138,106,72,1)';c.fillRect(XL,FLOOR-98,w,6);for(const f of [.26,.56,.86])dcLamp(c,X(f),CEIL+50,FLOOR);
+      const vx=Math.max(X(.215),XL+DOORW+28+60*k),cx=Math.max(X(.4),vx+160*k);c.textAlign='center';c.save();c.translate(X(.42),Y(345));c.scale(k,k);c.fillStyle='rgba(27,37,71,1)';c.strokeStyle='#ffd24a';c.lineWidth=4;rr(c,-108,-28,216,54,11);c.fill();c.stroke();c.fillStyle='#ffd24a';c.font='900 28px system-ui,sans-serif';c.fillText('BREAK ROOM',0,9);c.restore();
+      c.save();c.translate(vx,FLOOR);c.scale(k,1);c.fillStyle='#b8323a';c.strokeStyle='#141a30';c.lineWidth=3.5;rr(c,-60,-226,120,226,9);c.fill();c.stroke();c.fillStyle='#10162a';rr(c,-48,-184,70,130,6);c.fill();for(let r=0;r<4;r++)for(let i=0;i<4;i++){c.fillStyle=['#ffd24a','#53d18a','#5fb0ff','#ff9a5a'][(r+i)%4];rr(c,-43+i*16,-176+r*31,11,20,3);c.fill();}c.fillStyle='#fff';c.font='900 16px system-ui,sans-serif';c.fillText('FLOP COLA',0,-198);c.fillStyle='#10162a';c.fillRect(30,-166,20,30);c.fillRect(-44,-44,86,23);c.fillStyle=(t%90)<45?'#53d18a':'#1f5a3a';c.fillRect(34,-126,12,5);c.restore();
+      c.save();c.translate(cx,FLOOR);c.scale(k,1);c.fillStyle='#6b4a34';rr(c,-82,-80,164,80,5);c.fill();c.strokeStyle='rgba(40,26,18,.6)';c.lineWidth=2;c.strokeRect(-74,-70,70,62);c.strokeRect(4,-70,70,62);c.fillStyle='#8a6246';rr(c,-92,-90,184,13,5);c.fill();c.fillStyle='#2b3148';c.strokeStyle='#141a30';c.lineWidth=3;rr(c,-62,-156,64,66,6);c.fill();c.stroke();c.fillStyle='#0c1020';c.fillRect(-52,-130,44,34);c.fillStyle=t%60<30?'#ff5a4a':'#7a2a26';c.beginPath();c.arc(-10,-145,3.6,0,6.3);c.fill();c.fillStyle='#b9c6ea';c.font='800 9px system-ui,sans-serif';c.fillText('COFFEE?',-36,-141);c.fillStyle='#fff';rr(c,-39,-113,17,17,3);c.fill();
+      c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();for(const q of [-35,-26]){c.moveTo(q,-117);c.quadraticCurveTo(q+Math.sin(t*.06+q)*5,-126,q,-134);}c.stroke();for(let i=0;i<3;i++){c.fillStyle=['#ff6f63','#5fb0ff','#ffd24a'][i];rr(c,22+i*20,-105,14,15,3);c.fill();}c.restore();
+      c.save();c.translate(X(.42),Y(445));c.scale(k,k);c.fillStyle='#fff';c.strokeStyle='#141a30';c.lineWidth=4.5;c.beginPath();c.arc(0,0,30,0,6.3);c.fill();c.stroke();c.lineWidth=3.5;c.beginPath();c.moveTo(0,0);c.lineTo(0,-18);c.moveTo(0,0);const a=t*.004;c.lineTo(Math.sin(a)*22,-Math.cos(a)*22);c.stroke();c.restore();
+      c.save();c.translate(X(.645),Y(265));c.scale(k*.86,k*.86);c.rotate(-.02);c.fillStyle='#fdf3d8';c.strokeStyle='#141a30';c.lineWidth=2.5;rr(c,-92,-80,184,168,4);c.fill();c.stroke();c.fillStyle='#ff6f63';c.fillRect(-84,-72,168,108);c.fillStyle='#ffd24a';c.beginPath();c.arc(0,-14,30,0,6.3);c.fill();c.strokeStyle='#141a30';c.lineWidth=3;c.stroke();c.fillStyle='#141a30';for(const q of [-10,10]){c.beginPath();c.arc(q,-20,4,0,6.3);c.fill();}c.beginPath();c.arc(0,-13,14,.15*PI,.85*PI);c.stroke();c.font='900 21px system-ui,sans-serif';c.fillText('BE HAPPY.',0,58);c.font='700 12px system-ui,sans-serif';c.fillText('Do not look behind this poster.',0,76);c.restore();
+      {const x=X(.93)-10;c.fillStyle='#46527c';rr(c,x-42,FLOOR-86,84,80,5);c.fill();c.fillStyle='#39436a';for(let i=0;i<5;i++)c.fillRect(x-34,FLOOR-78+i*14,68,7);}
+      {const a=X(.56),b=X(.7);c.fillStyle='rgba(107,74,52,1)';c.fillRect(a+8,FLOOR-44,7,44);c.fillRect(b-15,FLOOR-44,7,44);}
+      c.textAlign='left';},
+    build(m){const {X,Y,wall}=m,first=startChar(),n=roomMoving?null:first;wall(X(.56),FLOOR-46,X(.7),FLOOR-46);for(const [f,k] of [[.59,0],[.63,3],[.67,1]])gizmos.push({type:'burger',food:k,x:X(f),y:FLOOR-62,vy:0,w:26,cd:0});
+      roomDoor(XL+DOORW/2+14,'interview','INTERVIEWS');if(n)makeRagdoll(n,X(.48),FLOOR-72,'stand');for(const [id,f] of [['brick',.31],['jelly',.78],['noodle',.88]])if(id!==n)makeRagdoll(id,X(f),FLOOR-80,'stand').facing=f<.5?1:-1;}},
   party:{name:'🪩 Party',desc:'A dance floor under a disco ball, with a DJ up on one balcony, a VIP on the other, balloons and confetti. More guests keep arriving to join in.',open:true,
     theme:{top:'#1c1034',bot:'#120a24',grid:'200,120,255',floor:'#24153e',edge:'#c05cff',stripe:'255,120,220'},
     tick(X,Y){if(frame%700===350)for(const f of [.2,.8]){confetti(X(f),CEIL+30,34,pick(['#ff5a7a','#ffd24a','#7dff9a','#5ad1ff','#c79bff']));}},   /* a shower of confetti now and then */
@@ -8735,7 +8800,7 @@ const MAPS={
   custom:{name:'🛠️ Custom',desc:'An empty map in the size you set with the sliders below. J zooms out to see it all, Z zooms in on the cursor, the mouse wheel scrolls up and down (Shift + wheel sideways).',custom:true,
     build(m){makeRagdoll(startChar(),m.X(.5),m.Y(70),'stand');}},
 };
-function loadMap(id){if(movie)return;
+function loadMap(id){if(movie)return;if(!roomMoving){if(id!==curMap)roomSave={};roomTalk=null;}if(MAPS[id]&&!MAPS[id].room)roomHome=id;
   curMap=MAPS[id]?id:'lab';const M=MAPS[curMap];worldSize=M.custom?customSize.slice():MOBV.world(VR-VL,VB+14-VT);fitWorld();let fitted=false;
   if(camMapZ&&!M.custom){const z=Math.min(5,camMapZ),cw=Math.round((VR-VL)/z),ch=Math.round((VB+14-VT)/z-14);if(cw>=(M.open?200:560)&&ch>=(M.open?140:330)&&(cw<XR-XL-1||ch<FLOOR-CEIL-1)){worldSize=[cw,ch];fitWorld();fitted=true;}}   /* 'Map the size of the camera' on an open scene (Lab, OG): build it at that size straight away. Building it full size and cutting it afterwards threw away everyone who stood outside the cut. */
   clearAll();mayhem=0;kos=0;setGrav(M.grav||0);
@@ -8748,7 +8813,7 @@ function loadMap(id){if(movie)return;
   else if(camMapZ&&camMapZ>minZoom()+.001){zoom=Math.min(5,camMapZ);{const r=bodies.find(b=>b.kind==='ragdoll');if(r)camX=r.pts[HIP].x;camY=r?r.pts[HIP].y-(VB+14-VT)/zoom*.2:1e9;}clampCam();mouseWorld();mapToCamera(true);}   /* aim the camera at the starting dummy again at this zoom (it sat too high and cut the dummy off), then cut */   // open on the dummy, floor in view
   bgKey='';curMode='stand';syncModeUI();syncMapUI();try{localStorage.setItem('flopworksM.map',curMap);}catch(e){}sceneFresh=true;
 }
-function resetScene(){loadMap(curMap);}
+function resetScene(){const D=gizmos.some(G=>G.locked);loadMap(curMap);if(D)bobDoor();}
 function mpos(e){const r=cv.getBoundingClientRect();mouse.lx=mouse.x;mouse.ly=mouse.y;{const q=MOBV.pt(e);mouse.sx=q[0];mouse.sy=q[1];}mouseWorld();mouse.inside=mouse.sx>VL&&mouse.sx<VR&&mouse.sy>VT&&inArena(mouse.x,mouse.y);}
 let cvHeld=false;   /* a button went down on the arena's canvas and has not come up yet */
 function altPress(e,right){return right||e.shiftKey||altLock||MOBV.alt;}
@@ -9012,6 +9077,8 @@ const ICO=(()=>{
     towers:c(5.4,6,2.2,WH)+c(8,5,2.8,WH)+r(4,5.6,6,2.6,WH,1.3)+r(4.6,10,5.4,11.4,ST)+r(13.6,3.4,5.6,18,LB)+s('M6 12.4 H8.6 M6 15.6 H8.6 M15 6 H17.8 M15 9.6 H17.8 M15 13.2 H17.8',DK,1.1),
     moon:p('M15.4 2.8 A9.6 9.6 0 1 0 21.2 16.2 A7.6 7.6 0 0 1 15.4 2.8Z',YE)+p(star(18.4,5.6,2.2,.8,4),WH)+c(8,13,1.2,'#e0b63a')+c(11.4,17,.9,'#e0b63a'),
     gauntlet:c(12,10.4,7.6,WH)+r(8.4,15,7.2,5.2,WH,1.5)+c(9.1,10.4,2.1,BK)+c(14.9,10.4,2.1,BK)+p('M12 12.6 L10.9 14.8 H13.1Z',BK)+s('M10.4 17.4 V19.6 M12 17.4 V19.6 M13.6 17.4 V19.6',BK,1),
+    interview:r(3,12.6,18,2.6,BR,.8)+r(4.6,15,14.8,6,'#6b4a34',.6)+r(7.4,5,9.2,7.6,WH,.8)+s('M9.2 7.4 H14.8 M9.2 9.8 H13',DK,1.2),
+    breakroom:r(5,8.4,10.6,11.4,WH,2)+s('M15.6 11 H18 Q19.8 11 19.8 13.6 Q19.8 16.4 17.6 16.4 H15.6',WH,1.8)+r(6.6,10,7.4,3,BR,.6)+s('M8.2 6 Q7.2 4.6 8.2 3.2 M12 6 Q11 4.6 12 3.2',GY,1.3),
     custom:U.gear
   };
   const SI={
@@ -9219,6 +9286,7 @@ bFull.onclick=()=>{audioKick();const d=document,el=d.documentElement;
 /* ---- the map is the shape of the screen, and stays so: turn the phone and it changes size at once (the user asked). A scene nobody has touched yet is simply built again for the new shape, which lays it out best; one that has been played in keeps everything in it and only the map round it changes (worldResize) ---- */
 let dirty=false,lastMin=minZoom(),fitT=0,builtLand=W>=H;   /* builtLand: the map was made for a screen held sideways */
 {const lm=window.loadMap;window.loadMap=function(){padRoom(false);const r=lm.apply(this,arguments);dirty=false;zTo=0;zBack=0;lastMin=minZoom();builtLand=W>=H;return r;};
+ for(const k of ['roomUnpack','roomPlace']){const f=window[k];window[k]=function(){const r=f.apply(this,arguments);dirty=true;return r;};}
  const sc=window.spawnChar;window.spawnChar=function(){dirty=true;return sc.apply(this,arguments);};}
 function padRoom(on){if(MOBV.pad===on)return;MOBV.pad=on;if(!document.documentElement.classList.contains('mup'))return;const whole=zoom<=minZoom()+.02;window.resize();if(whole||zoom<minZoom())zoom=minZoom();lastMin=minZoom();clampCam();mouseWorld();}
 function wantWorld(){if(!MAPS[curMap]||MAPS[curMap].custom)return null;const vw=VR-VL,vh=VB+14-VT+MOBV.room;   /* the size the map should be for this screen (a Custom map keeps the size its sliders give it) */
@@ -9232,7 +9300,7 @@ function worldResize(w,h){const ow=XR-XL,oh=FLOOR-CEIL;if(Math.abs(w-ow)<2&&Math
     if(b.kind==='ragdoll'){b.planted=false;b.react=null;b.hitGuard=40;}}
   for(const wl of walls){wl.x1+=dx;wl.x2+=dx;wl.minx+=dx;wl.maxx+=dx;wl.y1+=dy;wl.y2+=dy;wl.miny+=dy;wl.maxy+=dy;}
   for(let i=0;i<LN;i++){LX[i]+=dx;LPX[i]+=dx;LY[i]+=dy;LPY[i]+=dy;if(LX[i]<XL||LX[i]>X1||LY[i]>Y1+1||LY[i]<CEIL)LDEAD[i]=1;}   /* (a drop lying on the floor sits exactly on the limit: the liquid's own step keeps it inside, so only what is really outside goes) */
-  for(const list of [pads,fans,portals,gizmos,fires,scorch,stains,burns]){for(const o of list){o.x+=dx;if(o.y!==undefined)o.y+=dy;if(o.rx!==undefined){o.rx+=dx;o.px+=dx;o.ry+=dy;o.py+=dy;}}
+  for(const list of [pads,fans,portals,gizmos,fires,scorch,stains,burns]){for(const o of list){o.x+=dx;if(o.y!==undefined)o.y+=dy;if(o.rx!==undefined){o.rx+=dx;o.px+=dx;o.ry+=dy;o.py+=dy;}}if(list===gizmos)doorKeep(X1,Y1);
     for(let i=list.length-1;i>=0;i--){const o=list[i];if(o.x<XL||o.x>X1||(o.y!==undefined&&(o.y<CEIL||o.y>Y1+6)))list.splice(i,1);else if(o.y!==undefined&&(list===pads||list===gizmos)&&o.y>Y1)o.y=Y1;}}
   for(let i=walls.length-1;i>=0;i--){const wl=walls[i];if(wl.maxx<XL||wl.minx>X1||wl.maxy<CEIL||wl.miny>Y1)walls.splice(i,1);}
   fx=[];parts=[];texts=[];flames=[];fireworks=[];fwStars=[];fwGlow=[];geysers=[];bullets.length=0;ambulances.length=0;for(const b of bodies)if(b.medic)b.medic=null;
